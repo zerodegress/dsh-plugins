@@ -37,6 +37,22 @@ dsh-plugins/
     └── validate-index.mjs      # 调用 @deepseek-ai/dsh-plugin-market-index 校验 Git & HTTPS 两种索引模式
 ```
 
+## 工具链与隔离测试（mise）
+
+仓库通过 [mise.toml](mise.toml)（配合 [mise.lock](mise.lock) 锁定版本与校验和）统一管理 `node`、`pnpm` 和测试用 `npm:@deepseek-ai/dsh`，并通过 `[env]` 将 `DSH_HOME` 强制指向仓库内的 `.dsh/`（已写入 `.gitignore`），**不会污染全局 `~/.dsh`**。
+
+```bash
+mise install          # 安装锁定的 node、pnpm 与 dsh
+mise run check        # build + unit test + index:check
+mise run dsh:setup    # 在 .dsh/profiles/dev-voice-input 创建隔离测试 profile 并安装本地插件
+mise run dsh:dump     # 查看真实 dsh 合成后的配置树
+mise run dsh:test     # 在真实 dsh 中校验配置合成、JSON Schema、版本兼容性及端到端转写
+mise run dsh:web      # 使用隔离 profile 启动真实 dsh Web UI 手动测试
+mise run dsh:clean    # 清理仓库内 .dsh/ 测试数据
+```
+
+`scripts/dsh-test.mjs` 会主动校验 `DSH_HOME === <repo>/.dsh`，防止误操作写入全局目录。
+
 ## 常用命令
 
 ```bash

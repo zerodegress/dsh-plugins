@@ -1,0 +1,53 @@
+[tools]
+node = "26"
+pnpm = "12"
+"npm:@deepseek-ai/dsh" = "0.3.0-rc.4"
+
+[env]
+# Keep all DSH profiles, sessions, credentials, and caches local to this repository
+# so project testing never pollutes ~/.dsh.
+DSH_HOME = "{{config_root}}/.dsh"
+
+[tasks.build]
+description = "Build all workspace plugins"
+run = "pnpm build"
+
+[tasks.test]
+description = "Run unit and integration tests for all plugins"
+run = "pnpm test"
+
+[tasks."index:gen"]
+description = "Generate root index.json from committed plugin directories"
+run = "pnpm index:gen"
+
+[tasks."index:check"]
+description = "Validate root index.json against DSH Format 1 rules"
+run = "pnpm index:check"
+
+[tasks.check]
+description = "Run build, unit tests, and index validation"
+depends = ["build", "test", "index:check"]
+
+[tasks."dsh:setup"]
+description = "Create an isolated DSH profile under .dsh/ with voice-input and local plugins installed"
+depends = ["build"]
+run = "node scripts/dsh-test.mjs setup"
+
+[tasks."dsh:dump"]
+description = "Dump composed config tree of the isolated DSH test profile"
+depends = ["dsh:setup"]
+run = "dsh --profile dev-voice-input --dump-config"
+
+[tasks."dsh:test"]
+description = "Verify plugin composition, config schema, and ASR roundtrip inside real DSH"
+depends = ["dsh:setup"]
+run = "node scripts/dsh-test.mjs verify"
+
+[tasks."dsh:web"]
+description = "Boot real DSH web UI using the isolated .dsh/ profile for manual testing"
+depends = ["dsh:setup"]
+run = "node scripts/dsh-test.mjs web"
+
+[tasks."dsh:clean"]
+description = "Remove repo-local .dsh/ runtime data and test profiles"
+run = "node scripts/dsh-test.mjs clean"
