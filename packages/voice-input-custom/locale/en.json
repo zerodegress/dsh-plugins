@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Custom OpenAI-Compatible ASR",
+    "description": "Adds a configurable speech-to-text provider connecting DSH voice input to any OpenAI-compatible /v1/audio/transcriptions service."
+  }
+}

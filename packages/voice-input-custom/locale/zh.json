@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "自定义 OpenAI 兼容语音识别",
+    "description": "为 DSH 实验性语音输入添加可配置的语音识别服务，连接到任意 OpenAI 格式的 /v1/audio/transcriptions 接口。"
+  }
+}

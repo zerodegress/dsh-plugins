@@ -1,0 +1,4 @@
+- insert:
+  - id: voice-input-custom
+    name: '@zerodegress/dsh-voice-input-custom'
+    inject: [speechToText]
