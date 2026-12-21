@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "title": {
+    "en": "zerodegress DSH Plugins",
+    "zh": "zerodegress DSH 插件仓库"
+  },
+  "description": {
+    "en": "Personal plugin collection for DeepSeek Harness (Git-installed, format 1 index).",
+    "zh": "DeepSeek Harness 个人插件仓库（纯 Git 安装，Format 1 索引）。"
+  },
+  "metadata": {
+    "categories": {
+      "voice-input": {
+        "title": {
+          "en": "Voice Input",
+          "zh": "语音输入"
+        }
+      },
+      "tools": {
+        "title": {
+          "en": "Tools",
+          "zh": "工具"
+        }
+      },
+      "ui": {
+        "title": {
+          "en": "UI",
+          "zh": "界面"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "@zerodegress/dsh-voice-input-custom",
+      "title": {
+        "en": "Custom OpenAI-Compatible ASR",
+        "zh": "自定义语音识别"
+      },
+      "description": {
+        "en": "Adds a configurable OpenAI-compatible ASR provider (/v1/audio/transcriptions) to DSH experimental voice input.",
+        "zh": "为 DSH 实验性语音输入添加可配置的 OpenAI 格式 ASR 服务（/v1/audio/transcriptions）。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxRTI5M0IiLz4KICA8cmVjdCB4PSIyNCIgeT0iMTMiIHdpZHRoPSIxNiIgaGVpZ2h0PSIyNiIgcng9IjgiIGZpbGw9IiMzOEJERjgiLz4KICA8cGF0aCBkPSJNMTggMzFhMTQgMTQgMCAwIDAgMjggMCIgc3Ryb2tlPSIjRTJFOEYwIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTMyIDQ1djdNMjQgNTJoMTYiIHN0cm9rZT0iI0UyRThGMCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjQ4IiBjeT0iMTgiIHI9IjUiIGZpbGw9IiMyMkM1NUUiLz4KPC9zdmc+Cg==",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/main/packages/voice-input-custom#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/voice-input-custom"
+      },
+      "metadata": {
+        "category": "voice-input",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "voice-input",
+          "speech-to-text",
+          "asr",
+          "openai",
+          "whisper"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797842608,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "37cbdc045254f2b9afb2dd50f40e99d4352817c3",
+            "path": "packages/voice-input-custom"
+          },
+          "engines": {
+            "dsh": ">=0.2.0"
+          }
+        }
+      ]
+    }
+  ]
+}
