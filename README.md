@@ -1,5 +1,7 @@
 # dsh-plugins
 
+中文 | [English](README_EN.md)
+
 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 个人插件仓库，采用 `pnpm workspace` monorepo 结构，根部提供符合 Format 1 规范的 `index.json`，支持**直接以 Git 仓库作为插件源**（无需发布到 npm）。
 
 ## 在 DSH 中添加本仓库为插件源

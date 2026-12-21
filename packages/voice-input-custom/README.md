@@ -1,5 +1,7 @@
 # @zerodegress/dsh-voice-input-custom
 
+中文 | [English](README_EN.md)
+
 为 DeepSeek Harness（DSH）官方实验性语音输入插件（`@deepseek-ai/dsh-experimental-speech-to-text`）添加一个可配置的 **OpenAI 格式 ASR 识别服务**，用于连接任意兼容 `/v1/audio/transcriptions` 的服务（如 OpenAI Whisper、Groq、SiliconFlow、自建 faster-whisper-server / vLLM / FunASR 代理等）。
 
 ## 安装
