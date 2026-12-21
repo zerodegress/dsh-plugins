@@ -48,7 +48,7 @@
     "market": {
       "title": {
         "en": "Custom OpenAI-Compatible ASR",
-        "zh": "自定义 OpenAI 兼容语音识别"
+        "zh": "自定义语音识别"
       },
       "description": {
         "en": "Adds a configurable OpenAI-compatible ASR provider (/v1/audio/transcriptions) to DSH experimental voice input.",
