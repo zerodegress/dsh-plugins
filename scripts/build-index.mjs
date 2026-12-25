@@ -41,6 +41,12 @@ const CATEGORIES = {
       zh: '预设',
     },
   },
+  workflow: {
+    title: {
+      en: 'Workflow',
+      zh: '工作流',
+    },
+  },
 }
 
 const MIME_BY_EXT = {
