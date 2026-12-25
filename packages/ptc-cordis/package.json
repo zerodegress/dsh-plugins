@@ -5,7 +5,7 @@
   "description": "PTC Creator agent preset for DeepSeek Harness, combining PTC programmatic tool calling with Creator mode's DSH customization tools",
   "author": "zerodegress",
   "license": "MIT",
-  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/main/packages/ptc-cordis#readme",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/ptc-cordis#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zerodegress/dsh-plugins.git",

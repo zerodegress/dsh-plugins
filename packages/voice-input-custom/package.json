@@ -5,7 +5,7 @@
   "description": "OpenAI-compatible ASR speech-to-text provider for DeepSeek Harness experimental voice input",
   "author": "zerodegress",
   "license": "MIT",
-  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/main/packages/voice-input-custom#readme",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/voice-input-custom#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zerodegress/dsh-plugins.git",
