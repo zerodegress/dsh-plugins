@@ -16,6 +16,7 @@ A personal [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harn
 | Package | Description | Directory |
 |---|---|---|
 | `@zerodegress/dsh-voice-input-custom` | Adds a configurable OpenAI-compatible ASR provider (`/v1/audio/transcriptions`) to DSH experimental voice input | [`packages/voice-input-custom`](packages/voice-input-custom) |
+| `@zerodegress/dsh-cua-linux` | Adds Linux computer use to DSH with the shared `cua` / `cua_run_code` tools, backed by `computer-use-linux` | [`packages/cua-linux`](packages/cua-linux) |
 | `@zerodegress/dsh-ptc-cordis` | Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools | [`packages/ptc-cordis`](packages/ptc-cordis) |
 
 ## Repository Layout
@@ -36,6 +37,13 @@ dsh-plugins/
 │   │   ├── locale/
 │   │   ├── src/
 │   │   ├── lib/                # Committed build output for Git installs without running prepare
+│   │   └── test/
+│   ├── cua-linux/              # @zerodegress/dsh-cua-linux
+│   │   ├── package.json        # Includes dsh.bundle.patch and dsh.market metadata
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── lib/                # Committed runtime files so Git installs load without a build
 │   │   └── test/
 │   └── ptc-cordis/             # @zerodegress/dsh-ptc-cordis (config-only preset bundle)
 │       ├── package.json
@@ -58,7 +66,7 @@ mise install          # Install locked node, pnpm, and dsh
 mise run check        # Run build, unit tests, and index:check
 mise run dsh:setup    # Create isolated profile at .dsh/profiles/dev-voice-input with local plugin installed
 mise run dsh:dump     # Dump the composed config tree from real dsh
-mise run dsh:test     # Verify config composition, JSON Schema, compatibility, and ASR roundtrip in real dsh
+mise run dsh:test     # Verify config composition, JSON Schema, compatibility, cua-linux module loading, and ASR roundtrip in real dsh
 mise run dsh:web      # Launch real dsh Web UI using the isolated .dsh/ profile
 mise run dsh:clean    # Remove repo-local .dsh/ test data
 ```
