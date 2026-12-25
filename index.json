@@ -82,15 +82,15 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798197352,
+          "publishTimestamp": 1798219383,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "93231fcdc3106561797c645e7d495d1202643088",
+            "commit": "969ee5607fcad9631296ad96a86d420715bf2618",
             "path": "packages/cua-linux"
           },
           "engines": {
-            "dsh": "^0.3.0-rc.1"
+            "dsh": "^0.3.0-rc.1 || ^0.4.0-alpha.1"
           }
         }
       ]
@@ -127,11 +127,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798217317,
+          "publishTimestamp": 1798219389,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "fc455baebb8e3d7b65f7fe0aa657161c59a389b0",
+            "commit": "74e498ecd26f735ffbf3cc80d478ea66980dfb0c",
             "path": "packages/jj-worktree"
           },
           "engines": {
