@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JJ 工作区",
+    "description": "用 Jujutsu workspace 作为会话工作树，复用工作树界面与 enter_worktree / exit_worktree 工具。"
+  }
+}

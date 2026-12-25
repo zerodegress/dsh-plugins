@@ -1,0 +1,21 @@
+- insert:
+    - id: worktree-jj
+      name: '@zerodegress/dsh-jj-worktree'
+      inject:
+        - workingDirectory
+        - fs
+        - subprocess
+        - sandbox
+        - sandboxPolicy
+        - sessionProjections
+    - id: tool-worktree-jj
+      name: '@deepseek-ai/dsh-experimental-tool-worktree'
+      inject:
+        - tools
+        - worktrees
+    - id: worktree-ui-jj
+      name: '@deepseek-ai/dsh-client-ui-worktree'
+      inject:
+        - worktrees
+        - workingDirectory
+        - agents

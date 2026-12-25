@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JJ workspaces",
+    "description": "Use Jujutsu workspaces as worktrees for Sessions, with the worktree UI and enter/exit tools."
+  }
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: jj-worktree-test-runner
+      name: ./runner.mjs
