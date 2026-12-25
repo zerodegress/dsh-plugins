@@ -17,6 +17,12 @@ const CATEGORIES = {
       zh: '语音输入',
     },
   },
+  'voice-output': {
+    title: {
+      en: 'Voice Output',
+      zh: '语音输出',
+    },
+  },
   tools: {
     title: {
       en: 'Tools',
