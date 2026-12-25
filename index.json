@@ -39,6 +39,12 @@
           "en": "Presets",
           "zh": "预设"
         }
+      },
+      "workflow": {
+        "title": {
+          "en": "Workflow",
+          "zh": "工作流"
+        }
       }
     }
   },
@@ -85,6 +91,51 @@
           },
           "engines": {
             "dsh": "^0.3.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@zerodegress/dsh-jj-worktree",
+      "title": {
+        "en": "JJ workspaces",
+        "zh": "JJ 工作区"
+      },
+      "description": {
+        "en": "Use Jujutsu workspaces as worktrees for Sessions, with the worktree UI and enter/exit tools.",
+        "zh": "用 Jujutsu workspace 作为会话工作树，复用工作树界面与 enter_worktree / exit_worktree 工具。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2IiBmaWxsPSJub25lIj4KICA8cGF0aCBkPSJNOSAzMFYxOGMwLTUgNC05IDktOWg0IiBzdHJva2U9IiMzMTVEODMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNOSAyNGMwIDMgMyA2IDYgNmgzIiBzdHJva2U9IiMzMTVEODMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cmVjdCB4PSIyMSIgeT0iNSIgd2lkdGg9IjkiIGhlaWdodD0iOCIgcng9IjIiIHN0cm9rZT0iIzMxNUQ4MyIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHJlY3QgeD0iMTciIHk9IjI2IiB3aWR0aD0iOSIgaGVpZ2h0PSI4IiByeD0iMiIgc3Ryb2tlPSIjMzE1RDgzIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8Y2lyY2xlIGN4PSI5IiBjeT0iMTgiIHI9IjIuNSIgZmlsbD0iIzlCQzNGMSIvPgo8L3N2Zz4K",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/jj-worktree#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/jj-worktree"
+      },
+      "metadata": {
+        "category": "workflow",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "jujutsu",
+          "jj",
+          "worktree",
+          "workspace"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798217317,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "fc455baebb8e3d7b65f7fe0aa657161c59a389b0",
+            "path": "packages/jj-worktree"
+          },
+          "engines": {
+            "dsh": ">=0.4.0-alpha.1"
           }
         }
       ]
