@@ -38,6 +38,52 @@
   },
   "plugins": [
     {
+      "name": "@zerodegress/dsh-cua-linux",
+      "title": {
+        "en": "Linux computer use",
+        "zh": "Linux 自动电脑操作"
+      },
+      "description": {
+        "en": "Operate Linux desktop applications through the shared cua tools, backed by the computer-use-linux runtime.",
+        "zh": "通过共享 cua 工具操作 Linux 桌面应用，底层使用 computer-use-linux 运行时。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2Ij4KICA8cmVjdCB4PSI1LjUiIHk9IjciIHdpZHRoPSIyNSIgaGVpZ2h0PSIxNyIgcng9IjIuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWQ0ZWQ4IiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cGF0aCBkPSJNMTMgMjguNWgxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWQ0ZWQ4IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xOCAyNHY0LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFkNGVkOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHBhdGggZD0iTTE1IDExLjVsOCA0LjYtMy40IDEuMSAyLjEgMy41LTEuNyAxLTIuMS0zLjUtMi45IDIuNHoiIGZpbGw9IiM2MGE1ZmEiIHN0cm9rZT0iIzFkNGVkOCIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+Cg==",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/cua-linux#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/cua-linux"
+      },
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "computer-use",
+          "cua",
+          "linux",
+          "desktop",
+          "automation"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798197352,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "93231fcdc3106561797c645e7d495d1202643088",
+            "path": "packages/cua-linux"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
       "name": "@zerodegress/dsh-ptc-cordis",
       "title": {
         "en": "PTC Creator Preset",
