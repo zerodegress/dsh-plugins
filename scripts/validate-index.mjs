@@ -6,7 +6,7 @@ import { marketInstallTarget, parseMarketIndex } from '@deepseek-ai/dsh-plugin-m
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const INDEX_PATH = path.join(ROOT_DIR, 'index.json')
 const GIT_INDEX_URL = 'git+https://github.com/zerodegress/dsh-plugins.git'
-const HTTPS_INDEX_URL = 'https://raw.githubusercontent.com/zerodegress/dsh-plugins/main/index.json'
+const HTTPS_INDEX_URL = 'https://raw.githubusercontent.com/zerodegress/dsh-plugins/master/index.json'
 
 if (!existsSync(INDEX_PATH)) {
   console.error(`Missing ${INDEX_PATH}. Run "pnpm index:gen" after committing packages.`)

@@ -190,7 +190,7 @@ function main() {
 
   // Validate against official DSH Format 1 rules before writing.
   parseMarketIndex(index, GIT_INDEX_URL)
-  parseMarketIndex(index, `https://raw.githubusercontent.com/zerodegress/dsh-plugins/main/index.json`)
+  parseMarketIndex(index, `https://raw.githubusercontent.com/zerodegress/dsh-plugins/master/index.json`)
 
   writeFileSync(INDEX_PATH, `${JSON.stringify(index, null, 2)}\n`, 'utf8')
   console.log(`Generated index.json with ${plugins.length} plugin(s).`)
