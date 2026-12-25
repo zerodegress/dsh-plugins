@@ -13,6 +13,8 @@ const PROFILE_DIR = path.join(EXPECTED_DSH_HOME, 'profiles', PROFILE_NAME)
 const VOICE_BUNDLE = '@deepseek-ai/dsh-experimental-voice-input-bundle'
 const PLUGIN_NAME = '@zerodegress/dsh-voice-input-custom'
 const PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'voice-input-custom')
+const CUA_PLUGIN_NAME = '@zerodegress/dsh-cua-linux'
+const CUA_PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'cua-linux')
 
 /** Refuse to touch any DSH_HOME outside `<repo>/.dsh` to protect the user's global `~/.dsh`. */
 function assertIsolatedDshHome() {
@@ -44,12 +46,13 @@ function ensureProfileBundleOrder(pkgPath) {
   pkg.dsh = pkg.dsh ?? {}
   pkg.dsh.profile = pkg.dsh.profile ?? {}
   const bundles = Array.isArray(pkg.dsh.profile.bundles) ? [...pkg.dsh.profile.bundles] : []
-  const withoutPlugin = bundles.filter(name => name !== PLUGIN_NAME)
-  if (!withoutPlugin.includes(VOICE_BUNDLE)) {
-    withoutPlugin.push(VOICE_BUNDLE)
-  }
-  withoutPlugin.push(PLUGIN_NAME)
-  pkg.dsh.profile.bundles = withoutPlugin
+  const localPlugins = new Set([VOICE_BUNDLE, PLUGIN_NAME, CUA_PLUGIN_NAME])
+  pkg.dsh.profile.bundles = [
+    ...bundles.filter(name => !localPlugins.has(name)),
+    VOICE_BUNDLE,
+    PLUGIN_NAME,
+    CUA_PLUGIN_NAME,
+  ]
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8')
 }
 
@@ -78,6 +81,7 @@ function setup() {
   // Reset test profile cleanly from shipped web template so repeated runs stay deterministic.
   runDsh(['--profile', PROFILE_NAME, '--from-default-profile', 'web', '--dump-default-config'], { capture: true })
   runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${PLUGIN_DIR}`])
+  runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${CUA_PLUGIN_DIR}`])
   ensureProfileBundleOrder(path.join(PROFILE_DIR, 'package.json'))
   console.log(`Isolated DSH profile ready at ${PROFILE_DIR}`)
 }
@@ -87,6 +91,8 @@ async function verifyInstalledRuntime() {
   const profileRequire = createRequire(path.join(PROFILE_DIR, 'package.json'))
   const pluginEntry = profileRequire.resolve(PLUGIN_NAME)
   assert.ok(pluginEntry.startsWith(PROFILE_DIR), `Expected plugin to resolve inside ${PROFILE_DIR}, got ${pluginEntry}`)
+  const cuaPluginEntry = profileRequire.resolve(CUA_PLUGIN_NAME)
+  assert.ok(cuaPluginEntry.startsWith(PROFILE_DIR), `Expected plugin to resolve inside ${PROFILE_DIR}, got ${cuaPluginEntry}`)
 
   const dshBin = execFileSync('which', ['dsh'], { encoding: 'utf8', env: dshEnv() }).trim()
   const dshNodeModules = path.dirname(path.dirname(dshBin))
@@ -102,9 +108,11 @@ async function verifyInstalledRuntime() {
   assert.ok(hostModuleRoot, `Could not locate DSH host runtime modules relative to ${dshBin}`)
   const appBootUrl = pathToFileURL(path.join(hostModuleRoot, '@deepseek-ai', 'dsh-app-boot', 'lib', 'index.js')).href
   const { evaluatePluginCompatibility, getDshRuntimeVersion } = await import(appBootUrl)
-  const pluginManifest = JSON.parse(readFileSync(path.join(path.dirname(path.dirname(pluginEntry)), 'package.json'), 'utf8'))
-  const compatIssue = evaluatePluginCompatibility(pluginManifest)
-  assert.equal(compatIssue, undefined, `Plugin incompatible with DSH ${getDshRuntimeVersion()}: ${JSON.stringify(compatIssue)}`)
+  for (const [label, entry] of [[PLUGIN_NAME, pluginEntry], [CUA_PLUGIN_NAME, cuaPluginEntry]]) {
+    const manifest = JSON.parse(readFileSync(path.join(path.dirname(path.dirname(entry)), 'package.json'), 'utf8'))
+    const compatIssue = evaluatePluginCompatibility(manifest)
+    assert.equal(compatIssue, undefined, `Plugin ${label} incompatible with DSH ${getDshRuntimeVersion()}: ${JSON.stringify(compatIssue)}`)
+  }
   console.log(`OK plugin compatibility verified against DSH ${getDshRuntimeVersion()}`)
 
   // Match DSH's profile loader behavior by resolving @deepseek-ai/* peers from the active host runtime.
@@ -134,6 +142,14 @@ async function verifyInstalledRuntime() {
     const { Context } = await import(cordisUrl)
     const { default: SpeechToText } = await import(sttEntry)
     const pluginMod = await import(pathToFileURL(pluginEntry).href)
+    const cuaPluginMod = await import(pathToFileURL(cuaPluginEntry).href)
+    assert.equal(cuaPluginMod.name, 'dsh-cua-linux')
+    assert.ok(cuaPluginMod.inject.includes('computerUse'), 'cua-linux must inject computerUse')
+    const cuaConfig = cuaPluginMod.Config({ agentPreset: 'ptc', blockSystemInput: false })
+    assert.equal(cuaConfig.agentPreset, 'ptc')
+    assert.equal(cuaConfig.blockSystemInput, false)
+    assert.equal(typeof cuaConfig.timeoutMs, 'number')
+    console.log('OK cua-linux plugin module and config schema verified')
 
     let receivedAuth = ''
     let receivedPath = ''
@@ -198,6 +214,8 @@ async function verify() {
   assert.ok(composed.includes('id: ui-voice-input'), 'Composed config must include ui-voice-input')
   assert.ok(composed.includes('id: voice-input-custom'), 'Composed config must include voice-input-custom')
   assert.ok(composed.includes(`name: '${PLUGIN_NAME}'`), `Composed config must mount ${PLUGIN_NAME}`)
+  assert.ok(composed.includes('id: cua-linux'), 'Composed config must include cua-linux')
+  assert.ok(composed.includes(`name: '${CUA_PLUGIN_NAME}'`), `Composed config must mount ${CUA_PLUGIN_NAME}`)
   console.log('OK dsh --dump-config composition verified')
 
   // 2. Verify JSON Schema emitted by real DSH includes voice-input-custom config fields
@@ -211,6 +229,7 @@ async function verify() {
   })
   assert.ok(schemaResult.stdout && schemaResult.stdout.trim() !== '', `dsh --dump-config-schema returned empty stdout (stderr: ${schemaResult.stderr})`)
   assert.ok(!(schemaResult.stderr ?? '').includes('voice-input-custom'), `Config schema reported error for voice-input-custom: ${schemaResult.stderr}`)
+  assert.ok(!(schemaResult.stderr ?? '').includes('cua-linux'), `Config schema reported error for cua-linux: ${schemaResult.stderr}`)
   const schema = JSON.parse(schemaResult.stdout)
   const entrySchemas = schema.$defs?.entry?.anyOf ?? schema.$defs?.entry?.oneOf ?? []
   const customSchema = entrySchemas.find(item => JSON.stringify(item).includes('voice-input-custom'))
@@ -218,8 +237,14 @@ async function verify() {
   assert.ok(schemaText.includes('voice-input-custom'), 'Config schema must reference voice-input-custom')
   assert.ok(schemaText.includes('baseUrl'), 'Config schema must include baseUrl field')
   assert.ok(schemaText.includes('responseFormat'), 'Config schema must include responseFormat field')
+  const cuaSchema = entrySchemas.find(item => JSON.stringify(item).includes('cua-linux'))
+  const cuaSchemaText = JSON.stringify(cuaSchema ?? schema)
+  assert.ok(cuaSchemaText.includes('cua-linux'), 'Config schema must reference cua-linux')
+  assert.ok(cuaSchemaText.includes('helperPath'), 'Config schema must include helperPath field')
+  assert.ok(cuaSchemaText.includes('agentPreset'), 'Config schema must include agentPreset field')
+  assert.ok(cuaSchemaText.includes('blockSystemInput'), 'Config schema must include blockSystemInput field')
   if (schemaResult.status !== 0) {
-    console.log(`NOTE dsh --dump-config-schema exited ${schemaResult.status} due to unrelated built-in profile diagnostics; voice-input-custom schema is clean`)
+    console.log(`NOTE dsh --dump-config-schema exited ${schemaResult.status} due to unrelated built-in profile diagnostics; local plugin schemas are clean`)
   }
   console.log('OK dsh --dump-config-schema verified')
 
