@@ -18,6 +18,7 @@ A personal [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harn
 | `@zerodegress/dsh-voice-input-custom` | Adds a configurable OpenAI-compatible ASR provider (`/v1/audio/transcriptions`) to DSH experimental voice input | [`packages/voice-input-custom`](packages/voice-input-custom) |
 | `@zerodegress/dsh-voice-output-custom` | Adds a configurable OpenAI-compatible TTS provider (`/v1/audio/speech`) to DSH experimental Read aloud | [`packages/voice-output-custom`](packages/voice-output-custom) |
 | `@zerodegress/dsh-cua-linux` | Adds Linux computer use to DSH with the shared `cua` / `cua_run_code` tools, backed by `computer-use-linux` | [`packages/cua-linux`](packages/cua-linux) |
+| `@zerodegress/dsh-jj-worktree` | Uses Jujutsu workspaces as the worktree backend for DSH, reusing the official worktree UI and the `enter_worktree` / `exit_worktree` tools | [`packages/jj-worktree`](packages/jj-worktree) |
 | `@zerodegress/dsh-ptc-cordis` | Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools | [`packages/ptc-cordis`](packages/ptc-cordis) |
 
 ## Repository Layout
@@ -53,6 +54,14 @@ dsh-plugins/
 │   │   ├── icon.svg
 │   │   ├── locale/
 │   │   ├── lib/                # Committed runtime files so Git installs load without a build
+│   │   └── test/
+│   ├── jj-worktree/            # @zerodegress/dsh-jj-worktree
+│   │   ├── package.json        # Includes dsh.bundle.patch and dsh.market metadata
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── src/
+│   │   ├── lib/                # Committed build output for Git installs without running prepare
 │   │   └── test/
 │   └── ptc-cordis/             # @zerodegress/dsh-ptc-cordis (config-only preset bundle)
 │       ├── package.json
