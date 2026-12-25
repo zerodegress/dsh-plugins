@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "PTC Creator Preset",
+    "description": "Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools."
+  }
+}

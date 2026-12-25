@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "PTC 创造模式",
+    "description": "新增 PTC 创造模式 Agent 预设，在 PTC 程序化工具调用的基础上加入创造模式的 DSH 定制能力。"
+  }
+}
