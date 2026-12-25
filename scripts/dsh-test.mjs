@@ -11,10 +11,13 @@ const EXPECTED_DSH_HOME = path.join(ROOT_DIR, '.dsh')
 const PROFILE_NAME = 'dev-voice-input'
 const PROFILE_DIR = path.join(EXPECTED_DSH_HOME, 'profiles', PROFILE_NAME)
 const VOICE_BUNDLE = '@deepseek-ai/dsh-experimental-voice-input-bundle'
+const READ_ALOUD_BUNDLE = '@deepseek-ai/dsh-read-aloud-bundle'
 const PLUGIN_NAME = '@zerodegress/dsh-voice-input-custom'
 const PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'voice-input-custom')
 const CUA_PLUGIN_NAME = '@zerodegress/dsh-cua-linux'
 const CUA_PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'cua-linux')
+const TTS_PLUGIN_NAME = '@zerodegress/dsh-voice-output-custom'
+const TTS_PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'voice-output-custom')
 
 /** Refuse to touch any DSH_HOME outside `<repo>/.dsh` to protect the user's global `~/.dsh`. */
 function assertIsolatedDshHome() {
@@ -46,12 +49,14 @@ function ensureProfileBundleOrder(pkgPath) {
   pkg.dsh = pkg.dsh ?? {}
   pkg.dsh.profile = pkg.dsh.profile ?? {}
   const bundles = Array.isArray(pkg.dsh.profile.bundles) ? [...pkg.dsh.profile.bundles] : []
-  const localPlugins = new Set([VOICE_BUNDLE, PLUGIN_NAME, CUA_PLUGIN_NAME])
+  const localPlugins = new Set([READ_ALOUD_BUNDLE, VOICE_BUNDLE, PLUGIN_NAME, CUA_PLUGIN_NAME, TTS_PLUGIN_NAME])
   pkg.dsh.profile.bundles = [
     ...bundles.filter(name => !localPlugins.has(name)),
+    READ_ALOUD_BUNDLE,
     VOICE_BUNDLE,
     PLUGIN_NAME,
     CUA_PLUGIN_NAME,
+    TTS_PLUGIN_NAME,
   ]
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8')
 }
@@ -76,12 +81,38 @@ function makeWav(durationSeconds = 0.25) {
   return buf
 }
 
+function resolveConfigSchema(schema, packageName) {
+  const defs = schema.$defs ?? {}
+  const fromRef = (ref) => {
+    if (typeof ref !== 'string' || !ref.startsWith('#/$defs/')) return undefined
+    return defs[ref.slice('#/$defs/'.length)]
+  }
+  const entries = schema['x-cordis']?.entries
+  if (Array.isArray(entries)) {
+    const entry = entries.find(item => item?.name === packageName)
+    const resolved = fromRef(entry?.configRef)
+    if (resolved !== undefined) return resolved
+  }
+  const entryDef = defs.entry
+  if (Array.isArray(entryDef?.allOf)) {
+    const match = entryDef.allOf.find(item => item?.if?.properties?.name?.const === packageName)
+    const resolved = fromRef(match?.then?.properties?.config?.anyOf?.[0]?.$ref)
+    if (resolved !== undefined) return resolved
+  }
+  const legacy = entryDef?.anyOf ?? entryDef?.oneOf
+  if (Array.isArray(legacy)) {
+    return legacy.find(item => JSON.stringify(item).includes(packageName))
+  }
+  return undefined
+}
+
 function setup() {
   assertIsolatedDshHome()
   // Reset test profile cleanly from shipped web template so repeated runs stay deterministic.
   runDsh(['--profile', PROFILE_NAME, '--from-default-profile', 'web', '--dump-default-config'], { capture: true })
   runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${PLUGIN_DIR}`])
   runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${CUA_PLUGIN_DIR}`])
+  runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${TTS_PLUGIN_DIR}`])
   ensureProfileBundleOrder(path.join(PROFILE_DIR, 'package.json'))
   console.log(`Isolated DSH profile ready at ${PROFILE_DIR}`)
 }
@@ -93,6 +124,8 @@ async function verifyInstalledRuntime() {
   assert.ok(pluginEntry.startsWith(PROFILE_DIR), `Expected plugin to resolve inside ${PROFILE_DIR}, got ${pluginEntry}`)
   const cuaPluginEntry = profileRequire.resolve(CUA_PLUGIN_NAME)
   assert.ok(cuaPluginEntry.startsWith(PROFILE_DIR), `Expected plugin to resolve inside ${PROFILE_DIR}, got ${cuaPluginEntry}`)
+  const ttsPluginEntry = profileRequire.resolve(TTS_PLUGIN_NAME)
+  assert.ok(ttsPluginEntry.startsWith(PROFILE_DIR), `Expected TTS plugin to resolve inside ${PROFILE_DIR}, got ${ttsPluginEntry}`)
 
   const dshBin = execFileSync('which', ['dsh'], { encoding: 'utf8', env: dshEnv() }).trim()
   const dshNodeModules = path.dirname(path.dirname(dshBin))
@@ -106,9 +139,11 @@ async function verifyInstalledRuntime() {
     && existsSync(path.join(candidate, '@deepseek-ai', 'dsh-experimental-speech-to-text', 'package.json')),
   )
   assert.ok(hostModuleRoot, `Could not locate DSH host runtime modules relative to ${dshBin}`)
+  const ttsHostPkgPath = path.join(hostModuleRoot, '@deepseek-ai', 'dsh-text-to-speech', 'package.json')
+  assert.ok(existsSync(ttsHostPkgPath), `Could not locate @deepseek-ai/dsh-text-to-speech under ${hostModuleRoot}`)
   const appBootUrl = pathToFileURL(path.join(hostModuleRoot, '@deepseek-ai', 'dsh-app-boot', 'lib', 'index.js')).href
   const { evaluatePluginCompatibility, getDshRuntimeVersion } = await import(appBootUrl)
-  for (const [label, entry] of [[PLUGIN_NAME, pluginEntry], [CUA_PLUGIN_NAME, cuaPluginEntry]]) {
+  for (const [label, entry] of [[PLUGIN_NAME, pluginEntry], [CUA_PLUGIN_NAME, cuaPluginEntry], [TTS_PLUGIN_NAME, ttsPluginEntry]]) {
     const manifest = JSON.parse(readFileSync(path.join(path.dirname(path.dirname(entry)), 'package.json'), 'utf8'))
     const compatIssue = evaluatePluginCompatibility(manifest)
     assert.equal(compatIssue, undefined, `Plugin ${label} incompatible with DSH ${getDshRuntimeVersion()}: ${JSON.stringify(compatIssue)}`)
@@ -136,12 +171,16 @@ async function verifyInstalledRuntime() {
   const sttPkgPath = path.join(hostModuleRoot, '@deepseek-ai', 'dsh-experimental-speech-to-text', 'package.json')
   const sttPkg = JSON.parse(readFileSync(sttPkgPath, 'utf8'))
   const sttEntry = pathToFileURL(path.join(path.dirname(sttPkgPath), sttPkg.main ?? 'lib/index.js')).href
+  const ttsHostPkg = JSON.parse(readFileSync(ttsHostPkgPath, 'utf8'))
+  const ttsHostEntry = pathToFileURL(path.join(path.dirname(ttsHostPkgPath), ttsHostPkg.main ?? 'lib/index.js')).href
 
   let server
   try {
     const { Context } = await import(cordisUrl)
     const { default: SpeechToText } = await import(sttEntry)
+    const { default: TextToSpeech } = await import(ttsHostEntry)
     const pluginMod = await import(pathToFileURL(pluginEntry).href)
+    const ttsPluginMod = await import(pathToFileURL(ttsPluginEntry).href)
     const cuaPluginMod = await import(pathToFileURL(cuaPluginEntry).href)
     assert.equal(cuaPluginMod.name, 'dsh-cua-linux')
     assert.ok(cuaPluginMod.inject.includes('computerUse'), 'cua-linux must inject computerUse')
@@ -153,11 +192,36 @@ async function verifyInstalledRuntime() {
 
     let receivedAuth = ''
     let receivedPath = ''
+    let ttsReceivedMethod = ''
+    let ttsReceivedPath = ''
+    let ttsReceivedAuth = ''
+    let ttsRequest
+    const ttsAudioChunks = [
+      Buffer.from([0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07]),
+      Buffer.from([0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]),
+    ]
+    const ttsExpectedAudio = Buffer.concat(ttsAudioChunks)
     server = http.createServer(async (req, res) => {
+      const requestChunks = []
+      for await (const chunk of req) requestChunks.push(chunk)
+      const requestBody = Buffer.concat(requestChunks)
       receivedAuth = req.headers.authorization ?? ''
       receivedPath = req.url ?? ''
-      for await (const _chunk of req) {
-        // Drain upload body.
+      if (receivedPath === '/v1/audio/speech') {
+        ttsReceivedMethod = req.method ?? ''
+        ttsReceivedPath = receivedPath
+        ttsReceivedAuth = receivedAuth
+        try {
+          ttsRequest = JSON.parse(requestBody.toString('utf8'))
+        } catch {
+          ttsRequest = undefined
+        }
+        res.writeHead(200, { 'content-type': 'audio/pcm' })
+        res.write(ttsAudioChunks[0])
+        await new Promise(resolve => setTimeout(resolve, 5))
+        res.write(ttsAudioChunks[1])
+        res.end()
+        return
       }
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ text: 'dsh 隔离测试成功', duration: 0.25 }))
@@ -193,6 +257,43 @@ async function verifyInstalledRuntime() {
       await pluginFiber.dispose()
       await sttFiber.dispose()
     }
+
+    const ttsCtx = new Context()
+    const ttsFiber = await ttsCtx.plugin(TextToSpeech, { defaultProvider: 'openai-tts' })
+    const ttsPluginFiber = await ttsCtx.plugin(ttsPluginMod, ttsPluginMod.Config({
+      baseUrl,
+      apiKey: 'sk-isolated-tts-test',
+      model: 'tts-isolated-test',
+    }))
+    try {
+      const snapshot = ttsCtx.textToSpeech.snapshot()
+      const provider = snapshot.providers.find(item => item.id === 'openai-tts')
+      assert.ok(provider, 'openai-tts provider should be registered')
+      assert.equal(provider.availability.phase, 'ready')
+      assert.equal(provider.audio.encoding, 'pcm-s16le')
+      assert.ok(Number.isFinite(provider.audio.sampleRate) && provider.audio.sampleRate > 0)
+      assert.ok(provider.voices.length > 0, 'openai-tts provider should expose voices')
+      const ttsText = 'dsh 隔离朗读测试'
+      const ttsSpec = ttsCtx.textToSpeech.resolve({ text: ttsText })
+      assert.equal(ttsSpec.voice, provider.voices[0])
+      const ttsChunks = []
+      for await (const chunk of ttsCtx.textToSpeech.synthesize(ttsSpec, AbortSignal.timeout(5000))) {
+        ttsChunks.push(Buffer.from(chunk))
+      }
+      assert.deepEqual(Buffer.concat(ttsChunks), ttsExpectedAudio)
+      assert.equal(ttsReceivedMethod, 'POST')
+      assert.equal(ttsReceivedPath, '/v1/audio/speech')
+      assert.equal(ttsReceivedAuth, 'Bearer sk-isolated-tts-test')
+      assert.ok(ttsRequest, 'TTS request body must be JSON')
+      assert.equal(ttsRequest.model, 'tts-isolated-test')
+      assert.equal(ttsRequest.input, ttsText)
+      assert.equal(ttsRequest.voice, ttsSpec.voice)
+      assert.equal(ttsRequest.response_format, 'pcm')
+    } finally {
+      await ttsPluginFiber.dispose()
+      await ttsFiber.dispose()
+    }
+    console.log('OK installed profile runtime synthesis verified')
   } finally {
     hooks.deregister()
     if (server !== undefined) {
@@ -216,6 +317,17 @@ async function verify() {
   assert.ok(composed.includes(`name: '${PLUGIN_NAME}'`), `Composed config must mount ${PLUGIN_NAME}`)
   assert.ok(composed.includes('id: cua-linux'), 'Composed config must include cua-linux')
   assert.ok(composed.includes(`name: '${CUA_PLUGIN_NAME}'`), `Composed config must mount ${CUA_PLUGIN_NAME}`)
+  assert.ok(composed.includes('id: text-to-speech'), 'Composed config must include text-to-speech')
+  assert.ok(composed.includes('id: text-to-speech-deepseek'), 'Composed config must include text-to-speech-deepseek')
+  assert.ok(composed.includes('id: read-aloud'), 'Composed config must include read-aloud')
+  assert.ok(composed.includes('id: ui-read-aloud'), 'Composed config must include ui-read-aloud')
+  assert.ok(composed.includes('id: voice-output-custom'), 'Composed config must include voice-output-custom')
+  assert.ok(composed.includes(`name: '${TTS_PLUGIN_NAME}'`), `Composed config must mount ${TTS_PLUGIN_NAME}`)
+  const ttsRowStart = composed.indexOf('- id: text-to-speech\n')
+  assert.notEqual(ttsRowStart, -1, 'Composed config must include the text-to-speech row')
+  const ttsRowEnd = composed.indexOf('\n- id: ', ttsRowStart + 1)
+  const ttsRow = ttsRowEnd === -1 ? composed.slice(ttsRowStart) : composed.slice(ttsRowStart, ttsRowEnd)
+  assert.ok(ttsRow.includes('defaultProvider: openai-tts'), 'Composed text-to-speech config must default to openai-tts')
   console.log('OK dsh --dump-config composition verified')
 
   // 2. Verify JSON Schema emitted by real DSH includes voice-input-custom config fields
@@ -230,19 +342,25 @@ async function verify() {
   assert.ok(schemaResult.stdout && schemaResult.stdout.trim() !== '', `dsh --dump-config-schema returned empty stdout (stderr: ${schemaResult.stderr})`)
   assert.ok(!(schemaResult.stderr ?? '').includes('voice-input-custom'), `Config schema reported error for voice-input-custom: ${schemaResult.stderr}`)
   assert.ok(!(schemaResult.stderr ?? '').includes('cua-linux'), `Config schema reported error for cua-linux: ${schemaResult.stderr}`)
+  assert.ok(!(schemaResult.stderr ?? '').includes('voice-output-custom'), `Config schema reported error for voice-output-custom: ${schemaResult.stderr}`)
   const schema = JSON.parse(schemaResult.stdout)
-  const entrySchemas = schema.$defs?.entry?.anyOf ?? schema.$defs?.entry?.oneOf ?? []
-  const customSchema = entrySchemas.find(item => JSON.stringify(item).includes('voice-input-custom'))
-  const schemaText = JSON.stringify(customSchema ?? schema)
-  assert.ok(schemaText.includes('voice-input-custom'), 'Config schema must reference voice-input-custom')
+  const customSchema = resolveConfigSchema(schema, PLUGIN_NAME)
+  assert.ok(customSchema, 'Config schema must include a voice-input-custom entry')
+  const schemaText = JSON.stringify(customSchema)
   assert.ok(schemaText.includes('baseUrl'), 'Config schema must include baseUrl field')
   assert.ok(schemaText.includes('responseFormat'), 'Config schema must include responseFormat field')
-  const cuaSchema = entrySchemas.find(item => JSON.stringify(item).includes('cua-linux'))
-  const cuaSchemaText = JSON.stringify(cuaSchema ?? schema)
-  assert.ok(cuaSchemaText.includes('cua-linux'), 'Config schema must reference cua-linux')
+  const cuaSchema = resolveConfigSchema(schema, CUA_PLUGIN_NAME)
+  assert.ok(cuaSchema, 'Config schema must include a cua-linux entry')
+  const cuaSchemaText = JSON.stringify(cuaSchema)
   assert.ok(cuaSchemaText.includes('helperPath'), 'Config schema must include helperPath field')
   assert.ok(cuaSchemaText.includes('agentPreset'), 'Config schema must include agentPreset field')
   assert.ok(cuaSchemaText.includes('blockSystemInput'), 'Config schema must include blockSystemInput field')
+  const ttsSchema = resolveConfigSchema(schema, TTS_PLUGIN_NAME)
+  assert.ok(ttsSchema, 'Config schema must include a voice-output-custom entry')
+  const ttsSchemaText = JSON.stringify(ttsSchema)
+  for (const field of ['baseUrl', 'responseFormat', 'voices', 'sampleRate', 'providerId']) {
+    assert.ok(ttsSchemaText.includes(field), `Config schema must include ${field} field`)
+  }
   if (schemaResult.status !== 0) {
     console.log(`NOTE dsh --dump-config-schema exited ${schemaResult.status} due to unrelated built-in profile diagnostics; local plugin schemas are clean`)
   }
@@ -250,7 +368,7 @@ async function verify() {
 
   // 3. Verify installed plugin loads against real DSH host packages and transcribes via mock ASR.
   await verifyInstalledRuntime()
-  console.log('OK installed profile runtime transcription verified')
+  console.log('OK installed profile runtime transcription and synthesis verified')
 }
 
 function web(extraArgs) {
