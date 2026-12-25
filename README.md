@@ -16,6 +16,7 @@
 | 包名 | 说明 | 目录 |
 |---|---|---|
 | `@zerodegress/dsh-voice-input-custom` | 为 DSH 实验性语音输入添加自定义 OpenAI 兼容 ASR 服务（`/v1/audio/transcriptions`） | [`packages/voice-input-custom`](packages/voice-input-custom) |
+| `@zerodegress/dsh-voice-output-custom` | 为 DSH 实验性朗读（Read aloud）添加自定义 OpenAI 兼容 TTS 服务（`/v1/audio/speech`） | [`packages/voice-output-custom`](packages/voice-output-custom) |
 | `@zerodegress/dsh-cua-linux` | 为 DSH 添加 Linux 自动电脑操作能力（共享 `cua` / `cua_run_code` 工具，依赖 `computer-use-linux`） | [`packages/cua-linux`](packages/cua-linux) |
 | `@zerodegress/dsh-ptc-cordis` | 新增「PTC 创造模式」Agent 预设，组合 PTC 程序化工具调用与创造模式的 DSH 定制工具 | [`packages/ptc-cordis`](packages/ptc-cordis) |
 
@@ -29,6 +30,14 @@ dsh-plugins/
 ├── tsconfig.base.json
 ├── packages/
 │   ├── voice-input-custom/     # @zerodegress/dsh-voice-input-custom
+│   │   ├── package.json        # 含 dsh.bundle.patch 与 dsh.market 元数据
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── src/
+│   │   ├── lib/                # 提交编译产物，保证纯 Git 安装无需执行 prepare
+│   │   └── test/
+│   ├── voice-output-custom/    # @zerodegress/dsh-voice-output-custom
 │   │   ├── package.json        # 含 dsh.bundle.patch 与 dsh.market 元数据
 │   │   ├── cordis.patch.yml
 │   │   ├── icon.svg
@@ -63,7 +72,7 @@ mise install          # 安装锁定的 node、pnpm 与 dsh
 mise run check        # build + unit test + index:check
 mise run dsh:setup    # 在 .dsh/profiles/dev-voice-input 创建隔离测试 profile 并安装本地插件
 mise run dsh:dump     # 查看真实 dsh 合成后的配置树
-mise run dsh:test     # 在真实 dsh 中校验配置合成、JSON Schema、版本兼容性、cua-linux 模块加载及端到端转写
+mise run dsh:test     # 在真实 dsh 中校验配置合成、JSON Schema、版本兼容性、cua-linux 模块加载及端到端转写与语音合成
 mise run dsh:web      # 使用隔离 profile 启动真实 dsh Web UI 手动测试
 mise run dsh:clean    # 清理仓库内 .dsh/ 测试数据
 ```
