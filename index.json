@@ -27,10 +27,62 @@
           "en": "UI",
           "zh": "界面"
         }
+      },
+      "presets": {
+        "title": {
+          "en": "Presets",
+          "zh": "预设"
+        }
       }
     }
   },
   "plugins": [
+    {
+      "name": "@zerodegress/dsh-ptc-cordis",
+      "title": {
+        "en": "PTC Creator Preset",
+        "zh": "PTC 创造模式"
+      },
+      "description": {
+        "en": "Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools.",
+        "zh": "新增 PTC 创造模式 Agent 预设，在 PTC 程序化工具调用的基础上加入创造模式的 DSH 定制能力。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjI4M0MiLz4KICA8cGF0aCBkPSJNMjUgMTkgMTMgMzJsMTIgMTNNMzkgMTlsMTIgMTMtMTIgMTMiIHN0cm9rZT0iIzVDQzhGRiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0IiBmaWxsPSIjRkZGRkZGIi8+CiAgPGNpcmNsZSBjeD0iNDgiIGN5PSIxNiIgcj0iNSIgZmlsbD0iIzM0RDM5OSIvPgogIDxjaXJjbGUgY3g9IjE1IiBjeT0iNDgiIHI9IjUiIGZpbGw9IiNGNTlFMEIiLz4KPC9zdmc+Cg==",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/main/packages/ptc-cordis#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/ptc-cordis"
+      },
+      "metadata": {
+        "category": "presets",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "agent-preset",
+          "preset",
+          "ptc",
+          "cordis",
+          "creator"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798170037,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "24e27b8be3ad65b9dd040901699d47e58c0aac16",
+            "path": "packages/ptc-cordis"
+          },
+          "engines": {
+            "dsh": ">=0.4.0-alpha.1"
+          }
+        }
+      ]
+    },
     {
       "name": "@zerodegress/dsh-voice-input-custom",
       "title": {
