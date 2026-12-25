@@ -9,7 +9,7 @@
 1. 打开 DSH **Plugins**，在实验性插件中开启 **Custom plugin indexes**。
 2. 切换到 **Discover → Index sources**，添加以下任意地址：
    - Git 源：`git+https://github.com/zerodegress/dsh-plugins.git`
-   - HTTPS Raw 源：`https://raw.githubusercontent.com/zerodegress/dsh-plugins/main/index.json`
+   - HTTPS Raw 源：`https://raw.githubusercontent.com/zerodegress/dsh-plugins/master/index.json`
 
 ## 插件列表
 

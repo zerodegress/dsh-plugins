@@ -9,7 +9,7 @@ A personal [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harn
 1. Open **Plugins** in DSH and enable **Custom plugin indexes** under experimental plugins.
 2. Go to **Discover → Index sources** and add either URL:
    - Git source: `git+https://github.com/zerodegress/dsh-plugins.git`
-   - HTTPS Raw source: `https://raw.githubusercontent.com/zerodegress/dsh-plugins/main/index.json`
+   - HTTPS Raw source: `https://raw.githubusercontent.com/zerodegress/dsh-plugins/master/index.json`
 
 ## Plugins
 
