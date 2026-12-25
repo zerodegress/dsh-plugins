@@ -16,6 +16,7 @@ A personal [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harn
 | Package | Description | Directory |
 |---|---|---|
 | `@zerodegress/dsh-voice-input-custom` | Adds a configurable OpenAI-compatible ASR provider (`/v1/audio/transcriptions`) to DSH experimental voice input | [`packages/voice-input-custom`](packages/voice-input-custom) |
+| `@zerodegress/dsh-ptc-cordis` | Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools | [`packages/ptc-cordis`](packages/ptc-cordis) |
 
 ## Repository Layout
 
@@ -28,13 +29,19 @@ dsh-plugins/
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 ├── packages/
-│   └── voice-input-custom/     # @zerodegress/dsh-voice-input-custom
-│       ├── package.json        # Includes dsh.bundle.patch and dsh.market metadata
+│   ├── voice-input-custom/     # @zerodegress/dsh-voice-input-custom
+│   │   ├── package.json        # Includes dsh.bundle.patch and dsh.market metadata
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── src/
+│   │   ├── lib/                # Committed build output for Git installs without running prepare
+│   │   └── test/
+│   └── ptc-cordis/             # @zerodegress/dsh-ptc-cordis (config-only preset bundle)
+│       ├── package.json
 │       ├── cordis.patch.yml
 │       ├── icon.svg
 │       ├── locale/
-│       ├── src/
-│       ├── lib/                # Committed build output for Git installs without running prepare
 │       └── test/
 └── scripts/
     ├── build-index.mjs         # Scans packages/* to generate root index.json (inlines SVG icons as base64)

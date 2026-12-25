@@ -16,6 +16,7 @@
 | 包名 | 说明 | 目录 |
 |---|---|---|
 | `@zerodegress/dsh-voice-input-custom` | 为 DSH 实验性语音输入添加自定义 OpenAI 兼容 ASR 服务（`/v1/audio/transcriptions`） | [`packages/voice-input-custom`](packages/voice-input-custom) |
+| `@zerodegress/dsh-ptc-cordis` | 新增「PTC 创造模式」Agent 预设，组合 PTC 程序化工具调用与创造模式的 DSH 定制工具 | [`packages/ptc-cordis`](packages/ptc-cordis) |
 
 ## 目录结构
 
@@ -26,13 +27,19 @@ dsh-plugins/
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 ├── packages/
-│   └── voice-input-custom/     # @zerodegress/dsh-voice-input-custom
-│       ├── package.json        # 含 dsh.bundle.patch 与 dsh.market 元数据
+│   ├── voice-input-custom/     # @zerodegress/dsh-voice-input-custom
+│   │   ├── package.json        # 含 dsh.bundle.patch 与 dsh.market 元数据
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── src/
+│   │   ├── lib/                # 提交编译产物，保证纯 Git 安装无需执行 prepare
+│   │   └── test/
+│   └── ptc-cordis/             # @zerodegress/dsh-ptc-cordis（配置型预设包）
+│       ├── package.json
 │       ├── cordis.patch.yml
 │       ├── icon.svg
 │       ├── locale/
-│       ├── src/
-│       ├── lib/                # 提交编译产物，保证纯 Git 安装无需执行 prepare
 │       └── test/
 └── scripts/
     ├── build-index.mjs         # 扫描 packages/* 生成根 index.json（内联 base64 SVG 图标）
