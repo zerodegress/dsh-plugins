@@ -49,7 +49,7 @@
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjI4M0MiLz4KICA8cGF0aCBkPSJNMjUgMTkgMTMgMzJsMTIgMTNNMzkgMTlsMTIgMTMtMTIgMTMiIHN0cm9rZT0iIzVDQzhGRiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0IiBmaWxsPSIjRkZGRkZGIi8+CiAgPGNpcmNsZSBjeD0iNDgiIGN5PSIxNiIgcj0iNSIgZmlsbD0iIzM0RDM5OSIvPgogIDxjaXJjbGUgY3g9IjE1IiBjeT0iNDgiIHI9IjUiIGZpbGw9IiNGNTlFMEIiLz4KPC9zdmc+Cg==",
       "author": "zerodegress",
-      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/main/packages/ptc-cordis#readme",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/ptc-cordis#readme",
       "repository": {
         "url": "https://github.com/zerodegress/dsh-plugins",
         "directory": "packages/ptc-cordis"
@@ -70,11 +70,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798170037,
+          "publishTimestamp": 1798190018,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "24e27b8be3ad65b9dd040901699d47e58c0aac16",
+            "commit": "0fe632cda7c7484200b627ee54d5507094b41383",
             "path": "packages/ptc-cordis"
           },
           "engines": {
@@ -95,7 +95,7 @@
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxRTI5M0IiLz4KICA8cmVjdCB4PSIyNCIgeT0iMTMiIHdpZHRoPSIxNiIgaGVpZ2h0PSIyNiIgcng9IjgiIGZpbGw9IiMzOEJERjgiLz4KICA8cGF0aCBkPSJNMTggMzFhMTQgMTQgMCAwIDAgMjggMCIgc3Ryb2tlPSIjRTJFOEYwIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTMyIDQ1djdNMjQgNTJoMTYiIHN0cm9rZT0iI0UyRThGMCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjQ4IiBjeT0iMTgiIHI9IjUiIGZpbGw9IiMyMkM1NUUiLz4KPC9zdmc+Cg==",
       "author": "zerodegress",
-      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/main/packages/voice-input-custom#readme",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/voice-input-custom#readme",
       "repository": {
         "url": "https://github.com/zerodegress/dsh-plugins",
         "directory": "packages/voice-input-custom"
@@ -116,11 +116,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1797842608,
+          "publishTimestamp": 1798190018,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "37cbdc045254f2b9afb2dd50f40e99d4352817c3",
+            "commit": "0fe632cda7c7484200b627ee54d5507094b41383",
             "path": "packages/voice-input-custom"
           },
           "engines": {
