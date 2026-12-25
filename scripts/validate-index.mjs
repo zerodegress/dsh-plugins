@@ -34,9 +34,11 @@ for (const plugin of gitValidated.plugins) {
     if (!pkg.dsh?.bundle?.patch) {
       throw new Error(`Plugin ${plugin.name} is missing dsh.bundle.patch in package.json`)
     }
-    const mainEntry = path.join(pkgDir, pkg.main ?? 'lib/index.js')
-    if (!existsSync(mainEntry)) {
-      throw new Error(`Plugin ${plugin.name} is missing built entry ${mainEntry}; run "pnpm build" and commit lib/.`)
+    if (pkg.main !== undefined) {
+      const mainEntry = path.join(pkgDir, pkg.main)
+      if (!existsSync(mainEntry)) {
+        throw new Error(`Plugin ${plugin.name} is missing built entry ${mainEntry}; run "pnpm build" and commit lib/.`)
+      }
     }
   }
   console.log(`OK ${plugin.name}@${latest.version} -> ${target.spec}`)

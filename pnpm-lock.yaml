@@ -17,6 +17,11 @@ importers:
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
+  packages/ptc-cordis: {}
 
   packages/voice-input-custom:
     dependencies:

@@ -29,6 +29,12 @@ const CATEGORIES = {
       zh: '界面',
     },
   },
+  presets: {
+    title: {
+      en: 'Presets',
+      zh: '预设',
+    },
+  },
 }
 
 const MIME_BY_EXT = {
