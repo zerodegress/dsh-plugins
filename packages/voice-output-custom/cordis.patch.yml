@@ -1,0 +1,9 @@
+- id: text-to-speech
+  config:
+    defaultProvider: openai-tts
+- id: text-to-speech-deepseek
+  disabled: true
+- insert:
+    - id: voice-output-custom
+      name: '@zerodegress/dsh-voice-output-custom'
+      inject: [textToSpeech]

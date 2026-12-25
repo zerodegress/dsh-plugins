@@ -1,0 +1,35 @@
+import { Config, resolveOptions } from './config.js';
+import { synthesizeSpeech } from './request.js';
+export { Config, resolveEndpoint, resolveOptions } from './config.js';
+export { decodeWavToPcm } from './wav.js';
+export const name = 'voice-output-custom';
+export const inject = ['textToSpeech'];
+function staticAvailability(state) {
+    return {
+        snapshot: () => state,
+        subscribe: () => () => { },
+    };
+}
+/**
+ * Register the configured provider with the speech-synthesis registry.
+ */
+export function apply(ctx, config) {
+    const options = resolveOptions(config);
+    const availability = staticAvailability(options.configError === undefined
+        ? { phase: 'ready' }
+        : { phase: 'failed', message: options.configError });
+    const provider = {
+        info: {
+            id: options.providerId,
+            name: options.displayName,
+            location: options.location,
+            audio: { encoding: 'pcm-s16le', sampleRate: options.sampleRate },
+            maxCharacters: options.maxCharacters,
+            voices: options.voices.length === 0 ? ['default'] : options.voices,
+        },
+        availability,
+        synthesize: (input, signal) => synthesizeSpeech(options, input, signal),
+    };
+    ctx.effect(() => ctx.textToSpeech.register(provider), 'voice-output-custom: provider');
+}
+//# sourceMappingURL=index.js.map

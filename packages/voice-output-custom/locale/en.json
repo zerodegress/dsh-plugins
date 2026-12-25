@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Custom OpenAI-Compatible TTS",
+    "description": "Adds a configurable OpenAI-compatible speech synthesis provider (/v1/audio/speech) to DSH experimental read-aloud."
+  }
+}
