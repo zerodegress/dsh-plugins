@@ -1,0 +1,88 @@
+{
+  "name": "@zerodegress/dsh-cua-linux",
+  "version": "0.1.0",
+  "description": "Linux Computer Use for DeepSeek Harness, backed by computer-use-linux.",
+  "type": "module",
+  "author": "zerodegress",
+  "license": "MIT",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/cua-linux#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerodegress/dsh-plugins.git",
+    "directory": "packages/cua-linux"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README_EN.md",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "computer-use",
+    "cua",
+    "linux",
+    "desktop",
+    "automation"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "linux"
+      ]
+    },
+    "market": {
+      "title": {
+        "en": "Linux computer use",
+        "zh": "Linux 自动电脑操作"
+      },
+      "description": {
+        "en": "Operate Linux desktop applications through the shared cua tools, backed by the computer-use-linux runtime.",
+        "zh": "通过共享 cua 工具操作 Linux 桌面应用，底层使用 computer-use-linux 运行时。"
+      },
+      "categories": [
+        "tools"
+      ],
+      "icon": "icon.svg"
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.20.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-computer-use": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-cua": "^0.3.0-rc.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-computer-use": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-cua": "0.3.0-rc.4"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

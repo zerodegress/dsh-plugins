@@ -1,0 +1,9 @@
+- insert:
+    - id: cua-provider-registry
+      name: '@deepseek-ai/dsh-computer-use'
+    - id: cua-linux
+      name: '@zerodegress/dsh-cua-linux'
+      inject: [computerUse, tools, systemPrompt, subprocess, agents]
+      config:
+        agentPreset: ptc
+        blockSystemInput: false

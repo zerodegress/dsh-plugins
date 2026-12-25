@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Linux 自动电脑操作",
+    "description": "通过共享 cua 工具操作 Linux 桌面应用，底层使用 computer-use-linux 运行时。"
+  }
+}
