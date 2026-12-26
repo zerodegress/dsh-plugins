@@ -82,15 +82,15 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798219383,
+          "publishTimestamp": 1798307983,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "969ee5607fcad9631296ad96a86d420715bf2618",
+            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
             "path": "packages/cua-linux"
           },
           "engines": {
-            "dsh": "^0.3.0-rc.1 || ^0.4.0-alpha.1"
+            "dsh": "^0.4.0-rc.1"
           }
         }
       ]
@@ -127,15 +127,15 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798219389,
+          "publishTimestamp": 1798307983,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "74e498ecd26f735ffbf3cc80d478ea66980dfb0c",
+            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
             "path": "packages/jj-worktree"
           },
           "engines": {
-            "dsh": ">=0.4.0-alpha.1"
+            "dsh": "^0.4.0-rc.1"
           }
         }
       ]
@@ -173,15 +173,15 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798190018,
+          "publishTimestamp": 1798307983,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "0fe632cda7c7484200b627ee54d5507094b41383",
+            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
             "path": "packages/ptc-cordis"
           },
           "engines": {
-            "dsh": ">=0.4.0-alpha.1"
+            "dsh": "^0.4.0-rc.1"
           }
         }
       ]
@@ -218,15 +218,15 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798268507,
+          "publishTimestamp": 1798307983,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "c6c7204a10d8ab54d69cb8639877b873bc57c13f",
+            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
             "path": "packages/select-options-theme"
           },
           "engines": {
-            "dsh": "^0.4.0-alpha.1"
+            "dsh": "^0.4.0-rc.1"
           }
         }
       ]
@@ -264,15 +264,15 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798190018,
+          "publishTimestamp": 1798307983,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "0fe632cda7c7484200b627ee54d5507094b41383",
+            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
             "path": "packages/voice-input-custom"
           },
           "engines": {
-            "dsh": ">=0.2.0"
+            "dsh": "^0.4.0-rc.1"
           }
         }
       ]
@@ -310,15 +310,15 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798204574,
+          "publishTimestamp": 1798307983,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "446e64483b4954406211ec37684e7260eb090c5f",
+            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
             "path": "packages/voice-output-custom"
           },
           "engines": {
-            "dsh": ">=0.3.0-rc.4"
+            "dsh": "^0.4.0-rc.1"
           }
         }
       ]
