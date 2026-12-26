@@ -1,0 +1,9 @@
+select option,
+select optgroup {
+  background-color: var(--dsw-alias-bg-layer-2, Canvas) !important;
+  color: var(--dsw-alias-label-primary, CanvasText) !important;
+}
+
+select option:disabled {
+  color: var(--dsw-alias-label-tertiary, GrayText) !important;
+}

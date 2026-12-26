@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Native select option theme",
+    "description": "Applies DSH theme colors to native select option rows in the Web GUI without changing closed select fields."
+  }
+}

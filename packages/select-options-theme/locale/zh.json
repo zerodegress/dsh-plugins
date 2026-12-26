@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "原生下拉选项主题",
+    "description": "为 Web GUI 原生 select 弹层的选项行应用 DSH 主题色，不改变闭合下拉框的样式。"
+  }
+}

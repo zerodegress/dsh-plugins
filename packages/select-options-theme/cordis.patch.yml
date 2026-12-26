@@ -1,0 +1,3 @@
+- insert:
+    - id: select-options-theme
+      name: '@zerodegress/dsh-select-options-theme'

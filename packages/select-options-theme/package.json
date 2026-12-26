@@ -1,0 +1,75 @@
+{
+  "name": "@zerodegress/dsh-select-options-theme",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Apply DSH theme colors to native select option rows in the web client",
+  "author": "zerodegress",
+  "license": "MIT",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/select-options-theme#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerodegress/dsh-plugins.git",
+    "directory": "packages/select-options-theme"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README_EN.md"
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "select",
+    "theme",
+    "css",
+    "ui"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    },
+    "market": {
+      "title": {
+        "en": "Native select option theme",
+        "zh": "原生下拉选项主题"
+      },
+      "description": {
+        "en": "Applies DSH theme colors to native select option rows in the Web GUI without changing closed select fields.",
+        "zh": "为 Web GUI 原生 select 弹层的选项行应用 DSH 主题色，不改变闭合下拉框的样式。"
+      },
+      "categories": [
+        "ui"
+      ],
+      "icon": "icon.svg"
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.4.0-alpha.1"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
