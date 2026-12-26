@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "System One 审查模型",
+    "description": "为官方自动审查插件添加专用的 System One 决策模型提供方。"
+  }
+}

@@ -1,0 +1,9 @@
+- id: auxiliary-model-auto-review
+  config:
+    model:
+      provider: system-one
+      model: system-one
+- insert:
+    - id: system-one
+      name: '@zerodegress/dsh-system-one'
+      inject: [llm]
