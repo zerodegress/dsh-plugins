@@ -2,7 +2,7 @@
 
 中文 | [English](README_EN.md)
 
-DeepSeek Harness（DSH）Web GUI 的原生 `<select>` 弹层选项配色修复插件。它为选项行应用主题背景与文字色，并处理禁用项，不修改闭合下拉框本身的背景。需要 DSH `0.4.0-alpha.1` 或更新的兼容版本。
+DeepSeek Harness（DSH）Web GUI 的原生 `<select>` 弹层选项配色修复插件。它为选项行应用主题背景与文字色，并处理禁用项，不修改闭合下拉框本身的背景。需要 DSH `0.4.0-rc.1` 或更新的兼容版本。
 
 ## 安装
 

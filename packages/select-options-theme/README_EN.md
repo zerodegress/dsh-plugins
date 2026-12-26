@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-Native `<select>` option popup color fix for the DeepSeek Harness (DSH) Web GUI. It applies theme background and text colors to option rows, including disabled items, without changing closed select fields. Requires DSH `0.4.0-alpha.1` or a newer compatible version.
+Native `<select>` option popup color fix for the DeepSeek Harness (DSH) Web GUI. It applies theme background and text colors to option rows, including disabled items, without changing closed select fields. Requires DSH `0.4.0-rc.1` or a newer compatible version.
 
 ## Installation
 

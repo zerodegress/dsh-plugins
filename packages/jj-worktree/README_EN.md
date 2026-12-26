@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-Jujutsu (jj) worktree backend for DeepSeek Harness (DSH): it reuses the official New Session worktree UI and the `enter_worktree` / `exit_worktree` tools, with jj workspaces in place of Git worktrees. Requires DSH `0.4.0-alpha.1` or newer and a working `jj` command (tested with jj 0.48).
+Jujutsu (jj) worktree backend for DeepSeek Harness (DSH): it reuses the official New Session worktree UI and the `enter_worktree` / `exit_worktree` tools, with jj workspaces in place of Git worktrees. Requires DSH `0.4.0-rc.1` or newer and a working `jj` command (tested with jj 0.48).
 
 ## Installation
 

@@ -4,7 +4,7 @@
 
 Linux Computer Use for DeepSeek Harness (DSH), aligned with the official `@deepseek-ai/dsh-cua-macos` provider and backed by the [computer-use-linux](https://github.com/agent-sh/computer-use-linux) runtime. It registers the shared `cua` and `cua_run_code` tools with per-application consent, accessibility observations, screenshots, and desktop input.
 
-Requires DSH `0.3.0-rc.1` or a newer compatible version on Linux with a desktop session.
+Requires DSH `0.4.0-rc.1` or a newer compatible version on Linux with a desktop session.
 
 ## Requirements
 

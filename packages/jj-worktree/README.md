@@ -2,7 +2,7 @@
 
 中文 | [English](README_EN.md)
 
-DeepSeek Harness（DSH）的 Jujutsu（jj）工作树后端：复用官方的“新建工作树”界面与 `enter_worktree` / `exit_worktree` 工具，用 jj workspace 代替 Git worktree。需要 DSH `0.4.0-alpha.1` 或更高版本，以及可用的 `jj` 命令（已在 jj 0.48 验证）。
+DeepSeek Harness（DSH）的 Jujutsu（jj）工作树后端：复用官方的“新建工作树”界面与 `enter_worktree` / `exit_worktree` 工具，用 jj workspace 代替 Git worktree。需要 DSH `0.4.0-rc.1` 或更高版本，以及可用的 `jj` 命令（已在 jj 0.48 验证）。
 
 ## 安装
 

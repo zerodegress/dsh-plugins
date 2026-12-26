@@ -4,7 +4,7 @@
 
 DeepSeek Harness（DSH）的 Linux 自动电脑操作插件，对齐官方 `@deepseek-ai/dsh-cua-macos` 提供方，底层使用 [computer-use-linux](https://github.com/agent-sh/computer-use-linux) 运行时。它注册共享的 `cua` 与 `cua_run_code` 工具，提供按应用授权、无障碍树观察、截图和桌面输入。
 
-需要 DSH `0.3.0-rc.1` 或更新的兼容版本，以及 Linux 桌面环境。
+需要 DSH `0.4.0-rc.1` 或更新的兼容版本，以及 Linux 桌面环境。
 
 ## 依赖
 

@@ -9,7 +9,7 @@ Adds the **PTC Creator** (`ptc-cordis`) agent preset to DeepSeek Harness (DSH). 
 - **Via plugin index**: Add this repository to DSH plugin index sources and install `@zerodegress/dsh-ptc-cordis` from **Discover**.
 - **From a local directory**: Choose `packages/ptc-cordis` in **Plugins** > **Add plugin**.
 
-Requires DSH `0.4.0-alpha.1` or newer; this preset follows that version's shipped PTC and Creator definitions.
+Requires DSH `0.4.0-rc.1` or newer; this preset follows that version's shipped PTC and Creator definitions.
 
 ## Usage
 

@@ -9,7 +9,7 @@
 - **从插件源安装**：将本仓库添加到 DSH 插件索引源后，在 **Discover** 中安装 `@zerodegress/dsh-ptc-cordis`。
 - **安装本地目录**：在 **Plugins** > **Add plugin** 选择 `packages/ptc-cordis`。
 
-需要 DSH `0.4.0-alpha.1` 或更新版本，本预设跟随该版本的内置 PTC 与创造模式定义。
+需要 DSH `0.4.0-rc.1` 或更新版本，本预设跟随该版本的内置 PTC 与创造模式定义。
 
 ## 使用
 

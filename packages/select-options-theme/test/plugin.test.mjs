@@ -61,7 +61,7 @@ describe('package metadata', () => {
     assert.equal(pkg.dsh.market.title.en, 'Native select option theme')
     assert.equal(pkg.dsh.market.title.zh, '原生下拉选项主题')
     assert.equal(pkg.engines.node, '>=22')
-    assert.equal(pkg.engines.dsh, '^0.4.0-alpha.1')
+    assert.equal(pkg.engines.dsh, '^0.4.0-rc.1')
     assert.equal(pkg.scripts.test, 'node --test test/*.test.mjs')
   })
 

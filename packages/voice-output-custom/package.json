@@ -62,18 +62,18 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.3.0-rc.4"
+    "dsh": "^0.4.0-rc.1"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "~3.20.1"
+    "@deepseek-ai/schemastery": "~3.21.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.1",
-    "@deepseek-ai/dsh-text-to-speech": ">=0.3.0-rc.4"
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-text-to-speech": "^0.4.0-rc.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.2.1",
-    "@deepseek-ai/dsh-text-to-speech": "0.3.0-rc.4"
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-text-to-speech": "0.4.0-rc.1"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
