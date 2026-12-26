@@ -187,6 +187,51 @@
       ]
     },
     {
+      "name": "@zerodegress/dsh-select-options-theme",
+      "title": {
+        "en": "Native select option theme",
+        "zh": "原生下拉选项主题"
+      },
+      "description": {
+        "en": "Applies DSH theme colors to native select option rows in the Web GUI without changing closed select fields.",
+        "zh": "为 Web GUI 原生 select 弹层的选项行应用 DSH 主题色，不改变闭合下拉框的样式。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2Ij4KICA8cmVjdCB4PSI1IiB5PSI1LjUiIHdpZHRoPSIyNiIgaGVpZ2h0PSI5LjUiIHJ4PSIyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFkNGVkOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHBhdGggZD0iTTIzLjUgOS4ybDMgMyAzLTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFkNGVkOCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cmVjdCB4PSI1IiB5PSIxOCIgd2lkdGg9IjI2IiBoZWlnaHQ9IjEzIiByeD0iMi41IiBmaWxsPSJub25lIiBzdHJva2U9IiMxZDRlZDgiIHN0cm9rZS13aWR0aD0iMiIvPgogIDxyZWN0IHg9IjgiIHk9IjIxIiB3aWR0aD0iMjAiIGhlaWdodD0iMy40IiByeD0iMS43IiBmaWxsPSIjNjBhNWZhIi8+CiAgPHJlY3QgeD0iOCIgeT0iMjYuNCIgd2lkdGg9IjEzIiBoZWlnaHQ9IjIuNCIgcng9IjEuMiIgZmlsbD0iIzkzYzVmZCIvPgo8L3N2Zz4K",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/select-options-theme#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/select-options-theme"
+      },
+      "metadata": {
+        "category": "ui",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "select",
+          "theme",
+          "css",
+          "ui"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798267961,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "5d67dfd10afa0489e6b69c70886ee02313ffd878",
+            "path": "packages/select-options-theme"
+          },
+          "engines": {
+            "dsh": "^0.4.0-alpha.1"
+          }
+        }
+      ]
+    },
+    {
       "name": "@zerodegress/dsh-voice-input-custom",
       "title": {
         "en": "Custom OpenAI-Compatible ASR",
