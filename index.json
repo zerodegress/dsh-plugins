@@ -218,11 +218,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798267961,
+          "publishTimestamp": 1798268507,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "5d67dfd10afa0489e6b69c70886ee02313ffd878",
+            "commit": "c6c7204a10d8ab54d69cb8639877b873bc57c13f",
             "path": "packages/select-options-theme"
           },
           "engines": {
