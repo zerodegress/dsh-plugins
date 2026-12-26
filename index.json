@@ -232,6 +232,51 @@
       ]
     },
     {
+      "name": "@zerodegress/dsh-system-one",
+      "title": {
+        "en": "System One reviewer",
+        "zh": "System One 审查模型"
+      },
+      "description": {
+        "en": "Adds a System One decision-model provider dedicated to the official Auto review plugin.",
+        "zh": "为官方自动审查插件添加专用的 System One 决策模型提供方。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iIzE1MjUzNiIvPgogIDxwYXRoIGQ9Ik0xNCAxNWgzNiIgc3Ryb2tlPSIjZmJiZjI0IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC45Ii8+CiAgPHBhdGggZD0iTTIwIDM0bDggOCAxNi0xOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNWVlYWQ0IiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNDgiIHI9IjIuNSIgZmlsbD0iI2ZiYmYyNCIvPgo8L3N2Zz4K",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/system-one#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/system-one"
+      },
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "system-one",
+          "auto-review",
+          "llm-provider",
+          "decision-model"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798338704,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "5d9dd6b93b339169f79adcbb3faf267b83326bff",
+            "path": "packages/system-one"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
       "name": "@zerodegress/dsh-voice-input-custom",
       "title": {
         "en": "Custom OpenAI-Compatible ASR",
