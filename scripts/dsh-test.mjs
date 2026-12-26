@@ -18,6 +18,8 @@ const CUA_PLUGIN_NAME = '@zerodegress/dsh-cua-linux'
 const CUA_PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'cua-linux')
 const TTS_PLUGIN_NAME = '@zerodegress/dsh-voice-output-custom'
 const TTS_PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'voice-output-custom')
+const SYSTEM_ONE_PLUGIN_NAME = '@zerodegress/dsh-system-one'
+const SYSTEM_ONE_PLUGIN_DIR = path.join(ROOT_DIR, 'packages', 'system-one')
 
 /** Refuse to touch any DSH_HOME outside `<repo>/.dsh` to protect the user's global `~/.dsh`. */
 function assertIsolatedDshHome() {
@@ -49,7 +51,7 @@ function ensureProfileBundleOrder(pkgPath) {
   pkg.dsh = pkg.dsh ?? {}
   pkg.dsh.profile = pkg.dsh.profile ?? {}
   const bundles = Array.isArray(pkg.dsh.profile.bundles) ? [...pkg.dsh.profile.bundles] : []
-  const localPlugins = new Set([READ_ALOUD_BUNDLE, VOICE_BUNDLE, PLUGIN_NAME, CUA_PLUGIN_NAME, TTS_PLUGIN_NAME])
+  const localPlugins = new Set([READ_ALOUD_BUNDLE, VOICE_BUNDLE, PLUGIN_NAME, CUA_PLUGIN_NAME, TTS_PLUGIN_NAME, SYSTEM_ONE_PLUGIN_NAME])
   pkg.dsh.profile.bundles = [
     ...bundles.filter(name => !localPlugins.has(name)),
     READ_ALOUD_BUNDLE,
@@ -57,6 +59,7 @@ function ensureProfileBundleOrder(pkgPath) {
     PLUGIN_NAME,
     CUA_PLUGIN_NAME,
     TTS_PLUGIN_NAME,
+    SYSTEM_ONE_PLUGIN_NAME,
   ]
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8')
 }
@@ -113,6 +116,7 @@ function setup() {
   runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${PLUGIN_DIR}`])
   runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${CUA_PLUGIN_DIR}`])
   runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${TTS_PLUGIN_DIR}`])
+  runDsh(['plugin', '--profile', PROFILE_NAME, 'add', `file:${SYSTEM_ONE_PLUGIN_DIR}`])
   ensureProfileBundleOrder(path.join(PROFILE_DIR, 'package.json'))
   console.log(`Isolated DSH profile ready at ${PROFILE_DIR}`)
 }
@@ -126,6 +130,8 @@ async function verifyInstalledRuntime() {
   assert.ok(cuaPluginEntry.startsWith(PROFILE_DIR), `Expected plugin to resolve inside ${PROFILE_DIR}, got ${cuaPluginEntry}`)
   const ttsPluginEntry = profileRequire.resolve(TTS_PLUGIN_NAME)
   assert.ok(ttsPluginEntry.startsWith(PROFILE_DIR), `Expected TTS plugin to resolve inside ${PROFILE_DIR}, got ${ttsPluginEntry}`)
+  const systemOnePluginEntry = profileRequire.resolve(SYSTEM_ONE_PLUGIN_NAME)
+  assert.ok(systemOnePluginEntry.startsWith(PROFILE_DIR), `Expected system-one plugin to resolve inside ${PROFILE_DIR}, got ${systemOnePluginEntry}`)
 
   const dshBin = execFileSync('which', ['dsh'], { encoding: 'utf8', env: dshEnv() }).trim()
   const dshNodeModules = path.dirname(path.dirname(dshBin))
@@ -141,9 +147,11 @@ async function verifyInstalledRuntime() {
   assert.ok(hostModuleRoot, `Could not locate DSH host runtime modules relative to ${dshBin}`)
   const ttsHostPkgPath = path.join(hostModuleRoot, '@deepseek-ai', 'dsh-text-to-speech', 'package.json')
   assert.ok(existsSync(ttsHostPkgPath), `Could not locate @deepseek-ai/dsh-text-to-speech under ${hostModuleRoot}`)
+  const llmHostPkgPath = path.join(hostModuleRoot, '@deepseek-ai', 'dsh-llm', 'package.json')
+  assert.ok(existsSync(llmHostPkgPath), `Could not locate @deepseek-ai/dsh-llm under ${hostModuleRoot}`)
   const appBootUrl = pathToFileURL(path.join(hostModuleRoot, '@deepseek-ai', 'dsh-app-boot', 'lib', 'index.js')).href
   const { evaluatePluginCompatibility, getDshRuntimeVersion } = await import(appBootUrl)
-  for (const [label, entry] of [[PLUGIN_NAME, pluginEntry], [CUA_PLUGIN_NAME, cuaPluginEntry], [TTS_PLUGIN_NAME, ttsPluginEntry]]) {
+  for (const [label, entry] of [[PLUGIN_NAME, pluginEntry], [CUA_PLUGIN_NAME, cuaPluginEntry], [TTS_PLUGIN_NAME, ttsPluginEntry], [SYSTEM_ONE_PLUGIN_NAME, systemOnePluginEntry]]) {
     const manifest = JSON.parse(readFileSync(path.join(path.dirname(path.dirname(entry)), 'package.json'), 'utf8'))
     const compatIssue = evaluatePluginCompatibility(manifest)
     assert.equal(compatIssue, undefined, `Plugin ${label} incompatible with DSH ${getDshRuntimeVersion()}: ${JSON.stringify(compatIssue)}`)
@@ -182,6 +190,8 @@ async function verifyInstalledRuntime() {
     const pluginMod = await import(pathToFileURL(pluginEntry).href)
     const ttsPluginMod = await import(pathToFileURL(ttsPluginEntry).href)
     const cuaPluginMod = await import(pathToFileURL(cuaPluginEntry).href)
+    const systemOnePluginMod = await import(pathToFileURL(systemOnePluginEntry).href)
+    const { default: LlmRuntime, BlockAssembler } = await import(pathToFileURL(hostRequire.resolve('@deepseek-ai/dsh-llm')).href)
     assert.equal(cuaPluginMod.name, 'dsh-cua-linux')
     assert.ok(cuaPluginMod.inject.includes('computerUse'), 'cua-linux must inject computerUse')
     const cuaConfig = cuaPluginMod.Config({ agentPreset: 'ptc', blockSystemInput: false })
@@ -189,6 +199,22 @@ async function verifyInstalledRuntime() {
     assert.equal(cuaConfig.blockSystemInput, false)
     assert.equal(typeof cuaConfig.timeoutMs, 'number')
     console.log('OK cua-linux plugin module and config schema verified')
+    assert.equal(systemOnePluginMod.name, 'system-one')
+    assert.deepEqual(systemOnePluginMod.inject, ['llm'])
+    assert.equal(typeof systemOnePluginMod.apply, 'function')
+    const systemOneDefaults = systemOnePluginMod.Config({})
+    assert.equal(systemOneDefaults.baseUrl, '')
+    assert.equal(systemOneDefaults.apiKey, '')
+    assert.equal(systemOneDefaults.apiKeyEnv, 'DSH_SYSTEM_ONE_API_KEY')
+    assert.equal(systemOneDefaults.model, '')
+    assert.deepEqual(systemOneDefaults.headers, {})
+    assert.equal(systemOneDefaults.timeoutMs, 60000)
+    assert.equal(systemOneDefaults.maxResponseBytes, 1048576)
+    assert.equal(systemOneDefaults.longContext, false)
+    assert.equal(systemOneDefaults.advertiseModel, false)
+    assert.equal(systemOneDefaults.allowThreshold, 0.9)
+    assert.equal(systemOneDefaults.denyThreshold, 0.5)
+    console.log('OK system-one plugin module and config defaults verified')
 
     let receivedAuth = ''
     let receivedPath = ''
@@ -196,6 +222,11 @@ async function verifyInstalledRuntime() {
     let ttsReceivedPath = ''
     let ttsReceivedAuth = ''
     let ttsRequest
+    let systemOneRequest
+    let systemOneAuth = ''
+    let systemOnePath = ''
+    let systemOneUserAgent = ''
+    let systemOneLongContext
     const ttsAudioChunks = [
       Buffer.from([0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07]),
       Buffer.from([0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]),
@@ -221,6 +252,27 @@ async function verifyInstalledRuntime() {
         await new Promise(resolve => setTimeout(resolve, 5))
         res.write(ttsAudioChunks[1])
         res.end()
+        return
+      }
+      if (receivedPath === '/v1/systemone') {
+        systemOneAuth = req.headers.authorization ?? ''
+        systemOnePath = receivedPath
+        systemOneUserAgent = req.headers['user-agent'] ?? ''
+        systemOneLongContext = req.headers['typesafe-danger-zone-long-context']
+        try {
+          systemOneRequest = JSON.parse(requestBody.toString('utf8'))
+        } catch {
+          systemOneRequest = undefined
+        }
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({
+          answers: {
+            risk: { type: 'choice', choice: 'low', confidence: 0.95, probabilities: { low: 0.95, medium: 0.04, high: 0.01 } },
+            authorization: { type: 'noul', noul: 0.5 },
+            exfiltration: { type: 'noul', noul: 0.02 },
+          },
+          usage: { input_tokens: 12, output_tokens: 3 },
+        }))
         return
       }
       res.writeHead(200, { 'content-type': 'application/json' })
@@ -294,6 +346,88 @@ async function verifyInstalledRuntime() {
       await ttsFiber.dispose()
     }
     console.log('OK installed profile runtime synthesis verified')
+
+    const reviewPolicy = 'REVIEW_POLICY\nReturn exactly one JSON decision for the pending tool call.'
+    const environmentMessage = { role: 'user', content: [{ type: 'text', text: 'ENVIRONMENT\n{"cwd":"/tmp/project"}' }] }
+    const pendingCall = {
+      kind: 'tool-call',
+      role: 'fact',
+      mode: 'native',
+      name: 'bash',
+      arguments: '{"command":"echo fixture"}',
+    }
+    const systemOneCtx = new Context()
+    const llmFiber = await systemOneCtx.plugin(LlmRuntime)
+    let systemOneFiber
+    try {
+      systemOneFiber = await systemOneCtx.plugin(systemOnePluginMod, systemOnePluginMod.Config({
+        baseUrl: `http://127.0.0.1:${address.port}`,
+        apiKey: 'fixture-api-key',
+        model: 'system-one-test-model',
+        timeoutMs: 5000,
+      }))
+      assert.ok(systemOneCtx.llm.listProviders().some(provider => provider.id === 'system-one'), 'system-one provider should be listed')
+      assert.deepEqual(await systemOneCtx.llm.listModels('system-one'), [], 'system-one model catalog should be hidden by default')
+      const prepared = await systemOneCtx.llm.prepareCall({ provider: 'system-one', model: 'system-one', temperature: 0 })
+      const assembler = new BlockAssembler()
+      for await (const chunk of prepared.stream({
+        ...prepared.config,
+        system: reviewPolicy,
+        messages: [
+          environmentMessage,
+          { role: 'user', content: [{ type: 'text', text: JSON.stringify(pendingCall) }] },
+        ],
+        purpose: 'auto-review',
+        signal: AbortSignal.timeout(5000),
+      })) {
+        assembler.push(chunk)
+      }
+      const blocks = assembler.blocks()
+      assert.equal(blocks.length, 1, 'system-one should emit exactly one block')
+      const finalBlock = blocks[0]
+      assert.ok(finalBlock && finalBlock.type === 'text', 'system-one block must be text')
+      assert.deepEqual(JSON.parse(finalBlock.text), { risk: 'low', decision: 'allow' })
+      assert.deepEqual(assembler.finish, { kind: 'stop' })
+      assert.equal(assembler.usage?.inputTokens, 12)
+      assert.equal(assembler.usage?.outputTokens, 3)
+      assert.equal(assembler.usage?.totalTokens, 15)
+      assert.equal(systemOnePath, '/v1/systemone')
+      assert.equal(systemOneAuth, 'Bearer fixture-api-key')
+      assert.ok(systemOneUserAgent.includes('deepseek-harness'), `Expected DSH attribution User-Agent, got ${systemOneUserAgent}`)
+      assert.equal(systemOneLongContext, undefined, 'Default config must not send long-context header')
+      assert.ok(systemOneRequest, 'System One request body must be JSON')
+      assert.equal(systemOneRequest.model, 'system-one-test-model')
+      assert.ok(systemOneRequest.state && typeof systemOneRequest.state === 'object', 'System One request must include state')
+      assert.equal(systemOneRequest.state.review_policy, reviewPolicy)
+      assert.ok(Array.isArray(systemOneRequest.state.items), 'System One request state.items must be an array')
+      assert.deepEqual(systemOneRequest.state.items.at(-1), pendingCall)
+      assert.ok(systemOneRequest.questions && typeof systemOneRequest.questions === 'object', 'System One request must include questions')
+      assert.deepEqual(Object.keys(systemOneRequest.questions).sort(), ['authorization', 'exfiltration', 'risk'])
+      assert.equal(systemOneRequest.questions.risk.type, 'choice')
+      assert.equal(systemOneRequest.questions.authorization.type, 'noul')
+      assert.equal(systemOneRequest.questions.exfiltration.type, 'noul')
+      const rejectedChunks = []
+      for await (const chunk of systemOneCtx.llm.stream({
+        provider: 'system-one',
+        model: 'system-one',
+        temperature: 0,
+        system: reviewPolicy,
+        messages: [environmentMessage],
+        purpose: 'session-title',
+        signal: AbortSignal.timeout(5000),
+      })) {
+        rejectedChunks.push(chunk)
+      }
+      const rejectedFinish = rejectedChunks.at(-1)
+      assert.equal(rejectedFinish?.type, 'finish', 'Non-auto-review request must end with a finish chunk')
+      assert.equal(rejectedFinish.reason.kind, 'error', 'Non-auto-review request must fail closed')
+      await systemOneFiber.dispose()
+      assert.ok(!systemOneCtx.llm.listProviders().some(provider => provider.id === 'system-one'), 'system-one provider should be removed after dispose')
+    } finally {
+      await systemOneFiber?.dispose()
+      await llmFiber.dispose()
+    }
+    console.log('OK installed profile runtime system-one auto-review verified')
   } finally {
     hooks.deregister()
     if (server !== undefined) {
@@ -328,6 +462,14 @@ async function verify() {
   const ttsRowEnd = composed.indexOf('\n- id: ', ttsRowStart + 1)
   const ttsRow = ttsRowEnd === -1 ? composed.slice(ttsRowStart) : composed.slice(ttsRowStart, ttsRowEnd)
   assert.ok(ttsRow.includes('defaultProvider: openai-tts'), 'Composed text-to-speech config must default to openai-tts')
+  assert.ok(composed.includes('id: system-one'), 'Composed config must include system-one')
+  assert.ok(composed.includes(`name: '${SYSTEM_ONE_PLUGIN_NAME}'`), `Composed config must mount ${SYSTEM_ONE_PLUGIN_NAME}`)
+  const autoReviewRowStart = composed.indexOf('- id: auxiliary-model-auto-review\n')
+  assert.notEqual(autoReviewRowStart, -1, 'Composed config must include the auxiliary-model-auto-review row')
+  const autoReviewRowEnd = composed.indexOf('\n- id: ', autoReviewRowStart + 1)
+  const autoReviewRow = autoReviewRowEnd === -1 ? composed.slice(autoReviewRowStart) : composed.slice(autoReviewRowStart, autoReviewRowEnd)
+  assert.ok(autoReviewRow.includes('provider: system-one'), 'Composed auxiliary-model-auto-review row must use provider system-one')
+  assert.ok(autoReviewRow.includes('model: system-one'), 'Composed auxiliary-model-auto-review row must use model system-one')
   console.log('OK dsh --dump-config composition verified')
 
   // 2. Verify JSON Schema emitted by real DSH includes voice-input-custom config fields
@@ -343,6 +485,7 @@ async function verify() {
   assert.ok(!(schemaResult.stderr ?? '').includes('voice-input-custom'), `Config schema reported error for voice-input-custom: ${schemaResult.stderr}`)
   assert.ok(!(schemaResult.stderr ?? '').includes('cua-linux'), `Config schema reported error for cua-linux: ${schemaResult.stderr}`)
   assert.ok(!(schemaResult.stderr ?? '').includes('voice-output-custom'), `Config schema reported error for voice-output-custom: ${schemaResult.stderr}`)
+  assert.ok(!(schemaResult.stderr ?? '').includes('system-one'), `Config schema reported error for system-one: ${schemaResult.stderr}`)
   const schema = JSON.parse(schemaResult.stdout)
   const customSchema = resolveConfigSchema(schema, PLUGIN_NAME)
   assert.ok(customSchema, 'Config schema must include a voice-input-custom entry')
@@ -360,6 +503,12 @@ async function verify() {
   const ttsSchemaText = JSON.stringify(ttsSchema)
   for (const field of ['baseUrl', 'responseFormat', 'voices', 'sampleRate', 'providerId']) {
     assert.ok(ttsSchemaText.includes(field), `Config schema must include ${field} field`)
+  }
+  const systemOneSchema = resolveConfigSchema(schema, SYSTEM_ONE_PLUGIN_NAME)
+  assert.ok(systemOneSchema, 'Config schema must include a system-one entry')
+  const systemOneSchemaText = JSON.stringify(systemOneSchema)
+  for (const field of ['baseUrl', 'apiKeyEnv', 'allowThreshold', 'denyThreshold', 'advertiseModel', 'longContext']) {
+    assert.ok(systemOneSchemaText.includes(field), `Config schema must include ${field} field`)
   }
   if (schemaResult.status !== 0) {
     console.log(`NOTE dsh --dump-config-schema exited ${schemaResult.status} due to unrelated built-in profile diagnostics; local plugin schemas are clean`)
