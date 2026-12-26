@@ -1,7 +1,7 @@
 [tools]
 node = "26"
 pnpm = "12"
-"npm:@deepseek-ai/dsh" = "0.4.0-alpha.1"
+"npm:@deepseek-ai/dsh" = "0.4.0-rc.1"
 
 [env]
 # Keep all DSH profiles, sessions, credentials, and caches local to this repository

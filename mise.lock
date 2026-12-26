@@ -36,10 +36,10 @@ checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37d
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools."npm:@deepseek-ai/dsh"]]
-version = "0.4.0-alpha.1"
-aube = { path = ".mise/locks/npm-deepseek-ai-dsh/0.4.0-alpha.1", digest = "sha256:a348f6aa70743f40dd0e4f8830b24a62b4ce39d20f15323d8800d61aa9da1fd1" }
+version = "0.4.0-rc.1"
+aube = { path = ".mise/locks/npm-deepseek-ai-dsh/0.4.0-rc.1", digest = "sha256:2b3020d998bb5c29ff92aa0004b3d69e0ff0cf238896392bd74bcf0fb2924bec" }
 backend = "npm:@deepseek-ai/dsh"
-specifiers = ["0.4.0-alpha.1"]
+specifiers = ["0.4.0-rc.1"]
 
 [[tools.pnpm]]
 version = "12.30.1"
