@@ -21,6 +21,7 @@
 | `@zerodegress/dsh-jj-worktree` | 用 Jujutsu workspace 为 DSH 提供工作树后端，复用官方工作树界面与 `enter_worktree` / `exit_worktree` 工具 | [`packages/jj-worktree`](packages/jj-worktree) |
 | `@zerodegress/dsh-ptc-cordis` | 新增「PTC 创造模式」Agent 预设，组合 PTC 程序化工具调用与创造模式的 DSH 定制工具 | [`packages/ptc-cordis`](packages/ptc-cordis) |
 | `@zerodegress/dsh-select-options-theme` | 为 Web GUI 原生 `<select>` 弹层选项行应用 DSH 主题色，不改变闭合下拉框背景 | [`packages/select-options-theme`](packages/select-options-theme) |
+| `@zerodegress/dsh-system-one` | 为官方自动审查插件添加专用的 System One 决策模型提供方 | [`packages/system-one`](packages/system-one) |
 
 ## 目录结构
 
@@ -68,13 +69,21 @@ dsh-plugins/
 │   │   ├── icon.svg
 │   │   ├── locale/
 │   │   └── test/
-│   └── select-options-theme/   # @zerodegress/dsh-select-options-theme
-│       ├── package.json
+│   ├── select-options-theme/   # @zerodegress/dsh-select-options-theme
+│   │   ├── package.json
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── src/client.css      # 样式源文件（内嵌到 Client bundle）
+│   │   ├── lib/                # 提交运行时文件，保证纯 Git 安装即可加载
+│   │   └── test/
+│   └── system-one/             # @zerodegress/dsh-system-one
+│       ├── package.json        # 含 dsh.bundle.patch 与 dsh.market 元数据
 │       ├── cordis.patch.yml
 │       ├── icon.svg
 │       ├── locale/
-│       ├── src/client.css      # 样式源文件（内嵌到 Client bundle）
-│       ├── lib/                # 提交运行时文件，保证纯 Git 安装即可加载
+│       ├── src/
+│       ├── lib/                # 提交编译产物，保证纯 Git 安装无需执行 prepare
 │       └── test/
 └── scripts/
     ├── build-index.mjs         # 扫描 packages/* 生成根 index.json（内联 base64 SVG 图标）

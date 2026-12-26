@@ -21,6 +21,7 @@ A personal [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harn
 | `@zerodegress/dsh-jj-worktree` | Uses Jujutsu workspaces as the worktree backend for DSH, reusing the official worktree UI and the `enter_worktree` / `exit_worktree` tools | [`packages/jj-worktree`](packages/jj-worktree) |
 | `@zerodegress/dsh-ptc-cordis` | Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools | [`packages/ptc-cordis`](packages/ptc-cordis) |
 | `@zerodegress/dsh-select-options-theme` | Applies DSH theme colors to native `<select>` popup option rows in the Web GUI without changing closed select backgrounds | [`packages/select-options-theme`](packages/select-options-theme) |
+| `@zerodegress/dsh-system-one` | Adds a System One decision-model provider dedicated to the official Auto review plugin | [`packages/system-one`](packages/system-one) |
 
 ## Repository Layout
 
@@ -70,13 +71,21 @@ dsh-plugins/
 │   │   ├── icon.svg
 │   │   ├── locale/
 │   │   └── test/
-│   └── select-options-theme/   # @zerodegress/dsh-select-options-theme
-│       ├── package.json
+│   ├── select-options-theme/   # @zerodegress/dsh-select-options-theme
+│   │   ├── package.json
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── src/client.css      # Stylesheet source (embedded in the Client bundle)
+│   │   ├── lib/                # Committed runtime files so Git installs load without a build
+│   │   └── test/
+│   └── system-one/             # @zerodegress/dsh-system-one
+│       ├── package.json        # Includes dsh.bundle.patch and dsh.market metadata
 │       ├── cordis.patch.yml
 │       ├── icon.svg
 │       ├── locale/
-│       ├── src/client.css      # Stylesheet source (embedded in the Client bundle)
-│       ├── lib/                # Committed runtime files so Git installs load without a build
+│       ├── src/
+│       ├── lib/                # Committed build output for Git installs without running prepare
 │       └── test/
 └── scripts/
     ├── build-index.mjs         # Scans packages/* to generate root index.json (inlines SVG icons as base64)
