@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.1] - 2026-12-27
+
+### Fixed
+
+- Primary buttons, bare buttons, and other class-styled controls now keep their intended text and semantic colors in light and dark themes, so create, save, dispatch, copy, and model actions remain legible.
+- Danger, success, and warning labels now use readable colors in both themes, including badges, inline errors, warnings, and placeholder text.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
@@ -10,7 +17,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
-- Primary buttons, user messages, and the Sectary header icon now remain legible in dark theme.
+- User messages and the Sectary header icon now remain legible in dark theme.
 - Removed the redundant file-present badge from the SOUL editor.
 
 ## [0.1.0] - 2026-12-27

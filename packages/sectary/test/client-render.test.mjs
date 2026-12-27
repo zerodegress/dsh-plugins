@@ -1,0 +1,358 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+const THEMES = {
+  light: {
+    background: [255, 255, 255],
+    panel: [255, 255, 255],
+    text: [15, 17, 21],
+    muted: [97, 102, 107],
+    accent: [15, 17, 21],
+    onAccent: [255, 255, 255],
+    danger: [236, 19, 19],
+    success: [34, 197, 94],
+    warn: [245, 158, 11],
+  },
+  dark: {
+    background: [21, 21, 23],
+    panel: [35, 35, 36],
+    text: [249, 250, 251],
+    muted: [207, 211, 214],
+    accent: [249, 250, 251],
+    onAccent: [15, 17, 21],
+    danger: [242, 90, 90],
+    success: [34, 197, 94],
+    warn: [245, 158, 11],
+  },
+}
+
+function cssRgb(channels) {
+  return `rgb(${channels.join(', ')})`
+}
+
+function tokenBlock(theme) {
+  return [
+    `--dsw-alias-bg-base: ${cssRgb(theme.background)};`,
+    `--dsw-alias-bg-layer-1: ${cssRgb(theme.panel)};`,
+    `--dsw-alias-label-primary: ${cssRgb(theme.text)};`,
+    `--dsw-alias-label-secondary: ${cssRgb(theme.muted)};`,
+    `--dsw-alias-brand-primary: ${cssRgb(theme.accent)};`,
+    `--dsw-alias-label-primary-foreground: ${cssRgb(theme.onAccent)};`,
+    '--dsw-alias-border-l2: rgba(128, 128, 128, 0.25);',
+    `--dsw-alias-state-error-primary: ${cssRgb(theme.danger)};`,
+    `--dsw-alias-state-success-primary: ${cssRgb(theme.success)};`,
+    `--dsw-alias-state-warn-primary: ${cssRgb(theme.warn)};`,
+  ].join(' ')
+}
+
+function captureStyles() {
+  const targets = {
+    logo: 'logo',
+    tabActive: 'tab-active',
+    tabInactive: 'tab-inactive',
+    tabCount: 'tab-count',
+    primary: 'primary',
+    primaryDisabled: 'primary-disabled',
+    dangerButton: 'danger-button',
+    ghostButton: 'ghost-button',
+    neutralButton: 'neutral-button',
+    plainButton: 'plain-button',
+    input: 'input',
+    inputPlaceholder: { id: 'input', pseudo: '::placeholder' },
+    textarea: 'textarea',
+    textareaPlaceholder: { id: 'textarea', pseudo: '::placeholder' },
+    select: 'select',
+    mutedText: 'muted-text',
+    userMessage: 'user-message',
+    userMessageHead: 'user-message-head',
+    errorText: 'error-text',
+    warningText: 'warning-text',
+    badgeSuccess: 'badge-success',
+    badgeDanger: 'badge-danger',
+    badgeWarn: 'badge-warn',
+    toolDone: 'tool-done',
+    toolError: 'tool-error',
+    optionMark: 'option-mark',
+    toast: 'toast',
+    toastClose: 'toast-close',
+  }
+  const capture = () => {
+    const snapshot = {}
+    for (const [key, target] of Object.entries(targets)) {
+      const spec = typeof target === 'string' ? { id: target } : target
+      const el = document.getElementById(spec.id)
+      const pseudo = spec.pseudo ?? null
+      const cs = getComputedStyle(el, pseudo)
+      const layers = []
+      for (let node = el; node; node = node.parentElement) layers.push(getComputedStyle(node).backgroundColor)
+      let opacity = 1
+      for (let node = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity || '1')
+      if (pseudo) opacity *= Number(cs.opacity || '1')
+      snapshot[key] = { color: cs.color, backgroundColor: cs.backgroundColor, opacity, layers }
+    }
+    return snapshot
+  }
+  const light = capture()
+  document.body.setAttribute('data-ds-dark-theme', '')
+  const dark = capture()
+  document.getElementById('result').textContent = encodeURIComponent(JSON.stringify({ light, dark }))
+}
+
+function makeHtml(stylesheet) {
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<style>',
+    `body { ${tokenBlock(THEMES.light)} margin: 0; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); }`,
+    `body[data-ds-dark-theme] { ${tokenBlock(THEMES.dark)} }`,
+    stylesheet,
+    '</style>',
+    '</head>',
+    '<body>',
+    '<div class="sectary-root"><div class="sectary-card">',
+    '<div class="sectary-logo" id="logo">S</div>',
+    '<button type="button" class="sectary-tab is-active" id="tab-active">Conversation</button>',
+    '<button type="button" class="sectary-tab" id="tab-inactive">Model</button>',
+    '<span class="sectary-tab-count" id="tab-count">3</span>',
+    '<button type="button" class="sectary-btn sectary-btn-primary" id="primary">Save</button>',
+    '<button type="button" class="sectary-btn sectary-btn-primary" id="primary-disabled" disabled>Save</button>',
+    '<button type="button" class="sectary-btn sectary-btn-danger" id="danger-button">Revoke</button>',
+    '<button type="button" class="sectary-btn sectary-btn-ghost" id="ghost-button">Reset</button>',
+    '<button type="button" class="sectary-btn" id="neutral-button">Refresh</button>',
+    '<button type="button" id="plain-button">Plain</button>',
+    '<input class="sectary-input" id="input" placeholder="Token name" value="work">',
+    '<textarea class="sectary-textarea" id="textarea" placeholder="Describe the task">Hello</textarea>',
+    '<select class="sectary-select" id="select"><option>Default</option></select>',
+    '<span class="sectary-muted" id="muted-text">No tasks yet</span>',
+    '<div class="sectary-msg sectary-msg-user" id="user-message"><div class="sectary-msg-head" id="user-message-head">You</div><div class="sectary-msg-body">Hello</div></div>',
+    '<p class="sectary-error" id="error-text">Unable to save</p>',
+    '<p class="sectary-warning" id="warning-text">Check the selected model</p>',
+    '<span class="sectary-badge is-completed" id="badge-success">Completed</span>',
+    '<span class="sectary-badge is-failed" id="badge-danger">Failed</span>',
+    '<span class="sectary-badge is-paused" id="badge-warn">Paused</span>',
+    '<span class="sectary-tool-status is-done" id="tool-done">done</span>',
+    '<span class="sectary-tool-status is-error" id="tool-error">error</span>',
+    '<button type="button" class="sectary-option is-active"><span class="sectary-option-mark" id="option-mark">&#10003;</span><span class="sectary-option-label">Allow</span></button>',
+    '<div class="sectary-toast sectary-toast-ok" id="toast"><span>Saved</span><button type="button" class="sectary-toast-close" id="toast-close">&times;</button></div>',
+    '</div></div>',
+    '<pre id="result"></pre>',
+    `<script>(${captureStyles.toString()})()</script>`,
+    '</body>',
+    '</html>',
+  ].join('\n')
+}
+
+function findBrowser() {
+  const candidates = [process.env.SECTARY_CHROMIUM, process.env.CHROMIUM, 'chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'].filter(Boolean)
+  for (const candidate of candidates) {
+    const probe = spawnSync(candidate, ['--version'], { encoding: 'utf8', timeout: 5000 })
+    if (probe.status === 0) return candidate
+  }
+  return undefined
+}
+
+async function renderStyles() {
+  const browser = findBrowser()
+  if (browser === undefined) return undefined
+  const bundle = await readFile(path.join(PACKAGE_DIR, 'lib', 'client.js'), 'utf8')
+  let registration
+  new Function('window', bundle)({ __ModuleLoader__: { load(value) { registration = value } } })
+  const stylesheet = registration.meta().stylesheets['client/styles.css'].text({ asset: reference => reference })
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'sectary-render-'))
+  try {
+    const htmlPath = path.join(directory, 'render.html')
+    await writeFile(htmlPath, makeHtml(stylesheet), 'utf8')
+    const result = spawnSync(browser, [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--disable-background-networking',
+      '--disable-extensions',
+      '--no-first-run',
+      `--user-data-dir=${path.join(directory, 'profile')}`,
+      '--dump-dom',
+      pathToFileURL(htmlPath).href,
+    ], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 })
+    assert.equal(result.error, undefined, `could not launch ${browser}: ${result.error?.message}`)
+    assert.equal(result.status, 0, `headless browser exited with ${result.status}: ${result.stderr.slice(0, 500)}`)
+    const match = result.stdout.match(/<pre id="result">([^<]*)<\/pre>/u)
+    assert.ok(match, 'headless browser did not return the computed style report')
+    return JSON.parse(decodeURIComponent(match[1]))
+  } finally {
+    await rm(directory, { recursive: true, force: true, maxRetries: 3 }).catch(() => {})
+  }
+}
+
+function parseColor(value) {
+  const rgb = value.match(/^rgba?\(([^)]+)\)$/u)
+  if (rgb) {
+    const parts = rgb[1].split(/[\s,/]+/u).filter(Boolean).map(Number)
+    return { r: parts[0], g: parts[1], b: parts[2], a: parts[3] ?? 1 }
+  }
+  const srgb = value.match(/^color\(srgb\s+([^)]+)\)$/u)
+  if (srgb) {
+    const parts = srgb[1].split(/[\s/]+/u).filter(Boolean).map(Number)
+    return { r: parts[0] * 255, g: parts[1] * 255, b: parts[2] * 255, a: parts[3] ?? 1 }
+  }
+  throw new Error(`unsupported computed color: ${value}`)
+}
+
+function blend(foreground, background) {
+  const alpha = foreground.a
+  return {
+    r: foreground.r * alpha + background.r * (1 - alpha),
+    g: foreground.g * alpha + background.g * (1 - alpha),
+    b: foreground.b * alpha + background.b * (1 - alpha),
+    a: 1,
+  }
+}
+
+function effectiveBackground(layers) {
+  let background = { r: 255, g: 255, b: 255, a: 1 }
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const layer = parseColor(layers[index])
+    if (layer.a > 0) background = blend(layer, background)
+  }
+  return background
+}
+
+function luminance(color) {
+  const channels = [color.r, color.g, color.b].map(value => {
+    const channel = Math.min(255, Math.max(0, value)) / 255
+    return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+
+function contrast(snapshot) {
+  const background = effectiveBackground(snapshot.layers)
+  const foregroundColor = parseColor(snapshot.color)
+  const foreground = blend({ ...foregroundColor, a: foregroundColor.a * snapshot.opacity }, background)
+  const lighter = Math.max(luminance(foreground), luminance(background))
+  const darker = Math.min(luminance(foreground), luminance(background))
+  return { contrast: (lighter + 0.05) / (darker + 0.05), foreground, background }
+}
+
+function textTint(token, theme) {
+  return token.map((channel, index) => (channel + theme.text[index]) / 2)
+}
+
+function assertColor(snapshot, expected, message) {
+  const actual = parseColor(snapshot.color)
+  for (const channel of ['r', 'g', 'b']) {
+    const index = { r: 0, g: 1, b: 2 }[channel]
+    assert.ok(Math.abs(actual[channel] - expected[index]) <= 2, `${message}: ${snapshot.color} does not match [${expected.join(', ')}]`)
+  }
+}
+
+function assertBackground(snapshot, expected, message) {
+  const actual = parseColor(snapshot.backgroundColor)
+  assert.equal(actual.a, 1, `${message}: background must be opaque, got ${snapshot.backgroundColor}`)
+  for (const channel of ['r', 'g', 'b']) {
+    const index = { r: 0, g: 1, b: 2 }[channel]
+    assert.ok(Math.abs(actual[channel] - expected[index]) <= 2, `${message}: ${snapshot.backgroundColor} does not match [${expected.join(', ')}]`)
+  }
+}
+
+function assertReadable(theme, key, snapshot, minimum = 4.5) {
+  const measured = contrast(snapshot)
+  const foreground = measured.foreground
+  const background = measured.background
+  assert.ok(measured.contrast >= minimum, `${theme} ${key} contrast ${measured.contrast.toFixed(2)} is below ${minimum}: ${snapshot.color} on [${background.r.toFixed(1)}, ${background.g.toFixed(1)}, ${background.b.toFixed(1)}]`)
+  return measured.contrast
+}
+
+test('compiled client stylesheet renders readable controls and semantic colors in light and dark themes', async t => {
+  const rendered = await renderStyles()
+  if (rendered === undefined) return t.skip('Chromium is required to render the client stylesheet')
+  for (const themeName of ['light', 'dark']) {
+    const theme = THEMES[themeName]
+    const snapshot = rendered[themeName]
+    assert.ok(snapshot, `missing ${themeName} render snapshot`)
+    const dangerText = textTint(theme.danger, theme)
+    const successText = textTint(theme.success, theme)
+    const warnText = textTint(theme.warn, theme)
+
+    assertColor(snapshot.primary, theme.onAccent, `${themeName} primary foreground`);
+    assertBackground(snapshot.primary, theme.accent, `${themeName} primary background`)
+    assertReadable(themeName, 'primary', snapshot.primary, 10)
+
+    assertColor(snapshot.primaryDisabled, theme.muted, `${themeName} disabled primary foreground`)
+    assertBackground(snapshot.primaryDisabled, theme.panel, `${themeName} disabled primary background`)
+    assert.equal(snapshot.primaryDisabled.opacity, 1, `${themeName} disabled primary opacity`)
+    assertReadable(themeName, 'primaryDisabled', snapshot.primaryDisabled)
+
+    assertColor(snapshot.neutralButton, theme.text, `${themeName} neutral button foreground`)
+    assertBackground(snapshot.neutralButton, theme.background, `${themeName} neutral button background`)
+    assertReadable(themeName, 'neutralButton', snapshot.neutralButton)
+
+    assertColor(snapshot.plainButton, theme.text, `${themeName} plain button inherits text`)
+    assertReadable(themeName, 'plainButton', snapshot.plainButton)
+
+    assertColor(snapshot.dangerButton, dangerText, `${themeName} danger button foreground`)
+    assertReadable(themeName, 'dangerButton', snapshot.dangerButton)
+    assertColor(snapshot.ghostButton, theme.muted, `${themeName} ghost button foreground`)
+    assertReadable(themeName, 'ghostButton', snapshot.ghostButton)
+
+    assertColor(snapshot.tabActive, theme.text, `${themeName} active tab foreground`)
+    assertColor(snapshot.tabInactive, theme.muted, `${themeName} inactive tab foreground`)
+    assertReadable(themeName, 'tabActive', snapshot.tabActive)
+    assertReadable(themeName, 'tabInactive', snapshot.tabInactive)
+
+    for (const field of ['input', 'textarea', 'select']) {
+      assertColor(snapshot[field], theme.text, `${themeName} ${field} foreground`)
+      assertBackground(snapshot[field], theme.background, `${themeName} ${field} background`)
+      assertReadable(themeName, field, snapshot[field])
+    }
+    assertColor(snapshot.inputPlaceholder, theme.muted, `${themeName} input placeholder`)
+    assertColor(snapshot.textareaPlaceholder, theme.muted, `${themeName} textarea placeholder`)
+    assertReadable(themeName, 'inputPlaceholder', snapshot.inputPlaceholder)
+    assertReadable(themeName, 'textareaPlaceholder', snapshot.textareaPlaceholder)
+
+    assertColor(snapshot.mutedText, theme.muted, `${themeName} muted text`)
+    assertReadable(themeName, 'mutedText', snapshot.mutedText)
+
+    assertColor(snapshot.logo, theme.onAccent, `${themeName} logo foreground`)
+    assertBackground(snapshot.logo, theme.accent, `${themeName} logo background`)
+    assertReadable(themeName, 'logo', snapshot.logo)
+    assertColor(snapshot.userMessage, theme.onAccent, `${themeName} user message foreground`)
+    assertBackground(snapshot.userMessage, theme.accent, `${themeName} user message background`)
+    assertReadable(themeName, 'userMessage', snapshot.userMessage)
+    assertReadable(themeName, 'userMessageHead', snapshot.userMessageHead)
+
+    assertColor(snapshot.errorText, dangerText, `${themeName} error text`)
+    assertReadable(themeName, 'errorText', snapshot.errorText)
+    assertColor(snapshot.warningText, warnText, `${themeName} warning text`)
+    assertReadable(themeName, 'warningText', snapshot.warningText)
+    assertColor(snapshot.badgeSuccess, successText, `${themeName} completed badge`)
+    assertReadable(themeName, 'badgeSuccess', snapshot.badgeSuccess)
+    assertColor(snapshot.badgeDanger, dangerText, `${themeName} failed badge`)
+    assertReadable(themeName, 'badgeDanger', snapshot.badgeDanger)
+    assertColor(snapshot.badgeWarn, warnText, `${themeName} paused badge`)
+    assertReadable(themeName, 'badgeWarn', snapshot.badgeWarn)
+    assertColor(snapshot.tabCount, warnText, `${themeName} count badge`)
+    assertReadable(themeName, 'tabCount', snapshot.tabCount)
+    assertColor(snapshot.toolDone, successText, `${themeName} completed tool text`)
+    assertReadable(themeName, 'toolDone', snapshot.toolDone)
+    assertColor(snapshot.toolError, dangerText, `${themeName} failed tool text`)
+    assertReadable(themeName, 'toolError', snapshot.toolError)
+
+    assertColor(snapshot.optionMark, theme.onAccent, `${themeName} selected option mark`)
+    assertBackground(snapshot.optionMark, theme.accent, `${themeName} selected option mark background`)
+    assertReadable(themeName, 'optionMark', snapshot.optionMark)
+    assertColor(snapshot.toast, theme.background, `${themeName} toast foreground`)
+    assertBackground(snapshot.toast, theme.text, `${themeName} toast background`)
+    assertReadable(themeName, 'toast', snapshot.toast)
+    assertReadable(themeName, 'toastClose', snapshot.toastClose)
+  }
+})

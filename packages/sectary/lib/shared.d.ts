@@ -5,7 +5,7 @@ export declare const SECTARY_RPC_CHANNEL = "/sectary";
 export declare const SECTARY_API_BASE = "/sectary/api/v1";
 export declare const SECTARY_DOMAIN = "sectary";
 export declare const SECTARY_SOUL_MAX_BYTES = 65536;
-export declare const SECTARY_VERSION = "0.2.0";
+export declare const SECTARY_VERSION = "0.2.1";
 export type JsonValue = null | boolean | number | string | JsonValue[] | {
     [key: string]: JsonValue;
 };
