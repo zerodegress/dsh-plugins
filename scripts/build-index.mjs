@@ -60,16 +60,27 @@ const MIME_BY_EXT = {
 function parseArgs(argv) {
   let overrideCommit
   let overrideTimestamp
+  const sourceOverrides = new Map()
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--commit') overrideCommit = argv[++i]
     else if (argv[i] === '--timestamp') overrideTimestamp = Number(argv[++i])
+    else if (argv[i] === '--source-commit') {
+      const assignment = argv[++i] ?? ''
+      const separator = assignment.indexOf('=')
+      const relDir = assignment.slice(0, separator)
+      const commit = assignment.slice(separator + 1)
+      if (separator <= 0 || !/^packages\/[^/]+$/u.test(relDir) || !/^[0-9a-f]{40}$/u.test(commit)) {
+        throw new Error('--source-commit expects packages/<name>=<40-hex-commit>')
+      }
+      sourceOverrides.set(relDir, commit)
+    }
   }
-  return { overrideCommit, overrideTimestamp }
+  return { overrideCommit, overrideTimestamp, sourceOverrides }
 }
 
 function gitLatestCommitForPath(relPath) {
   try {
-    const out = execFileSync('git', ['log', '-1', '--format=%H %ct', '--', relPath], {
+    const out = execFileSync('git', ['log', '-1', '--format=%H %ct', 'HEAD', '--', `:(top)${relPath}`], {
       cwd: ROOT_DIR,
       encoding: 'utf8',
     }).trim()
@@ -114,7 +125,7 @@ function readPreviousIndex() {
 }
 
 function main() {
-  const { overrideCommit, overrideTimestamp } = parseArgs(process.argv.slice(2))
+  const { overrideCommit, overrideTimestamp, sourceOverrides } = parseArgs(process.argv.slice(2))
   const previousVersions = readPreviousIndex()
 
   const dirs = readdirSync(PACKAGES_DIR, { withFileTypes: true })
@@ -131,11 +142,17 @@ function main() {
     if (!pkg.dsh?.bundle) continue
 
     const relDir = `packages/${dirName}`
+    const sourceOverride = sourceOverrides.get(relDir)
     const gitInfo = overrideCommit !== undefined
       ? {
           commit: overrideCommit,
           timestamp: Number.isInteger(overrideTimestamp) ? overrideTimestamp : Math.floor(Date.now() / 1000),
         }
+      : sourceOverride !== undefined
+        ? {
+            commit: sourceOverride,
+            timestamp: Number.isInteger(overrideTimestamp) ? overrideTimestamp : Math.floor(Date.now() / 1000),
+          }
       : gitLatestCommitForPath(relDir)
 
     if (gitInfo === undefined) {
