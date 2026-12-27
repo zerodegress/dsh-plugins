@@ -173,11 +173,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798307983,
+          "publishTimestamp": 1798346850,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
+            "commit": "6da147fb8098ac51de6732474e87d96bc4a13a07",
             "path": "packages/ptc-cordis"
           },
           "engines": {
@@ -263,11 +263,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798338704,
+          "publishTimestamp": 1798346850,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "5d9dd6b93b339169f79adcbb3faf267b83326bff",
+            "commit": "6da147fb8098ac51de6732474e87d96bc4a13a07",
             "path": "packages/system-one"
           },
           "engines": {
@@ -309,11 +309,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798307983,
+          "publishTimestamp": 1798346850,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
+            "commit": "6da147fb8098ac51de6732474e87d96bc4a13a07",
             "path": "packages/voice-input-custom"
           },
           "engines": {
@@ -355,11 +355,11 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798307983,
+          "publishTimestamp": 1798346850,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
+            "commit": "6da147fb8098ac51de6732474e87d96bc4a13a07",
             "path": "packages/voice-output-custom"
           },
           "engines": {
