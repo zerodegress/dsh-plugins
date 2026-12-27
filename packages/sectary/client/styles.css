@@ -1,0 +1,5 @@
+.sectary-root {
+  padding: 24px;
+  color: var(--dsw-alias-label-primary, CanvasText);
+  background: var(--dsw-alias-bg-base, Canvas);
+}
