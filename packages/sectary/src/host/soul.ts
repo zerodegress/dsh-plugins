@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { SECTARY_SOUL_MAX_BYTES, type SoulReadResult, type SoulState } from '../shared.js'
@@ -40,8 +41,7 @@ export class SoulStore {
     this.backupPath = `${path}.last-good`
   }
 
-  async read(): Promise<SoulReadResult> {
-    await this.ensureInitialized()
+ async read(): Promise<SoulReadResult> {
     let buffer: Buffer
     try {
       buffer = await readFile(this.path)
@@ -80,6 +80,15 @@ export class SoulStore {
   }
 
   prompt(): string {
+    try {
+      const buffer = readFileSync(this.path)
+      if (buffer.length <= this.maxBytes) {
+        const text = decodeUtf8(buffer)
+        if (text !== undefined) this.lastGood = text
+      }
+    } catch {
+      return this.lastGood ?? this.defaultContent
+    }
     return this.lastGood ?? this.defaultContent
   }
 
@@ -93,12 +102,13 @@ export class SoulStore {
     }
   }
 
-  private async ensureInitialized(): Promise<void> {
+  async ensureDefault(): Promise<void> {
     try {
       await mkdir(dirname(this.path), { recursive: true })
       await writeFile(this.path, this.defaultContent, { encoding: 'utf8', flag: 'wx', mode: 0o644 })
-    } catch {
-      return
+    } catch (error) {
+      if (ioCode(error) === 'EEXIST') return
+      throw new SectaryError('soul_io', `unable to initialize SOUL.md (${ioCode(error)})`, 500)
     }
   }
 

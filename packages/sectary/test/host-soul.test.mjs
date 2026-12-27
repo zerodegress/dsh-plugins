@@ -31,6 +31,12 @@ function isSectaryError(code, status) {
 test('SoulStore initializes a missing SOUL.md from the default content', async t => {
   const { store, soulPath } = await makeStore(t)
   assert.equal(store.prompt(), DEFAULT_SOUL)
+  const missing = await store.read()
+  assert.equal(missing.state.exists, false)
+  assert.equal(missing.state.bytes, 0)
+  assert.match(missing.state.error ?? '', /unable to read SOUL\.md/u)
+  assert.equal(missing.content, '')
+  await store.ensureDefault()
   const result = await store.read()
   assert.equal(result.content, DEFAULT_SOUL)
   assert.deepEqual(result.state, {
@@ -40,6 +46,9 @@ test('SoulStore initializes a missing SOUL.md from the default content', async t
     bytes: Buffer.byteLength(DEFAULT_SOUL, 'utf8'),
   })
   assert.equal(await readFile(soulPath, 'utf8'), DEFAULT_SOUL)
+  await store.write('Custom soul')
+  await store.ensureDefault()
+  assert.equal(await readFile(soulPath, 'utf8'), 'Custom soul')
 })
 
 test('SoulStore writes, reads and resets SOUL.md and updates its prompt', async t => {
@@ -66,11 +75,11 @@ test('SoulStore enforces the byte limit before modifying the file', async t => {
   await store.read()
   const twoChars = await store.write('éé')
   assert.equal(twoChars.state.bytes, 4)
-  await assert.rejects(store.write('ééé'), isSectaryError('sectary/invalid-input', 413))
+  await assert.rejects(store.write('ééé'), isSectaryError('soul_too_large', 413))
   assert.equal(await readFile(soulPath, 'utf8'), 'éé')
   const defaultStore = new SoulStore(path.join(os.tmpdir(), 'unused-sectary-path'), 'unused')
   assert.equal(defaultStore.maxBytes, 65_536)
-  await assert.rejects(defaultStore.write('x'.repeat(65_537)), isSectaryError('sectary/invalid-input', 413))
+  await assert.rejects(defaultStore.write('x'.repeat(65_537)), isSectaryError('soul_too_large', 413))
 })
 
 test('SoulStore falls back to the last good content for invalid UTF-8 and oversized files', async t => {
@@ -110,14 +119,49 @@ test('SoulStore restores the last good backup in a new instance after external c
   assert.equal(restarted.prompt(), good)
 })
 
-test('SoulStore reports a missing file after initialization and still exposes fallback content', async t => {
+test('SoulStore reports a deleted SOUL.md with fallback content until it is recreated', async t => {
   const { store, soulPath } = await makeStore(t)
-  const good = 'Keep me.'
-  await store.write(good)
+  await store.write('Keep me.')
   await unlink(soulPath)
   const result = await store.read()
   assert.equal(result.state.exists, false)
   assert.equal(result.state.bytes, 0)
-  assert.match(result.state.error ?? '', /unable to read SOUL.md/u)
-  assert.equal(result.content, good)
+  assert.match(result.state.error ?? '', /unable to read SOUL\.md/u)
+  assert.equal(result.content, 'Keep me.')
+  await store.ensureDefault()
+  const recreated = await store.read()
+  assert.equal(recreated.state.exists, true)
+  assert.equal(recreated.content, DEFAULT_SOUL)
+  assert.equal(await readFile(soulPath, 'utf8'), DEFAULT_SOUL)
+})
+
+test('SoulStore reports an unreadable path without throwing', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-sectary-soul-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const blocker = path.join(root, 'blocker')
+  await writeFile(blocker, 'not a directory')
+  const store = new SoulStore(path.join(blocker, 'SOUL.md'), 'blocked/SOUL.md')
+  const result = await store.read()
+  assert.equal(result.state.exists, false)
+  assert.equal(result.state.bytes, 0)
+  assert.match(result.state.error ?? '', /unable to read SOUL\.md/u)
+  assert.equal(result.content, '')
+})
+
+test('SoulStore prompt reflects direct edits and falls back to the last valid content', async t => {
+  const { store, soulPath } = await makeStore(t, { maxBytes: 24, defaultContent: 'base' })
+  await store.ensureDefault()
+  await store.read()
+  await writeFile(soulPath, 'Edited on disk')
+  assert.equal(store.prompt(), 'Edited on disk')
+  await writeFile(soulPath, 'x'.repeat(25))
+  assert.equal(store.prompt(), 'Edited on disk')
+  await writeFile(soulPath, Buffer.from([0xff, 0xfe]))
+  assert.equal(store.prompt(), 'Edited on disk')
+  await unlink(soulPath)
+  assert.equal(store.prompt(), 'Edited on disk')
+  await store.ensureDefault()
+  await store.read()
+  await unlink(soulPath)
+  assert.equal(store.prompt(), 'base')
 })

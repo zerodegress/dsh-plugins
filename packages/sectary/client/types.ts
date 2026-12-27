@@ -18,3 +18,9 @@ export interface SectaryBridge {
   readonly getConnectionState: () => ConnectionPhase | undefined
   readonly subscribeConnectionState: (listener: () => void) => () => void
 }
+
+export interface StreamingReply {
+  readonly turn?: number
+  readonly step?: number
+  readonly text: string
+}

@@ -1,0 +1,1331 @@
+import { Service, type Context } from '@deepseek-ai/cordis'
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { mkdir } from 'node:fs/promises'
+import { z } from 'zod'
+import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-host-webserver'
+import type {} from '@deepseek-ai/dsh-client-connection'
+import type { PromptContentPart, SessionCreateRequest, SessionPromptRequest, SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
+import type { WorkspaceId } from '@deepseek-ai/dsh-workspace'
+import type { ScheduleCatalogEntry } from '@deepseek-ai/dsh-schedule'
+import { ScheduleId, ScheduleInputError } from '@deepseek-ai/dsh-schedule'
+import type { ApprovalOutcome, ApprovalRequestEvent } from '@deepseek-ai/dsh-user-approval/types'
+import type { AskUserQuestionAnswer, AskUserQuestionRequestEvent } from '@deepseek-ai/dsh-user-questions/types'
+import type { SessionEvent, SessionId as SessionIdType } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { defineDomain, domainTable, type Domain } from '@deepseek-ai/dsh-storage-domain'
+import { dshHomeDisplay, dshPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+import { createUserMessage, type MessageId, type UserMessage } from '@deepseek-ai/dsh-llm'
+import { SECTARY_API_BASE, SECTARY_DOMAIN, SECTARY_PRESET, SECTARY_RPC_CHANNEL, SECTARY_SOUL_MAX_BYTES, SECTARY_VERSION, type ConversationHistory, type ConversationMessage, type ConversationSendRequest, type ConversationSendResult, type CoreState, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type PendingInteraction, type PendingQuestion, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskStatus, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView, type JsonValue, type Section } from '../shared.js'
+import { EventHub } from './events.js'
+import { SoulStore } from './soul.js'
+import { SectaryError, errorMessage } from './errors.js'
+import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema } from './protocol.js'
+import { dispatchOperation, handleRpc, mountApiRoute } from './ops.js'
+
+const taskStatusSchema = z.enum(['pending_dispatch', 'running', 'waiting_interaction', 'completed', 'failed', 'cancelled', 'orphaned'])
+const taskRecordSchema = z.strictObject({
+  id: z.string(),
+  requestId: z.string().optional(),
+  title: z.string(),
+  instruction: z.string(),
+  workerSessionId: z.string(),
+  status: taskStatusSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  workspaceId: z.string().optional(),
+  cwd: z.string().optional(),
+  agentPreset: z.string().optional(),
+  lastReply: z.string().optional(),
+  error: z.string().optional(),
+  notifiedKey: z.string().optional(),
+})
+const tokenRecordSchema = z.strictObject({
+  id: z.string(),
+  hash: z.string(),
+  prefix: z.string(),
+  label: z.string(),
+  scopes: z.array(z.enum(['read', 'write'])),
+  createdAt: z.string(),
+  lastUsedAt: z.string().optional(),
+})
+const coreGlobalSchema = z.strictObject({ coreSessionId: z.string().optional() })
+
+const sectaryDomain = defineDomain({
+  name: SECTARY_DOMAIN,
+  version: 1,
+  global: { schema: coreGlobalSchema, initial: {} },
+  tables: {
+    tasks: domainTable(taskRecordSchema),
+    tokens: domainTable(tokenRecordSchema),
+  },
+})
+
+type TaskRecord = z.infer<typeof taskRecordSchema>
+type TokenRecord = z.infer<typeof tokenRecordSchema>
+type PendingEntry = {
+  readonly interaction: PendingInteraction
+  readonly agentId: string
+  resolve: (answer: InteractionAnswer) => void
+  reject: (error: Error) => void
+  abort: () => void
+}
+export interface SectaryConfig {
+  readonly eventBufferSize?: number
+  readonly maxPollTimeoutMs?: number
+}
+
+function textOf(content: readonly { readonly type: string; readonly text?: string }[]): string {
+  return content.filter(block => block.type === 'text' && typeof block.text === 'string').map(block => block.text as string).join('')
+}
+
+function optional<T extends object>(value: T | undefined): T {
+  return value ?? ({} as T)
+}
+
+export class SectaryService extends Service implements SectaryToolsApi {
+  private readonly eventBufferSize: number
+  private readonly maxPollTimeoutMs: number
+  private readonly dataDir: string
+  private readonly hub: EventHub
+  private readonly soul: SoulStore
+  private domain: Domain<typeof sectaryDomain> | undefined
+  private coreHandle: AgentHandle | undefined
+  private coreId: SessionIdType | undefined
+  private coreState: CoreState = 'starting'
+  private coreError: string | undefined
+  private readonly history = new Map<number, ConversationMessage>()
+  private readonly toolNames = new Map<string, string>()
+  private readonly attempts = new Map<string, { turn: number; step: number }>()
+  private readonly pending = new Map<string, PendingEntry>()
+  private readonly workerIndex = new Map<string, string>()
+  private readonly workerReplies = new Map<string, string>()
+  private readonly workerWaits = new Map<string, number>()
+  private readonly preWaitStatus = new Map<string, TaskStatus>()
+  private readonly taskQueues = new Map<string, Promise<void>>()
+  private readonly notifyKeys = new Map<string, string>()
+  private coreTurn: number | undefined
+  private coreStep: number | undefined
+  private dispatchTail: Promise<void> = Promise.resolve()
+  private controlTail: Promise<void> = Promise.resolve()
+  private stopPromise: Promise<void> | undefined
+  private startPromise: Promise<void> | undefined
+  private stopping = false
+  private listenersRegistered = false
+  private routesMounted = false
+
+  constructor(ctx: Context, config: SectaryConfig = {}) {
+    super(ctx, 'sectary')
+    this.eventBufferSize = config.eventBufferSize ?? 512
+    this.maxPollTimeoutMs = config.maxPollTimeoutMs ?? 30_000
+    this.hub = new EventHub(this.eventBufferSize, this.maxPollTimeoutMs)
+    this.dataDir = dshPath('data', 'sectary')
+    const home = resolveDshHome()
+    const displayRoot = dshHomeDisplay(home)
+    this.soul = new SoulStore(dshPath('config', 'sectary', 'SOUL.md'), `${displayRoot}/config/sectary/SOUL.md`, SECTARY_SOUL_MAX_BYTES)
+  }
+
+  start(): Promise<void> {
+    this.startPromise ??= this.initialize()
+    return this.startPromise
+  }
+
+  stop(): Promise<void> {
+    if (this.stopPromise !== undefined) return this.stopPromise
+    this.stopping = true
+    this.hub.shutdown()
+    this.rejectAllPending()
+    this.stopPromise = (async () => {
+      const handle = this.coreHandle
+      this.coreHandle = undefined
+      if (handle !== undefined) {
+        try { await handle.dispose() } catch (error) { this.warn('failed to release core handle', error) }
+      }
+      const domain = this.domain
+      this.domain = undefined
+      if (domain !== undefined) {
+        try { await domain.close() } catch (error) { this.warn('failed to close storage domain', error) }
+      }
+    })()
+    return this.stopPromise
+  }
+
+  soulPrompt(): string {
+    return this.soul.prompt()
+  }
+
+  async status(): Promise<CoreStatus> {
+    await this.ensureStarted()
+    const soul = await this.soul.read()
+    return {
+      version: SECTARY_VERSION,
+      state: this.coreState,
+      preset: SECTARY_PRESET,
+      cwd: this.dataDir,
+      ...(this.coreId === undefined ? {} : { sessionId: String(this.coreId) }),
+      soul: soul.state,
+      apiBasePath: SECTARY_API_BASE,
+      ...(this.coreError === undefined ? {} : { error: this.coreError }),
+    }
+  }
+
+  resetCore(): Promise<CoreStatus> {
+    return this.enqueueControl(() => this.doResetCore())
+  }
+
+  async soulRead(): Promise<SoulReadResult> {
+    await this.ensureStarted()
+    return this.soul.read()
+  }
+
+  async soulWrite(input: { content: string }): Promise<SoulReadResult> {
+    const parsed = parseRequest(soulWriteSchema, input)
+    await this.ensureStarted()
+    return this.soul.write(parsed.content)
+  }
+
+  async soulReset(): Promise<SoulReadResult> {
+    await this.ensureStarted()
+    return this.soul.reset()
+  }
+
+  eventsPoll(request: EventsPollRequest, signal?: AbortSignal): Promise<EventsPollResult> {
+    return this.hub.poll(request, signal)
+  }
+
+  async conversationHistory(input: { limit?: number; before?: number }): Promise<ConversationHistory> {
+    const parsed = parseRequest(conversationHistorySchema, input)
+    await this.ensureStarted()
+    const all = this.sortedMessages()
+    const limit = parsed.limit ?? 100
+    const filtered = parsed.before === undefined ? all : all.filter(message => (message.seq ?? 0) < parsed.before!)
+    const truncated = filtered.length > limit
+    const messages = filtered.slice(Math.max(0, filtered.length - limit))
+    const first = messages[0]
+    const agent = this.coreHandle?.agent
+    return {
+      messages,
+      active: this.coreState === 'ready' && agent !== undefined,
+      running: agent?.status === 'running',
+      truncated,
+      ...(truncated && first?.seq !== undefined ? { nextBefore: first.seq } : {}),
+    }
+  }
+
+  async conversationSend(input: ConversationSendRequest): Promise<ConversationSendResult> {
+    const parsed = parseRequest(conversationSendSchema, input)
+    const handle = await this.requireCore()
+    const agent = handle.agent
+    const requestId = parsed.requestId
+    if (requestId !== undefined) {
+      const existing = [...this.sortedMessages()].some(message => message.role === 'user' && message.id === requestId)
+        || shallowInbox(agent).some(message => String(message.id) === requestId)
+      if (existing) return { accepted: true, messageId: requestId }
+    }
+    const base = createUserMessage({ content: [{ type: 'text', text: parsed.text }], source: { kind: 'user' } })
+    const message: UserMessage = requestId === undefined ? base : { ...base, id: requestId as MessageId }
+    try {
+      if (parsed.mode === 'steer') agent.steer(message)
+      else agent.followup(message)
+    } catch (error) {
+      throw new SectaryError('unavailable', 'unable to deliver message to the internal session', 503, { resource: 'core' })
+    }
+    return { accepted: true, messageId: String(message.id) }
+  }
+
+  async conversationCancel(): Promise<{ cancelled: boolean }> {
+    await this.ensureStarted()
+    const handle = this.coreHandle
+    if (handle === undefined || this.coreState !== 'ready') return { cancelled: false }
+    const agent = handle.agent
+    const active = agent.status === 'running' || shallowInbox(agent).length > 0
+    try { agent.cancel({ kind: 'user' }) } catch (error) { this.warn('failed to cancel internal session', error) }
+    return { cancelled: active }
+  }
+
+  async listInteractions(): Promise<PendingInteraction[]> {
+    await this.ensureStarted()
+    return [...this.pending.values()].map(entry => entry.interaction).sort((left, right) => left.createdAt - right.createdAt)
+  }
+
+  async answerInteraction(interactionId: string, response: InteractionAnswer): Promise<{ ok: boolean }> {
+    await this.ensureStarted()
+    const entry = this.pending.get(interactionId)
+    if (entry === undefined) return { ok: false }
+    if (entry.interaction.kind === 'question') {
+      if (response.answers === undefined) {
+        throw new SectaryError('invalid_request', 'invalid request: answers are required for a question interaction', 400)
+      }
+    } else if (response.decision !== 'allow' && response.decision !== 'reject') {
+      throw new SectaryError('invalid_request', 'invalid request: decision must be allow or reject for an approval interaction', 400)
+    }
+    this.pending.delete(interactionId)
+    this.publishResolved(interactionId)
+    entry.resolve(response)
+    await this.afterInteraction(entry)
+    return { ok: true }
+  }
+
+  async dispatchTask(request: DispatchTaskRequest): Promise<TaskView> {
+    const parsed = parseRequest(dispatchTaskSchema, request)
+    const input: DispatchTaskRequest = {
+      title: parsed.title,
+      instruction: parsed.instruction,
+      ...(parsed.requestId === undefined ? {} : { requestId: parsed.requestId }),
+      ...(parsed.workspaceId === undefined ? {} : { workspaceId: parsed.workspaceId }),
+      ...(parsed.cwd === undefined ? {} : { cwd: parsed.cwd }),
+      ...(parsed.agentPreset === undefined ? {} : { agentPreset: parsed.agentPreset }),
+    }
+    return this.enqueueDispatch(() => this.doDispatchTask(input))
+  }
+
+  async listTasks(): Promise<TaskView[]> {
+    await this.ensureStarted()
+    const domain = this.requireDomainSync()
+    const views: TaskView[] = []
+    for (const [id, record] of domain.table('tasks').entries()) views.push(this.taskView({ ...record, id: record.id ?? id }))
+    return views.sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+  }
+
+  async getTask(id: string): Promise<TaskView> {
+    const parsed = parseRequest(taskIdSchema, { id })
+    await this.ensureStarted()
+    const record = this.requireDomainSync().table('tasks').get(parsed.id)
+    if (record === undefined) throw new SectaryError('task_not_found', 'task not found', 404)
+    return this.taskView({ ...record, id: record.id ?? parsed.id })
+  }
+
+  async messageTask(request: TaskMessageRequest): Promise<{ accepted: true }> {
+    const parsed = parseRequest(taskMessageSchema, request)
+    await this.ensureStarted()
+    const record = this.requireDomainSync().table('tasks').get(parsed.id)
+    if (record === undefined) throw new SectaryError('task_not_found', 'task not found', 404)
+    const prompt: SessionPromptRequest = {
+      requestId: randomUUID() as SessionRequestId,
+      sessionId: SessionId(record.workerSessionId),
+      mode: parsed.mode === 'steer' ? 'steer' : 'queue',
+      content: [{ type: 'text', text: parsed.text }],
+    }
+    try {
+      await this.ctx.sessionController.prompt(prompt, new AbortController().signal)
+    } catch (error) {
+      throw new SectaryError('unavailable', 'unable to deliver message to worker session', 503)
+    }
+    await this.queueTask(parsed.id, async () => {
+      const table = this.requireDomainSync().table('tasks')
+      const current = table.get(parsed.id)
+      if (current === undefined) return
+      const { error: _previous, ...rest } = current
+      const next: TaskRecord = { ...rest, status: 'running', updatedAt: new Date().toISOString() }
+      await table.put(parsed.id, next)
+      this.publishInvalidate(['tasks'])
+    })
+    return { accepted: true }
+  }
+
+  async cancelTask(id: string): Promise<{ cancelled: boolean }> {
+    const parsed = parseRequest(taskIdSchema, { id })
+    await this.ensureStarted()
+    const record = this.requireDomainSync().table('tasks').get(parsed.id)
+    if (record === undefined) throw new SectaryError('task_not_found', 'task not found', 404)
+    if (record.status === 'completed' || record.status === 'failed' || record.status === 'cancelled' || record.status === 'orphaned') {
+      return { cancelled: false }
+    }
+    const workerId = SessionId(record.workerSessionId)
+    const agent = this.ctx.agents.get(workerId)
+    const pendingNow = this.hasPendingFor(record.workerSessionId)
+    const active = agent !== undefined
+      ? agent.status === 'running' || shallowInbox(agent).length > 0 || pendingNow
+      : true
+    if (agent !== undefined) {
+      try { agent.cancel({ kind: 'user' }) } catch (error) { this.warn('failed to cancel worker session', error) }
+    }
+    this.rejectPendingFor(record.workerSessionId)
+    await this.queueTask(parsed.id, async () => {
+      const table = this.requireDomainSync().table('tasks')
+      const current = table.get(parsed.id)
+      if (current === undefined) return
+      const next: TaskRecord = { ...current, status: 'cancelled', updatedAt: new Date().toISOString() }
+      await table.put(parsed.id, next)
+      this.publishInvalidate(['tasks', 'interactions'])
+    })
+    return { cancelled: active }
+  }
+
+  async listWorkspaces(): Promise<WorkspaceView[]> {
+    await this.ensureStarted()
+    try {
+      const registry = this.ctx.workspaceRegistry
+      return registry.list().map(workspace => {
+        let path: string | undefined
+        try { path = registry.environments.mainDirectory(workspace.defaultEnvironmentId) } catch { path = undefined }
+        return {
+          id: String(workspace.id),
+          title: workspace.title,
+          ...(path === undefined ? {} : { path }),
+        }
+      })
+    } catch (error) {
+      throw new SectaryError('unavailable', 'workspace registry is unavailable', 503)
+    }
+  }
+
+  async listSchedules(): Promise<ScheduleView[]> {
+    await this.ensureStarted()
+    const coreId = this.coreId
+    if (coreId === undefined) return []
+    try {
+      const entries = await this.ctx.schedule.catalog()
+      return entries.filter(entry => this.scheduleInvolves(entry, coreId)).map(entry => this.scheduleView(entry, coreId))
+    } catch (error) {
+      throw this.scheduleFailure(error)
+    }
+  }
+
+  async createSchedule(input: ScheduleCreateInput): Promise<ScheduleView> {
+    const parsed = parseRequest(scheduleCreateSchema, input)
+    await this.ensureStarted()
+    const coreId = this.requireCoreId()
+    try {
+      const entry = await this.ctx.schedule.create({
+        title: parsed.title,
+        prompt: parsed.prompt,
+        timing: { kind: 'rrule', rrule: parsed.rrule },
+        target: { kind: 'session', sessionId: coreId },
+      }, coreId)
+      return this.scheduleView(entry, coreId)
+    } catch (error) {
+      throw this.scheduleFailure(error)
+    }
+  }
+
+  async updateSchedule(input: ScheduleUpdateInput): Promise<ScheduleView> {
+    const parsed = parseRequest(scheduleUpdateSchema, input)
+    await this.ensureStarted()
+    const coreId = this.requireCoreId()
+    await this.assertScheduleAccessible(parsed.id, coreId)
+    const patch: { title?: string; prompt?: string; timing?: { kind: 'rrule'; rrule: string }; active?: boolean } = {}
+    if (parsed.title !== undefined) patch.title = parsed.title
+    if (parsed.prompt !== undefined) patch.prompt = parsed.prompt
+    if (parsed.rrule !== undefined) patch.timing = { kind: 'rrule', rrule: parsed.rrule }
+    if (parsed.active !== undefined) patch.active = parsed.active
+    try {
+      const result = await this.ctx.schedule.edit({
+        id: ScheduleId(parsed.id),
+        action: 'update',
+        patch,
+        ...(parsed.expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt: parsed.expectedUpdatedAt }),
+      }, coreId)
+      return this.scheduleResult(result, coreId)
+    } catch (error) {
+      throw this.scheduleFailure(error)
+    }
+  }
+
+  async runSchedule(id: string): Promise<{ queued: true }> {
+    const parsed = parseRequest(taskIdSchema, { id })
+    await this.ensureStarted()
+    const coreId = this.requireCoreId()
+    await this.assertScheduleAccessible(parsed.id, coreId)
+    try {
+      const result = await this.ctx.schedule.run({ id: ScheduleId(parsed.id) })
+      if ('code' in result) {
+        if (result.code === 'schedule_not_found') throw new SectaryError('schedule_not_found', 'schedule not found', 404)
+        throw new SectaryError('schedule_execution_pending', 'schedule execution is already pending', 409)
+      }
+      return { queued: true }
+    } catch (error) {
+      throw this.scheduleFailure(error)
+    }
+  }
+
+  async deleteSchedule(id: string): Promise<{ deleted: true }> {
+    const parsed = parseRequest(taskIdSchema, { id })
+    await this.ensureStarted()
+    const coreId = this.requireCoreId()
+    await this.assertScheduleAccessible(parsed.id, coreId)
+    try {
+      const result = await this.ctx.schedule.edit({ id: ScheduleId(parsed.id), action: 'delete' }, coreId)
+      if ('code' in result) {
+        if (result.code === 'schedule_not_found') throw new SectaryError('schedule_not_found', 'schedule not found', 404)
+        throw new SectaryError('schedule_conflict', 'schedule changed since it was read', 409)
+      }
+      if ('deleted' in result && result.deleted === true) return { deleted: true }
+      throw new SectaryError('schedule_not_found', 'schedule not found', 404)
+    } catch (error) {
+      throw this.scheduleFailure(error)
+    }
+  }
+
+  async listTokens(): Promise<TokenView[]> {
+    await this.ensureStarted()
+    const table = this.requireDomainSync().table('tokens')
+    return [...table.entries()].map(([, record]) => tokenView(record))
+  }
+
+  async createToken(input: TokenCreateRequest): Promise<TokenCreateResult> {
+    const parsed = parseRequest(tokenCreateSchema, input)
+    await this.ensureStarted()
+    const table = this.requireDomainSync().table('tokens')
+    const scopes = [...new Set(parsed.scopes)]
+    const token = `sect_${randomBytes(24).toString('base64url')}`
+    const record: TokenRecord = {
+      id: `token-${randomUUID()}`,
+      hash: hashToken(token),
+      prefix: token.slice(0, 12),
+      label: parsed.label,
+      scopes,
+      createdAt: new Date().toISOString(),
+    }
+    await table.put(record.id, record)
+    this.publishInvalidate(['tokens'])
+    return { token, view: tokenView(record) }
+  }
+
+  async revokeToken(input: { id: string }): Promise<{ revoked: true }> {
+    const parsed = parseRequest(tokenRevokeSchema, input)
+    await this.ensureStarted()
+    const table = this.requireDomainSync().table('tokens')
+    const removed = await table.delete(parsed.id)
+    if (!removed) throw new SectaryError('not_found', 'token not found', 404)
+    this.publishInvalidate(['tokens'])
+    return { revoked: true }
+  }
+
+  async verifyToken(token: string): Promise<TokenView | undefined> {
+    await this.ensureStarted()
+    let table
+    try { table = this.requireDomainSync().table('tokens') } catch { return undefined }
+    const digest = hashToken(token)
+    let matched: TokenRecord | undefined
+    for (const [, record] of table.entries()) {
+      if (record.hash.length === digest.length && timingSafeEqual(Buffer.from(record.hash), Buffer.from(digest))) {
+        matched = record
+        break
+      }
+    }
+    if (matched === undefined) return undefined
+    const next: TokenRecord = { ...matched, lastUsedAt: new Date().toISOString() }
+    try { await table.put(next.id, next) } catch { return tokenView(matched) }
+    return tokenView(next)
+  }
+
+  mountRoutes(): void {
+    if (this.routesMounted) return
+    this.routesMounted = true
+    const ctx = this.ctx
+    const disposeRpc = ctx.connection.rpc.handle(SECTARY_RPC_CHANNEL, (endpoint, payload, signal, peer) => handleRpc(this, endpoint, payload, signal, peer))
+    const disposeApi = mountApiRoute(ctx, this)
+    ctx.effect(() => async () => {
+      disposeApi()
+      await disposeRpc()
+    }, 'sectary routes')
+  }
+
+  private async initialize(): Promise<void> {
+    this.registerListeners()
+    this.mountRoutes()
+    try {
+      await mkdir(this.dataDir, { recursive: true })
+    } catch (error) {
+      this.coreError = 'unable to prepare internal session directory'
+      this.warn('data directory unavailable', error)
+    }
+    try { await this.soul.ensureDefault() } catch (error) { this.warn('failed to initialize SOUL.md', error) }
+    try { await this.soul.read() } catch (error) { this.warn('failed to read SOUL.md', error) }
+    try {
+      this.domain = await this.ctx.storageDomain.open(sectaryDomain)
+    } catch (error) {
+      this.coreState = 'unavailable'
+      this.coreError = 'sectary storage is unavailable'
+      this.warn('failed to open storage domain', error)
+      return
+    }
+    for (const [, record] of this.domain.table('tasks').entries()) {
+      this.workerIndex.set(record.workerSessionId, record.id)
+    }
+    try { await this.reconcileTasks() } catch (error) { this.warn('failed to reconcile tasks', error) }
+    await this.startCore()
+  }
+
+  private async startCore(): Promise<void> {
+    const domain = this.requireDomainSync()
+    const saved = (domain.global.get() as { coreSessionId?: string }).coreSessionId
+    this.coreState = 'starting'
+    if (saved !== undefined) {
+      this.coreId = SessionId(saved)
+      try {
+        const handle = await this.ctx.agents.resume({ resumeSessionId: this.coreId })
+        this.coreHandle = handle
+        await this.rebuildHistory()
+        this.coreState = 'ready'
+        this.coreError = undefined
+      } catch (error) {
+        this.coreHandle = undefined
+        this.coreState = 'unavailable'
+        this.coreError = 'unable to resume internal session'
+        this.warn('failed to resume internal session', error)
+      }
+      return
+    }
+    try {
+      await this.createCoreSession()
+      await this.rebuildHistory()
+      this.coreState = 'ready'
+      this.coreError = undefined
+    } catch (error) {
+      this.coreHandle = undefined
+      this.coreState = 'unavailable'
+      this.coreError = 'unable to create internal session'
+      this.warn('failed to create internal session', error)
+    }
+  }
+
+  private async createCoreSession(): Promise<void> {
+    const handle = await this.ctx.agents.create({ meta: { cwd: this.dataDir, agentPreset: SECTARY_PRESET, origin: 'side' } })
+    try {
+      await this.requireDomainSync().global.set({ coreSessionId: String(handle.agent.id) })
+    } catch (error) {
+      await handle.dispose().catch(() => undefined)
+      throw error
+    }
+    this.coreHandle = handle
+    this.coreId = handle.agent.id
+  }
+
+  private async doResetCore(): Promise<CoreStatus> {
+    await this.ensureStarted()
+    this.coreState = 'starting'
+    this.coreError = undefined
+    this.publishInvalidate(['status'])
+    if (this.coreId !== undefined) this.rejectPendingFor(String(this.coreId))
+    const old = this.coreHandle
+    this.coreHandle = undefined
+    if (old !== undefined) {
+      try { await old.dispose() } catch (error) { this.warn('failed to release old core handle', error) }
+    }
+    this.coreId = undefined
+    this.history.clear()
+    this.toolNames.clear()
+    this.attempts.clear()
+    this.publishInvalidate(['conversation', 'interactions', 'tasks'])
+    try {
+      const domain = this.requireDomainSync()
+      await domain.global.set({})
+      await this.createCoreSession()
+      await this.rebuildHistory()
+      this.coreState = 'ready'
+      this.coreError = undefined
+    } catch (error) {
+      this.coreHandle = undefined
+      this.coreState = 'unavailable'
+      this.coreError = 'unable to create internal session'
+      this.warn('failed to reset internal session', error)
+    }
+    this.publishInvalidate(['status', 'conversation', 'interactions', 'tasks'])
+    return this.status()
+  }
+
+  private registerListeners(): void {
+    if (this.listenersRegistered) return
+    this.listenersRegistered = true
+    this.ctx.on('session/event', (session, event) => { this.onSessionEvent(session, event) })
+    this.ctx.on('agent/assistant-stream', ({ agent, frame }) => { this.onAssistantStream(agent, frame) })
+    this.ctx.on('agent/status', ({ agent, status }) => { this.onAgentStatus(agent, status) })
+    this.ctx.on('agent/disposed', ({ agent }) => { this.onAgentDisposed(agent) })
+    this.ctx.on('user-questions/request', (request, next) => this.answerQuestion(request, next), { prepend: true })
+    this.ctx.on('approval/request', (request, next) => this.answerApproval(request, next), { prepend: true })
+  }
+
+  private onSessionEvent(session: import('@deepseek-ai/dsh-session').Session, event: SessionEvent): void {
+    if (this.coreId !== undefined && session.id === this.coreId) {
+      const changed = this.ingestCoreEvent(event)
+      if (changed) this.publishInvalidate(['conversation'])
+      return
+    }
+    const taskId = this.workerIndex.get(String(session.id))
+    if (taskId !== undefined) this.onWorkerEvent(taskId, String(session.id), event)
+  }
+
+  private ingestCoreEvent(event: SessionEvent): boolean {
+    switch (event.type) {
+      case 'turn/start':
+        this.coreTurn = event.data.turn
+        this.coreStep = undefined
+        return false
+      case 'step/start':
+        this.coreTurn = event.data.turn
+        this.coreStep = event.data.step
+        return false
+      case 'user/message': {
+        const message = event.data
+        if (message.source.kind !== 'user') return false
+        const text = textOf(message.content)
+        this.history.set(event.seq, {
+          id: String(message.id),
+          role: 'user',
+          text,
+          time: event.time,
+          seq: event.seq,
+          ...(this.coreTurn === undefined ? {} : { turn: this.coreTurn }),
+          ...(this.coreStep === undefined ? {} : { step: this.coreStep }),
+          state: 'complete',
+        })
+        return true
+      }
+      case 'assistant/message': {
+        const message = event.data.message
+        this.history.set(event.seq, {
+          id: String(message.id),
+          role: 'assistant',
+          text: textOf(message.content),
+          time: event.time,
+          seq: event.seq,
+          turn: event.data.turn,
+          step: event.data.step,
+          state: event.data.interrupted === true ? 'error' : 'complete',
+        })
+        return true
+      }
+      case 'tool/call': {
+        this.toolNames.set(String(event.data.callId), event.data.name)
+        this.history.set(event.seq, {
+          id: `tool-call:${String(event.data.callId)}`,
+          role: 'tool',
+          text: event.data.arguments.slice(0, 4_000),
+          time: event.time,
+          seq: event.seq,
+          turn: event.data.turn,
+          step: event.data.step,
+          state: 'complete',
+          toolCallId: String(event.data.callId),
+          toolName: event.data.name,
+          toolStatus: 'running',
+        })
+        return true
+      }
+      case 'tool/result': {
+        const message = event.data.message
+        const toolName = this.toolNames.get(String(message.toolCallId))
+        this.history.set(event.seq, {
+          id: String(message.id),
+          role: 'tool',
+          text: textOf(message.content),
+          time: event.time,
+          seq: event.seq,
+          turn: event.data.turn,
+          step: event.data.step,
+          state: message.isError === true ? 'error' : 'complete',
+          toolCallId: String(message.toolCallId),
+          ...(toolName === undefined ? {} : { toolName }),
+          toolStatus: message.isError === true ? 'error' : 'done',
+        })
+        return true
+      }
+      case 'turn/end':
+        return false
+      default:
+        return false
+    }
+  }
+
+  private async rebuildHistory(): Promise<void> {
+    const handle = this.coreHandle
+    if (handle === undefined) return
+    this.history.clear()
+    this.toolNames.clear()
+    this.coreTurn = undefined
+    this.coreStep = undefined
+    const events = await handle.agent.session.readEvents()
+    for (const event of events) this.ingestCoreEvent(event)
+  }
+
+  private sortedMessages(): ConversationMessage[] {
+    return [...this.history.values()].sort((left, right) => (left.seq ?? 0) - (right.seq ?? 0))
+  }
+
+  private onAssistantStream(agent: Agent, frame: import('@deepseek-ai/dsh-agent').AssistantStreamFrame): void {
+    if (this.stopping || this.coreId === undefined || agent.id !== this.coreId) return
+    const attemptId = String(frame.attemptId)
+    if (frame.type === 'start') {
+      this.attempts.set(attemptId, { turn: frame.turn, step: frame.step })
+      this.safePublish({ type: 'conversation.delta', turn: frame.turn, step: frame.step, text: '', reset: true })
+      return
+    }
+    if (frame.type === 'chunk') {
+      const meta = this.attempts.get(attemptId)
+      if (meta === undefined || frame.chunk.type !== 'text-delta') return
+      this.safePublish({ type: 'conversation.delta', turn: meta.turn, step: meta.step, text: frame.chunk.text })
+      return
+    }
+    this.attempts.delete(attemptId)
+    this.publishInvalidate(['conversation'])
+  }
+
+  private onAgentStatus(agent: Agent, status: 'idle' | 'running'): void {
+    if (this.coreId !== undefined && agent.id === this.coreId) {
+      this.publishInvalidate(['conversation', 'status'])
+      return
+    }
+    const taskId = this.workerIndex.get(String(agent.id))
+    if (taskId === undefined) return
+    if (status !== 'running') return
+    void this.queueTask(taskId, async () => {
+      const table = this.requireDomainSync().table('tasks')
+      const current = table.get(taskId)
+      if (current === undefined || current.status === 'running' || current.status === 'waiting_interaction') return
+      const { error: _oldError, ...rest } = current
+      const next: TaskRecord = { ...rest, status: 'running', updatedAt: new Date().toISOString() }
+      await table.put(taskId, next)
+      this.publishInvalidate(['tasks'])
+    }).catch(error => this.warn('failed to update task status', error))
+  }
+
+  private onAgentDisposed(agent: Agent): void {
+    if (agent === undefined) return
+    if (this.stopping || this.coreId === undefined || agent.id !== this.coreId) return
+    if (this.coreHandle?.agent !== agent) return
+    this.coreHandle = undefined
+    this.coreState = 'unavailable'
+    this.coreError = 'internal session was disposed'
+    this.publishInvalidate(['status', 'conversation'])
+  }
+
+  private onWorkerEvent(taskId: string, workerId: string, event: SessionEvent): void {
+    if (event.type === 'assistant/message') {
+      const text = textOf(event.data.message.content)
+      if (text.trim().length > 0) {
+        this.workerReplies.set(workerId, text.slice(0, 20_000))
+        this.publishInvalidate(['tasks'])
+      }
+      return
+    }
+    if (event.type !== 'turn/end') return
+    const { turn, reason } = event.data
+    const kind = String(reason.kind)
+    void this.queueTask(taskId, async () => {
+      const table = this.requireDomainSync().table('tasks')
+      const current = table.get(taskId)
+      if (current === undefined) return
+      const reply = this.workerReplies.get(workerId) ?? current.lastReply
+      this.workerReplies.delete(workerId)
+      let status: TaskStatus
+      if (kind === 'completed' || kind === 'max-tokens' || kind === 'forked') status = 'completed'
+      else if (kind === 'error') status = 'failed'
+      else if (kind === 'aborted') status = 'cancelled'
+      else if (kind === 'interrupted') status = 'orphaned'
+      else if (kind === 'blocked') status = this.hasPendingFor(workerId) ? 'waiting_interaction' : 'failed'
+      else status = current.status
+      const errorText = kind === 'error' ? failureText(reason) : undefined
+      const { error: _oldError, ...rest } = current
+      const next: TaskRecord = {
+        ...rest,
+        status,
+        updatedAt: new Date().toISOString(),
+        ...(reply === undefined ? {} : { lastReply: reply }),
+        ...(errorText === undefined ? {} : { error: errorText }),
+      }
+      await table.put(taskId, next)
+      this.publishInvalidate(['tasks'])
+      if (status !== 'waiting_interaction') {
+        await this.notifyCoreAboutTask(next, `turn:${turn}:${kind}`, `turn ${turn} ${kind}${errorText === undefined ? '' : `: ${errorText}`}`)
+      }
+    }).catch(error => this.warn('failed to finalize task turn', error))
+  }
+
+  private async doDispatchTask(input: DispatchTaskRequest): Promise<TaskView> {
+    await this.ensureStarted()
+    const domain = this.requireDomainSync()
+    const table = domain.table('tasks')
+    if (input.requestId !== undefined) {
+      for (const [, record] of table.entries()) {
+        if (record.requestId === input.requestId) return this.taskView(record)
+      }
+    }
+    const requestedSession = SessionId(randomUUID())
+    const createRequest: SessionCreateRequest = {
+      sessionId: requestedSession,
+      ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId as WorkspaceId }),
+      ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
+      ...(input.agentPreset === undefined ? {} : { agentPreset: input.agentPreset }),
+    }
+    let created
+    try {
+      created = await this.ctx.sessionController.create(createRequest)
+    } catch (error) {
+      this.warn('failed to create worker session', error)
+      throw new SectaryError('unavailable', 'unable to create worker session', 503)
+    }
+    const now = new Date().toISOString()
+    const record: TaskRecord = {
+      id: `task-${randomUUID()}`,
+      ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
+      title: input.title,
+      instruction: input.instruction,
+      workerSessionId: String(created.sessionId),
+      status: 'pending_dispatch',
+      createdAt: now,
+      updatedAt: now,
+      ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId }),
+      ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
+      ...(input.agentPreset === undefined ? {} : { agentPreset: input.agentPreset }),
+    }
+    await table.put(record.id, record)
+    this.workerIndex.set(record.workerSessionId, record.id)
+    this.publishInvalidate(['tasks'])
+    const prompt: SessionPromptRequest = {
+      requestId: randomUUID() as SessionRequestId,
+      sessionId: created.sessionId,
+      mode: 'queue',
+      content: [{ type: 'text', text: input.instruction }],
+    }
+    try {
+      await this.ctx.sessionController.prompt(prompt, new AbortController().signal)
+    } catch (error) {
+      this.warn('failed to prompt worker session', error)
+      const failed: TaskRecord = { ...record, status: 'failed', error: 'unable to start worker session', updatedAt: new Date().toISOString() }
+      await table.put(record.id, failed)
+      this.publishInvalidate(['tasks'])
+      return this.taskView(failed)
+    }
+    await this.queueTask(record.id, async () => {
+      const current = table.get(record.id)
+      if (current === undefined) return
+      if (current.status !== 'pending_dispatch') return
+      const running: TaskRecord = { ...current, status: 'running', updatedAt: new Date().toISOString() }
+      await table.put(record.id, running)
+      this.publishInvalidate(['tasks'])
+    })
+    return this.taskView(table.get(record.id) ?? record)
+  }
+
+  private taskView(record: TaskRecord): TaskView {
+    const workerId = record.workerSessionId
+    const agent = this.ctx.agents.get(SessionId(workerId))
+    const pendingNow = this.hasPendingFor(workerId)
+    let status: TaskStatus = record.status
+    if (pendingNow) status = 'waiting_interaction'
+    else if (agent === undefined && (status === 'running' || status === 'waiting_interaction')) status = 'orphaned'
+    else if (status === 'waiting_interaction' && agent !== undefined) status = 'waiting_interaction'
+    else if (agent !== undefined && agent.status === 'running' && status !== 'cancelled') status = 'running'
+    const liveReply = this.workerReplies.get(workerId)
+    const lastReply = liveReply ?? record.lastReply
+    return {
+      id: record.id,
+      title: record.title,
+      instruction: record.instruction,
+      workerSessionId: record.workerSessionId,
+      status,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      ...(record.workspaceId === undefined ? {} : { workspaceId: record.workspaceId }),
+      ...(record.cwd === undefined ? {} : { cwd: record.cwd }),
+      ...(record.agentPreset === undefined ? {} : { agentPreset: record.agentPreset }),
+      ...(lastReply === undefined ? {} : { lastReply }),
+      ...(pendingNow || status === 'waiting_interaction' ? { pendingInteraction: true } : {}),
+      ...(record.error === undefined ? {} : { error: record.error }),
+    }
+  }
+
+  private async reconcileTasks(): Promise<void> {
+    const domain = this.domain
+    if (domain === undefined) return
+    const table = domain.table('tasks')
+    let changed = false
+    for (const [id, record] of table.entries()) {
+      if (record.status !== 'pending_dispatch' && record.status !== 'running' && record.status !== 'waiting_interaction') continue
+      if (this.ctx.agents.get(SessionId(record.workerSessionId)) !== undefined) continue
+      const next: TaskRecord = { ...record, status: 'orphaned', updatedAt: new Date().toISOString() }
+      await table.put(id, next)
+      changed = true
+    }
+    if (changed) this.publishInvalidate(['tasks'])
+  }
+
+  private async answerQuestion(request: AskUserQuestionRequestEvent, next: () => Promise<AskUserQuestionAnswer>): Promise<AskUserQuestionAnswer> {
+    const agent = request.agent
+    if (agent === undefined) return next()
+    const agentId = String(agent.id)
+    if (this.coreId === undefined || agentId !== String(this.coreId)) {
+      if (!this.workerIndex.has(agentId)) return next()
+      if (request.signal?.aborted === true) return next()
+      return this.observeWorkerInteraction(agentId, 'question', () => next())
+    }
+    if (request.signal?.aborted === true) throw new Error('aborted')
+    const interactionId = randomUUID()
+    const questions: PendingQuestion[] = request.questions.map(item => ({
+      id: item.id,
+      question: item.question,
+      ...(item.header === undefined ? {} : { header: item.header }),
+      ...(item.options === undefined ? {} : { options: item.options.map(option => ({ label: option.label, ...(option.description === undefined ? {} : { description: option.description }) })) }),
+      ...(item.multiSelect === undefined ? {} : { multiSelect: item.multiSelect }),
+      allowCustom: true,
+    }))
+    const first = request.questions[0]
+    const interaction: PendingInteraction = {
+      id: interactionId,
+      kind: 'question',
+      createdAt: Date.now(),
+      toolName: 'ask_user_question',
+      ...(first?.question === undefined ? {} : { title: first.question }),
+      ...(first?.detail === undefined ? {} : { detail: first.detail }),
+      questions,
+    }
+    const answer = await this.waitForInteraction(agentId, interaction, request.signal)
+    return { answers: (answer.answers ?? []).map(item => ({ id: item.id, selected: [...item.selected], ...(item.custom === undefined ? {} : { custom: item.custom }) })) }
+  }
+
+  private async answerApproval(request: ApprovalRequestEvent, next: () => Promise<ApprovalOutcome>): Promise<ApprovalOutcome> {
+    const agentId = String(request.agent.id)
+    if (this.coreId === undefined || agentId !== String(this.coreId)) {
+      if (!this.workerIndex.has(agentId)) return next()
+      if (request.signal?.aborted === true) return next()
+      return this.observeWorkerInteraction(agentId, 'approval', () => next())
+    }
+    if (request.signal?.aborted === true) return 'cancelled'
+    const interaction: PendingInteraction = {
+      id: randomUUID(),
+      kind: 'approval',
+      createdAt: Date.now(),
+      toolName: request.toolName,
+      title: request.toolName,
+      ...(request.reason === undefined ? {} : { reason: request.reason }),
+      ...(request.displayReason?.en === undefined ? {} : { detail: request.displayReason.en }),
+      options: [{ label: 'Allow' }, { label: 'Reject' }],
+    }
+    try {
+      const answer = await this.waitForInteraction(agentId, interaction, request.signal)
+      return answer.decision === 'allow' ? 'allowed-once' : 'rejected'
+    } catch {
+      return this.stopping ? 'cancelled' : 'cancelled'
+    }
+  }
+
+  private isManagedAgent(id: string): boolean {
+    return this.coreId !== undefined && String(this.coreId) === id
+  }
+
+  private waitForInteraction(agentId: string, interaction: PendingInteraction, signal?: AbortSignal): Promise<InteractionAnswer> {
+    return new Promise<InteractionAnswer>((resolvePromise, rejectPromise) => {
+      let settled = false
+      const onAbort = (): void => {
+        if (settled) return
+        settled = true
+        this.pending.delete(interaction.id)
+        signal?.removeEventListener('abort', onAbort)
+        this.publishResolved(interaction.id)
+        rejectPromise(new Error('interaction aborted'))
+      }
+      const entry: PendingEntry = {
+        interaction,
+        agentId,
+        resolve: (answer) => {
+          if (settled) return
+          settled = true
+          signal?.removeEventListener('abort', onAbort)
+          resolvePromise(answer)
+        },
+        reject: (error) => {
+          if (settled) return
+          settled = true
+          signal?.removeEventListener('abort', onAbort)
+          rejectPromise(error)
+        },
+        abort: () => {
+          if (settled) return
+          settled = true
+          this.pending.delete(interaction.id)
+          signal?.removeEventListener('abort', onAbort)
+          rejectPromise(new Error('interaction aborted'))
+        },
+      }
+      this.pending.set(interaction.id, entry)
+      if (signal?.aborted === true) { onAbort(); return }
+      signal?.addEventListener('abort', onAbort, { once: true })
+      this.publishInteraction(interaction)
+      void this.onInteractionOpened(entry)
+    })
+  }
+
+  private publishInteraction(interaction: PendingInteraction): void {
+    if (this.stopping) return
+    try {
+      this.hub.publish({ type: 'interaction', interaction })
+      this.publishInvalidate(['interactions', 'conversation', 'tasks'])
+    } catch { return }
+  }
+
+  private publishResolved(interactionId: string): void {
+    if (this.stopping) return
+    try {
+      this.hub.publish({ type: 'interaction.resolved', interactionId })
+      this.publishInvalidate(['interactions', 'conversation', 'tasks'])
+    } catch { return }
+  }
+
+  private async onInteractionOpened(entry: PendingEntry): Promise<void> {
+    const taskId = this.workerIndex.get(entry.agentId)
+    if (taskId === undefined) return
+    try {
+      await this.queueTask(taskId, async () => {
+        const table = this.requireDomainSync().table('tasks')
+        const current = table.get(taskId)
+        if (current === undefined) return
+        this.preWaitStatus.set(taskId, current.status)
+        const next: TaskRecord = { ...current, status: 'waiting_interaction', updatedAt: new Date().toISOString() }
+        await table.put(taskId, next)
+        this.publishInvalidate(['tasks'])
+        await this.notifyCoreAboutTask(next, `wait:${entry.interaction.id}`, `is waiting for human interaction (${entry.interaction.kind})`)
+      })
+    } catch (error) { this.warn('failed to mark task waiting', error) }
+  }
+
+  private async afterInteraction(entry: PendingEntry): Promise<void> {
+    const taskId = this.workerIndex.get(entry.agentId)
+    if (taskId === undefined) return
+    await this.restoreWorkerInteraction(taskId)
+  }
+
+  private async observeWorkerInteraction<T>(agentId: string, kind: string, run: () => Promise<T>): Promise<T> {
+    const taskId = this.workerIndex.get(agentId)
+    if (taskId === undefined) return run()
+    const key = `wait:${randomUUID()}`
+    let marked = false
+    this.addWorkerWait(agentId, 1)
+    try {
+      try {
+        await this.queueTask(taskId, async () => {
+          const table = this.requireDomainSync().table('tasks')
+          const current = table.get(taskId)
+          if (current === undefined) return
+          if (current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned') return
+          if (current.status === 'waiting_interaction') return
+          this.preWaitStatus.set(taskId, current.status)
+          const next: TaskRecord = { ...current, status: 'waiting_interaction', updatedAt: new Date().toISOString() }
+          await table.put(taskId, next)
+          this.publishInvalidate(['tasks'])
+          await this.notifyCoreAboutTask(next, key, `is waiting for human interaction (${kind})`)
+          marked = true
+        })
+      } catch (error) { this.warn('failed to mark worker interaction', error) }
+      try {
+        return await run()
+      } finally {
+        if (marked) await this.restoreWorkerInteraction(taskId).catch(error => this.warn('failed to restore task after interaction', error))
+      }
+    } finally {
+      this.addWorkerWait(agentId, -1)
+    }
+  }
+
+  private async restoreWorkerInteraction(taskId: string): Promise<void> {
+    const previous = this.preWaitStatus.get(taskId)
+    this.preWaitStatus.delete(taskId)
+    try {
+      await this.queueTask(taskId, async () => {
+        const table = this.requireDomainSync().table('tasks')
+        const current = table.get(taskId)
+        if (current === undefined) return
+        if (current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned') return
+        if (current.status !== 'waiting_interaction') return
+        const agent = this.ctx.agents.get(SessionId(current.workerSessionId))
+        const status: TaskStatus = agent?.status === 'running' ? 'running' : (previous && previous !== 'waiting_interaction' ? previous : 'running')
+        const next: TaskRecord = { ...current, status, updatedAt: new Date().toISOString() }
+        await table.put(taskId, next)
+        this.publishInvalidate(['tasks'])
+      })
+    } catch (error) { this.warn('failed to update task after interaction', error) }
+  }
+
+  private rejectPendingFor(agentId: string): void {
+    for (const [id, entry] of [...this.pending.entries()]) {
+      if (entry.agentId !== agentId) continue
+      this.pending.delete(id)
+      this.publishResolved(id)
+      entry.abort()
+    }
+  }
+
+  private rejectAllPending(): void {
+    for (const [id, entry] of [...this.pending.entries()]) {
+      this.pending.delete(id)
+      entry.abort()
+    }
+  }
+
+  private hasPendingFor(agentId: string): boolean {
+    if ((this.workerWaits.get(agentId) ?? 0) > 0) return true
+    for (const entry of this.pending.values()) if (entry.agentId === agentId) return true
+    return false
+  }
+
+  private addWorkerWait(agentId: string, delta: number): void {
+    const next = (this.workerWaits.get(agentId) ?? 0) + delta
+    if (next <= 0) this.workerWaits.delete(agentId)
+    else this.workerWaits.set(agentId, next)
+  }
+
+  private async notifyCoreAboutTask(record: TaskRecord, key: string, summary: string): Promise<void> {
+    const agent = this.coreHandle?.agent
+    if (this.coreState !== 'ready' || agent === undefined) return
+    const table = this.requireDomainSync().table('tasks')
+    const current = table.get(record.id)
+    if (current === undefined || current.notifiedKey === key) return
+    await table.put(record.id, { ...current, notifiedKey: key })
+    const reply = current.lastReply === undefined ? '' : `\nLast reply: ${current.lastReply.slice(0, 4_000)}`
+    const error = current.error === undefined ? '' : `\nError: ${current.error}`
+    const text = `[Sectary task ${current.id}] ${current.title}: ${summary}${reply}${error}`
+    try {
+      agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+    } catch (error) { this.warn('failed to notify internal session', error) }
+  }
+
+  private scheduleInvolves(entry: ScheduleCatalogEntry, coreId: SessionIdType): boolean {
+    const id = String(coreId)
+    if (entry.involvedSessionIds.some(item => String(item) === id)) return true
+    return (entry.target.kind === 'session' || entry.target.kind === 'new_once') && String(entry.target.sessionId) === id
+  }
+
+  private scheduleView(entry: ScheduleCatalogEntry, coreId: SessionIdType): ScheduleView {
+    const targetSessionId = entry.target.kind === 'session' || entry.target.kind === 'new_once' ? String(entry.target.sessionId) : undefined
+    const involved = entry.involvedSessionIds.some(item => String(item) === String(coreId)) || targetSessionId === String(coreId)
+    const timing = timingJson(entry)
+    return {
+      id: String(entry.id),
+      title: entry.title,
+      prompt: entry.prompt,
+      status: entry.status,
+      ...(targetSessionId === undefined ? {} : { targetSessionId }),
+      involved,
+      nextAt: entry.scheduledAt,
+      ...(entry.createdAt === undefined ? {} : { createdAt: entry.createdAt }),
+      ...(entry.updatedAt === undefined ? {} : { updatedAt: entry.updatedAt }),
+      timing,
+    }
+  }
+
+  private async assertScheduleAccessible(id: string, coreId: SessionIdType): Promise<void> {
+    try {
+      const entries = await this.ctx.schedule.catalog()
+      const entry = entries.find(item => String(item.id) === id)
+      if (entry === undefined || !this.scheduleInvolves(entry, coreId)) throw new SectaryError('schedule_not_found', 'schedule not found', 404)
+    } catch (error) { throw this.scheduleFailure(error) }
+  }
+
+  private scheduleResult(result: Awaited<ReturnType<Context['schedule']['edit']>>, coreId: SessionIdType): ScheduleView {
+    if (Array.isArray(result) || typeof result !== 'object' || result === null) {
+      throw new SectaryError('internal_error', 'unexpected schedule response', 500)
+    }
+    if ('code' in result) {
+      if (result.code === 'schedule_not_found') throw new SectaryError('schedule_not_found', 'schedule not found', 404)
+      if (result.code === 'schedule_conflict') throw new SectaryError('schedule_conflict', 'schedule changed since it was read', 409)
+      throw new SectaryError('internal_error', 'unexpected schedule response', 500)
+    }
+    if ('deleted' in result) throw new SectaryError('internal_error', 'unexpected schedule response', 500)
+    return this.scheduleView(result, coreId)
+  }
+
+  private scheduleFailure(error: unknown): SectaryError {
+    if (error instanceof SectaryError) return error
+    if (error instanceof ScheduleInputError || (typeof error === 'object' && error !== null && 'code' in error && typeof (error as { code?: unknown }).code === 'string' && (error as { name?: string }).name === 'ScheduleInputError')) {
+      const code = (error as unknown as { code: string }).code
+      return new SectaryError(`schedule_${code}`, errorMessage(error).slice(0, 300), 400)
+    }
+    return new SectaryError('unavailable', 'schedule service is unavailable', 503, { resource: 'schedule' })
+  }
+
+  private requireCoreId(): SessionIdType {
+    if (this.coreId === undefined) throw new SectaryError('unavailable', 'core session is unavailable', 503, { resource: 'core' })
+    return this.coreId
+  }
+
+  private requireDomainSync(): Domain<typeof sectaryDomain> {
+    if (this.domain === undefined) throw new SectaryError('unavailable', 'sectary storage is unavailable', 503)
+    return this.domain
+  }
+
+  private async requireCore(): Promise<AgentHandle> {
+    await this.ensureStarted()
+    if (this.coreState !== 'ready' || this.coreHandle === undefined) {
+      throw new SectaryError('unavailable', 'core session is unavailable', 503, { resource: 'core' })
+    }
+    return this.coreHandle
+  }
+
+  private async ensureStarted(): Promise<void> {
+    if (this.startPromise === undefined) this.startPromise = this.initialize()
+    await this.startPromise
+  }
+
+  private enqueueDispatch<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.dispatchTail.then(job, job)
+    this.dispatchTail = run.then(() => undefined, () => undefined)
+    return run
+  }
+
+  private enqueueControl<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.controlTail.then(job, job)
+    this.controlTail = run.then(() => undefined, () => undefined)
+    return run
+  }
+
+  private queueTask<T>(taskId: string, job: () => Promise<T>): Promise<T> {
+    const previous = this.taskQueues.get(taskId) ?? Promise.resolve()
+    const run = previous.then(job, job)
+    const settled = run.then(() => undefined, (error) => { this.warn('task operation failed', error) })
+    this.taskQueues.set(taskId, settled)
+    void settled.finally(() => { if (this.taskQueues.get(taskId) === settled) this.taskQueues.delete(taskId) })
+    return run
+  }
+
+  private publishInvalidate(sections: readonly Section[]): void {
+    if (this.stopping) return
+    try { this.hub.publish({ type: 'invalidate', sections }) } catch { return }
+  }
+
+  private safePublish(event: Parameters<EventHub['publish']>[0]): void {
+    if (this.stopping) return
+    try { this.hub.publish(event) } catch { return }
+  }
+
+  private warn(message: string, error?: unknown): void {
+    const detail = error === undefined ? '' : `: ${errorMessage(error).slice(0, 300)}`
+    try { this.ctx.logger.warn(`sectary: ${message}${detail}`) } catch { return }
+  }
+}
+
+function shallowInbox(agent: Agent): readonly UserMessage[] {
+  return [...agent.inbox.nextTurn, ...agent.inbox.nextStep]
+}
+
+function failureText(reason: unknown): string {
+  const error = (reason as { error?: { message?: unknown } } | undefined)?.error
+  return typeof error?.message === 'string' ? error.message.slice(0, 500) : 'task failed'
+}
+
+function timingJson(entry: ScheduleCatalogEntry): JsonValue {
+  const excluded = new Set(['id', 'title', 'prompt', 'scheduledAt', 'target', 'involvedSessionIds', 'status', 'createdAt', 'updatedAt', 'executionActive', 'deliveryFloorEndsAt', 'lastDelivery'])
+  const output: Record<string, JsonValue> = { kind: entry.kind }
+  for (const [key, value] of Object.entries(entry)) {
+    if (excluded.has(key) || value === undefined) continue
+    if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') output[key] = value
+    else if (typeof value === 'object') output[key] = JSON.parse(JSON.stringify(value)) as JsonValue
+  }
+  return output
+}
+
+function hashToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex')
+}
+
+function tokenView(record: TokenRecord): TokenView {
+  return {
+    id: record.id,
+    label: record.label,
+    scopes: record.scopes,
+    prefix: record.prefix,
+    createdAt: record.createdAt,
+    ...(record.lastUsedAt === undefined ? {} : { lastUsedAt: record.lastUsedAt }),
+  }
+}
+export { dispatchOperation }

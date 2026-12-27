@@ -22,7 +22,7 @@ import {
 function rejectsInvalid(schema, input, fragment) {
   assert.throws(() => parseRequest(schema, input), error => {
     assert.ok(error instanceof SectaryError)
-    assert.equal(error.code, 'sectary/invalid-input')
+    assert.equal(error.code, 'invalid_request')
     assert.equal(error.httpStatus, 400)
     assert.match(error.message, new RegExp('invalid request'))
     if (fragment !== undefined) assert.match(error.message, new RegExp(fragment))
@@ -99,10 +99,11 @@ test('schedule schemas validate creation and updates with at least one changed f
   rejectsInvalid(scheduleCreateSchema, { title: 'Daily', prompt: ' ', rrule: 'RRULE:FREQ=DAILY' })
 
   assert.deepEqual(parseRequest(scheduleUpdateSchema, { id: 's1', active: false }), { id: 's1', active: false })
-  assert.deepEqual(parseRequest(scheduleUpdateSchema, { id: 's1', expectedUpdatedAt: null }), { id: 's1', expectedUpdatedAt: null })
+  assert.deepEqual(parseRequest(scheduleUpdateSchema, { id: 's1', active: true, expectedUpdatedAt: null }), { id: 's1', active: true, expectedUpdatedAt: null })
+  rejectsInvalid(scheduleUpdateSchema, { id: 's1', expectedUpdatedAt: null }, 'at least one')
   rejectsInvalid(scheduleUpdateSchema, { id: 's1' }, 'at least one')
   rejectsInvalid(scheduleUpdateSchema, { id: 's1', title: '   ' })
-  rejectsInvalid(scheduleUpdateSchema, { id: 's1', expectedUpdatedAt: 'soon', active: true })
+  rejectsInvalid(scheduleUpdateSchema, { id: 's1', expectedUpdatedAt: 'x'.repeat(101), active: true })
 })
 
 test('SOUL, token and event polling schemas enforce their limits', () => {

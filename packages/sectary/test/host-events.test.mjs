@@ -83,13 +83,13 @@ test('EventHub returns an empty result when the wait expires and clamps the maxi
   assert.ok(elapsed < 1000, `expected the maximum timeout to clamp, elapsed ${elapsed}ms`)
 })
 
-test('EventHub rejects an aborted poll and an aborted wait with the unavailable code', async () => {
+test('EventHub rejects an aborted poll and an aborted wait with the aborted code', async () => {
   const hub = new EventHub()
-  await assert.rejects(hub.poll({ cursor: 0, timeoutMs: 1000 }, AbortSignal.abort()), isSectaryError('sectary/unavailable', 499))
+  await assert.rejects(hub.poll({ cursor: 0, timeoutMs: 1000 }, AbortSignal.abort()), isSectaryError('aborted', 499))
   const controller = new AbortController()
   const waiting = hub.poll({ cursor: 0, timeoutMs: 2000 }, controller.signal)
   setTimeout(() => controller.abort(), 15)
-  await assert.rejects(waiting, isSectaryError('sectary/unavailable', 499))
+  await assert.rejects(waiting, isSectaryError('aborted', 499))
 })
 
 test('EventHub shutdown wakes waiters and refuses further work', async () => {
@@ -97,9 +97,9 @@ test('EventHub shutdown wakes waiters and refuses further work', async () => {
   hub.publish({ type: 'invalidate', sections: ['status'] })
   const waiting = hub.poll({ cursor: 1, timeoutMs: 2000 })
   setTimeout(() => hub.shutdown(), 15)
-  await assert.rejects(waiting, isSectaryError('sectary/unavailable', 503))
-  await assert.rejects(hub.poll({ cursor: 1 }), isSectaryError('sectary/unavailable', 503))
-  assert.throws(() => hub.publish({ type: 'invalidate', sections: ['status'] }), isSectaryError('sectary/unavailable', 503))
+  await assert.rejects(waiting, isSectaryError('unavailable', 503))
+  await assert.rejects(hub.poll({ cursor: 1 }), isSectaryError('unavailable', 503))
+  assert.throws(() => hub.publish({ type: 'invalidate', sections: ['status'] }), isSectaryError('unavailable', 503))
   hub.shutdown()
   assert.equal(hub.cursor, 1)
 })

@@ -14,7 +14,7 @@ export declare class SoulStore {
     reset(): Promise<SoulReadResult>;
     prompt(): string;
     private state;
-    private ensureInitialized;
+    ensureDefault(): Promise<void>;
     private lastGoodContent;
     private writeBackup;
     private atomicWrite;
