@@ -5,7 +5,7 @@ export const SECTARY_RPC_CHANNEL = '/sectary'
 export const SECTARY_API_BASE = '/sectary/api/v1'
 export const SECTARY_DOMAIN = 'sectary'
 export const SECTARY_SOUL_MAX_BYTES = 65_536
-export const SECTARY_VERSION = '0.2.1'
+export const SECTARY_VERSION = '0.3.0'
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 
@@ -138,6 +138,7 @@ export interface PendingQuestion {
 export interface PendingInteraction {
   readonly id: string
   readonly kind: 'question' | 'approval'
+  readonly taskId?: string
   readonly createdAt: number
   readonly toolName?: string
   readonly title?: string

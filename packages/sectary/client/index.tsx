@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CoreStatus, EventsPollResult, PendingInteraction } from '../src/shared.ts'
-import { SECTARY_ID, SECTARY_RPC_CHANNEL, SECTARY_SOUL_MAX_BYTES } from '../src/shared.ts'
-import { ConversationPanel, InteractionsPanel } from './conversation.tsx'
-import { ApiPanel, SchedulesPanel, SoulPanel, TasksPanel } from './control.tsx'
-import { ModelPanel } from './model.tsx'
+import { SECTARY_ID, SECTARY_RPC_CHANNEL } from '../src/shared.ts'
 import { errorText, isAbort, RpcCallError } from './common.tsx'
 import type { Call } from './common.tsx'
+import { ConversationPanel } from './conversation.tsx'
+import { SectaryIcon } from './icon.tsx'
 import { NS, en, zh } from './locales.ts'
+import { SectarySettings } from './settings.tsx'
 import type { ConnectionPhase, RpcResult, SectaryBridge, StreamingReply, Translate } from './types.ts'
 
 interface ClientContext {
@@ -39,36 +39,16 @@ interface ClientContext {
   uiWorkspace: { openSession(sessionId: string): void }
 }
 
-type Tab = 'conversation' | 'interactions' | 'tasks' | 'schedules' | 'soul' | 'model' | 'api'
-const TABS: readonly { id: Tab; key: string }[] = [
-  { id: 'conversation', key: 'nav.conversation' },
-  { id: 'interactions', key: 'nav.interactions' },
-  { id: 'tasks', key: 'nav.tasks' },
-  { id: 'schedules', key: 'nav.schedules' },
-  { id: 'soul', key: 'nav.soul' },
-  { id: 'model', key: 'nav.model' },
-  { id: 'api', key: 'nav.api' },
-]
-const SECTION_KEYS = ['status', 'conversation', 'interactions', 'tasks', 'schedules', 'soul', 'model', 'tokens'] as const
+const CONTENT_SECTIONS = new Set(['conversation', 'tasks', 'schedules', 'interactions'])
 
 export const inject = ['slots', 'locale', 'connection', 'uiWorkspace']
-
-export function SectaryIcon({ size = 18 }: { size?: number; active?: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" style={{ display: 'block' }}>
-      <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H18a2 2 0 0 1 2 2v13a3 3 0 0 1-3 3H7.5A2.5 2.5 0 0 1 5 18.5v-13Z" />
-      <path d="M8.5 7.5h7M8.5 11h7M8.5 14.5h4.5" />
-    </svg>
-  )
-}
+export { SectaryIcon }
 
 interface Notice { readonly tone: 'ok' | 'error'; readonly text: string }
 
 export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge }) {
   const [phase, setPhase] = useState<ConnectionPhase | undefined>(() => bridge.getConnectionState())
-  const [tab, setTab] = useState<Tab>('conversation')
-  const [rev, setRev] = useState<Record<string, number>>({ status: 0, conversation: 0, interactions: 0, tasks: 0, schedules: 0, soul: 0, model: 0, tokens: 0 })
+  const [rev, setRev] = useState({ status: 0, conversation: 0, interactions: 0 })
   const [status, setStatus] = useState<CoreStatus | null>(null)
   const [statusLoading, setStatusLoading] = useState(true)
   const [statusError, setStatusError] = useState('')
@@ -91,17 +71,14 @@ export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge
     return result.value as T
   }, [bridge])
   const bump = useCallback((sections: readonly string[]) => {
-    setRev(prev => {
-      const next: Record<string, number> = { ...prev }
-      const targets = sections.length === 0 ? SECTION_KEYS : sections
+    setRev(previous => {
+      const targets = sections.length === 0 ? [...CONTENT_SECTIONS, 'status'] : sections
+      const next = { ...previous }
       let changed = false
-      for (const section of targets) {
-        if (Object.prototype.hasOwnProperty.call(next, section)) {
-          next[section] = (next[section] ?? 0) + 1
-          changed = true
-        }
-      }
-      return changed ? next : prev
+      if (targets.includes('status')) { next.status += 1; changed = true }
+      if (targets.some(section => CONTENT_SECTIONS.has(section))) { next.conversation += 1; changed = true }
+      if (targets.includes('interactions') || targets.includes('conversation')) { next.interactions += 1; changed = true }
+      return changed ? next : previous
     })
   }, [])
   useEffect(() => {
@@ -182,15 +159,9 @@ export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge
   const refreshStatus = useCallback(() => bump(['status']), [bump])
   const refreshConversation = useCallback(() => bump(['conversation']), [bump])
   const refreshInteractions = useCallback(() => bump(['interactions', 'conversation', 'tasks']), [bump])
-  const refreshTasks = useCallback(() => bump(['tasks']), [bump])
-  const refreshSchedules = useCallback(() => bump(['schedules']), [bump])
-  const refreshSoul = useCallback(() => bump(['soul', 'status']), [bump])
-  const refreshModel = useCallback(() => bump(['model', 'status']), [bump])
-  const refreshTokens = useCallback(() => bump(['tokens']), [bump])
   const clearStream = useCallback(() => setStream(null), [])
   const handleResolved = useCallback((id: string) => setInteractions(previous => previous.filter(item => item.id !== id)), [])
   const openWorker = useCallback((sessionId: string) => bridge.openWorkerSession(sessionId), [bridge])
-  const showNotice = useCallback((text: string) => setNotice({ tone: 'ok', text }), [])
   const resetCore = async () => {
     if (resetting || !online) return
     if (!window.confirm(`${t('status.resetConfirmTitle')}\n\n${t('status.resetConfirmText')}`)) return
@@ -201,7 +172,6 @@ export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge
       setStatus(value)
       setStream(null)
       setInteractions([])
-      setTab('conversation')
       bump([])
       setNotice({ tone: 'ok', text: t('status.resetDone') })
     } catch (err) {
@@ -212,21 +182,26 @@ export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge
   const stateName = status?.state ?? 'starting'
   const stateLabel = t(`status.state.${stateName}`)
   return (
-    <section className="sectary-root" aria-label={t('app.title')}>
-      <header className="sectary-header">
-        <div className="sectary-brand">
-          <div className="sectary-logo" aria-hidden="true"><SectaryIcon size={20} /></div>
-          <div><h1 className="sectary-title">{t('app.title')}</h1><p className="sectary-subtitle">{t('app.subtitle')}</p></div>
+    <section className="sectary-root sectary-chat" aria-label={t('app.title')}>
+      <header className="sectary-chat-header">
+        <div className="sectary-shared-identity">
+          <span className="sectary-shared-mark" aria-hidden="true"><SectaryIcon size={19} /></span>
+          <div><div className="sectary-chat-name">{t('app.title')}</div><div className="sectary-chat-role">{t('app.subtitle')}</div></div>
         </div>
-        <div className="sectary-header-meta">
-          <span className={`sectary-pill sectary-pill-state is-${stateName}`} title={t('status.core')}><span className="sectary-dot" aria-hidden="true" />{stateLabel}</span>
-          <span className={`sectary-pill is-conn-${shownPhase}`} title={t('status.connection')}>{t(`conn.${shownPhase}`)}</span>
-          {status !== null && <span className="sectary-version">v{status.version}</span>}
-          <button type="button" className="sectary-btn sectary-btn-ghost sectary-btn-small" onClick={() => void resetCore()} disabled={!online || resetting} title={t('status.reset')}>{resetting ? t('status.resetting') : t('status.reset')}</button>
+        <div className="sectary-chat-header-meta">
+          {online && ready && status?.sessionId !== undefined && (
+            <button type="button" className="sectary-native-link" onClick={() => bridge.openWorkerSession(status.sessionId as string)} title={t('conv.openNativeHint')} aria-label={t('conv.openNativeHint')}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+              <span>{t('conv.openNative')}</span>
+            </button>
+          )}
+          <span className={`sectary-status${online && ready ? ' is-ready' : ''}`} title={`${t('status.connection')} · ${stateLabel}${status === null ? '' : ` · v${status.version}`}`}>
+            <span className="sectary-status-dot" aria-hidden="true" />
+            {!online ? t(`conn.${shownPhase}`) : status === null && statusLoading ? t('state.loading') : stateLabel}
+          </span>
         </div>
       </header>
       {!online && <div className="sectary-banner sectary-banner-warn" role="status">{t('notice.offline')}</div>}
-      {online && statusLoading && status === null && <div className="sectary-banner" role="status">{t('state.loading')}</div>}
       {online && statusError !== '' && <div className="sectary-banner sectary-banner-error" role="alert"><span>{t('status.loadError')}: {statusError}</span><button type="button" className="sectary-btn sectary-btn-ghost sectary-btn-small" onClick={refreshStatus}>{t('common.retry')}</button></div>}
       {status?.state === 'unavailable' && (
         <section className="sectary-banner sectary-banner-error sectary-unavailable" role="alert">
@@ -234,51 +209,8 @@ export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge
           <button type="button" className="sectary-btn sectary-btn-danger" onClick={() => void resetCore()} disabled={!online || resetting}>{resetting ? t('status.resetting') : t('status.resetConfirmAction')}</button>
         </section>
       )}
-      {status !== null && (
-        <details className="sectary-details">
-          <summary>{t('status.title')}</summary>
-          <dl className="sectary-dl">
-            <dt>{t('status.version')}</dt><dd>{status.version}</dd>
-            <dt>{t('status.preset')}</dt><dd>{status.preset}</dd>
-            <dt>{t('status.core')}</dt><dd>{stateLabel}{status.sessionId !== undefined ? ` · ${status.sessionId}` : ''}</dd>
-            {status.cwd !== undefined && <><dt>{t('status.cwd')}</dt><dd><code className="sectary-code">{status.cwd}</code></dd></>}
-            <dt>{t('status.apiBase')}</dt><dd><code className="sectary-code">{status.apiBasePath}</code></dd>
-            <dt>{t('status.soul')}</dt><dd>{status.soul.exists ? t('soul.exists') : t('soul.missing')} · {t('soul.bytes', { bytes: status.soul.bytes, max: SECTARY_SOUL_MAX_BYTES })}</dd>
-          </dl>
-        </details>
-      )}
-      <nav className="sectary-tabs" role="tablist" aria-label={t('app.title')}>
-        {TABS.map(item => (
-          <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={`sectary-tab${tab === item.id ? ' is-active' : ''}`} onClick={() => setTab(item.id)}>
-            {t(item.key)}
-            {item.id === 'interactions' && interactions.length > 0 && <span className="sectary-tab-count">{interactions.length}</span>}
-          </button>
-        ))}
-      </nav>
-      <main className="sectary-content" role="tabpanel">
-        {tab === 'conversation' && (
-          <ConversationPanel call={call} t={t} online={online} available={ready} revision={rev.conversation ?? 0} stream={stream}
-            onStreamClear={clearStream} onRefresh={refreshConversation} interactions={interactions} onInteractionResolved={handleResolved} onInteractionRefresh={refreshInteractions} />
-        )}
-        {tab === 'interactions' && (
-          <div className="sectary-panel"><InteractionsPanel interactions={interactions} call={call} t={t} onResolved={handleResolved} onRefresh={refreshInteractions} /></div>
-        )}
-        {tab === 'tasks' && (
-          <TasksPanel call={call} t={t} online={online} revision={rev.tasks ?? 0} onNotice={showNotice} onRefresh={refreshTasks} onOpenWorker={openWorker} />
-        )}
-        {tab === 'schedules' && (
-          <SchedulesPanel call={call} t={t} online={online} available={ready} revision={rev.schedules ?? 0} onNotice={showNotice} onRefresh={refreshSchedules} />
-        )}
-        {tab === 'soul' && (
-          <SoulPanel call={call} t={t} online={online} revision={rev.soul ?? 0} onNotice={showNotice} onRefresh={refreshSoul} />
-        )}
-        {tab === 'model' && (
-          <ModelPanel call={call} t={t} online={online} available={ready} revision={rev.model ?? 0} onNotice={showNotice} onRefresh={refreshModel} />
-        )}
-        {tab === 'api' && (
-          <ApiPanel call={call} t={t} online={online} revision={rev.tokens ?? 0} onNotice={showNotice} onRefresh={refreshTokens} />
-        )}
-      </main>
+      <ConversationPanel call={call} t={t} online={online} available={ready} unavailable={status?.state === 'unavailable'} revision={rev.conversation} stream={stream}
+        onStreamClear={clearStream} onRefresh={refreshConversation} interactions={interactions} onInteractionResolved={handleResolved} onInteractionRefresh={refreshInteractions} onOpenWorker={openWorker} />
       {notice !== null && (
         <div className={`sectary-toast sectary-toast-${notice.tone}`} role="status">
           <span>{notice.text}</span>
@@ -311,4 +243,17 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     label: () => t('app.title'),
   }, SectaryIcon)), 'sectary: sidebar entry')
+  ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: SECTARY_ID,
+    order: 30,
+    label: () => t('settings.nav'),
+    locale: NS,
+    inject: () => ({ bridge }),
+  }, SectarySettings)), 'sectary: settings section')
+  ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+    name: 'settings.section.icon',
+    id: SECTARY_ID,
+    locale: NS,
+  }, SectaryIcon)), 'sectary: settings icon')
 }

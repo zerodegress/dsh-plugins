@@ -75,6 +75,7 @@ export function mockProviderPatch(port, defaultModel = MOCK_PRIMARY_MODEL_ID) {
 
 export async function startMockLlmProvider(options = {}) {
   const replyText = options.replyText ?? MOCK_REPLY_TEXT
+  const script = typeof options.script === 'function' ? options.script : undefined
   const requests = []
   let requestSequence = 0
   const server = createServer(async (req, res) => {
@@ -104,6 +105,9 @@ export async function startMockLlmProvider(options = {}) {
       const messages = Array.isArray(body.messages) ? body.messages : []
       const userTexts = messages.filter(message => message?.role === 'user').map(messageText)
       const stream = body.stream !== false
+      const toolNames = Array.isArray(body.tools)
+        ? body.tools.map(tool => typeof tool?.function?.name === 'string' ? tool.function.name : (typeof tool?.name === 'string' ? tool.name : '')).filter(Boolean)
+        : []
       const record = {
         method,
         path: url.pathname,
@@ -112,21 +116,46 @@ export async function startMockLlmProvider(options = {}) {
         stream,
         lastUserText: userTexts.at(-1) ?? '',
         userTexts,
+        lastToolText: messages.filter(message => message?.role === 'tool').map(messageText).at(-1) ?? '',
         authorized: typeof req.headers.authorization === 'string' && req.headers.authorization.length > 0,
         toolCount: Array.isArray(body.tools) ? body.tools.length : 0,
+        toolNames,
       }
+      const scripted = script?.(body, { request: record, messages, userTexts, toolNames })
+      if (scripted !== undefined && scripted !== null && (typeof scripted !== 'object' || Array.isArray(scripted))) throw new Error('mock script must return an object or nothing')
+      const outputText = typeof scripted?.text === 'string' ? scripted.text : replyText
+      const toolCalls = Array.isArray(scripted?.toolCalls)
+        ? scripted.toolCalls.map((call, index) => {
+          if (typeof call?.name !== 'string' || call.name.length === 0) throw new Error('scripted tool call requires a name')
+          const args = call.arguments === undefined ? {} : call.arguments
+          return {
+            id: typeof call.id === 'string' && call.id.length > 0 ? call.id : `call_sectary_mock_${requestSequence + 1}_${index}`,
+            name: call.name,
+            arguments: typeof args === 'string' ? args : JSON.stringify(args),
+          }
+        })
+        : []
+      record.text = outputText
+      record.toolCalls = toolCalls.map(call => call.name)
       requests.push(record)
       requestSequence += 1
       const id = `chatcmpl-sectary-mock-${requestSequence}`
       const created = Math.floor(Date.now() / 1000)
       if (!stream) {
+        const message = toolCalls.length === 0
+          ? { role: 'assistant', content: outputText }
+          : {
+            role: 'assistant',
+            content: outputText.length === 0 ? null : outputText,
+            tool_calls: toolCalls.map(call => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })),
+          }
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end(JSON.stringify({
           id,
           object: 'chat.completion',
           created,
           model,
-          choices: [{ index: 0, message: { role: 'assistant', content: replyText }, finish_reason: 'stop' }],
+          choices: [{ index: 0, message, finish_reason: toolCalls.length === 0 ? 'stop' : 'tool_calls' }],
           usage: { prompt_tokens: 16, completion_tokens: 8, total_tokens: 24 },
         }))
         return
@@ -136,10 +165,25 @@ export async function startMockLlmProvider(options = {}) {
         'cache-control': 'no-cache',
         connection: 'keep-alive',
       })
-      const split = Math.max(1, Math.floor(replyText.length / 2))
-      const first = replyText.slice(0, split)
-      const second = replyText.slice(split)
       const send = value => res.write(`data: ${JSON.stringify(value)}\n\n`)
+      if (toolCalls.length > 0) {
+        send(responseChunk(id, created, model, { role: 'assistant' }, null))
+        for (const [index, call] of toolCalls.entries()) {
+          send(responseChunk(id, created, model, { tool_calls: [{ index, id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } }] }, null))
+          await new Promise(resolve => setImmediate(resolve))
+        }
+        send(responseChunk(id, created, model, {}, 'tool_calls', {
+          prompt_tokens: 16,
+          completion_tokens: 8,
+          total_tokens: 24,
+        }))
+        res.write('data: [DONE]\n\n')
+        res.end()
+        return
+      }
+      const split = Math.max(1, Math.floor(outputText.length / 2))
+      const first = outputText.slice(0, split)
+      const second = outputText.slice(split)
       send(responseChunk(id, created, model, { role: 'assistant', content: first }, null))
       await new Promise(resolve => setImmediate(resolve))
       send(responseChunk(id, created, model, { content: second }, null))

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Sectary 秘书",
-    "description": "持久存在的私人秘书 Agent，拥有独立对话界面、任务编排、定时任务、可编辑的 SOUL.md 和独立 API。"
+    "description": "持久存在的私人秘书，在单一对话中派发并监督普通 DSH 会话完成工作。"
   }
 }

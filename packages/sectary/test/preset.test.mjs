@@ -43,15 +43,14 @@ test('bundle patch declares the sectary agent preset with scoped built-in plugin
   const byId = new Map(plugins.map(plugin => [plugin.id, plugin]))
   assert.equal(byId.get('sectary-agent').name, '@zerodegress/dsh-sectary/agent')
   assert.equal(byId.get('sectary-agent').inject, undefined)
-  for (const id of ['progress-updates', 'time-context', 'tool-ask-user', 'tool-schedule', 'tool-todo', 'compaction']) {
+  for (const id of ['progress-updates', 'time-context', 'tool-ask-user', 'tool-schedule', 'compaction']) {
     assert.ok(byId.has(id), `missing plugin row ${id}`)
   }
   assert.equal(byId.get('progress-updates').name, '@deepseek-ai/dsh-progress-updates')
   assert.equal(byId.get('time-context').name, '@deepseek-ai/dsh-time-context')
   assert.equal(byId.get('tool-ask-user').name, '@deepseek-ai/dsh-tool-ask-user')
   assert.equal(byId.get('tool-schedule').name, '@deepseek-ai/dsh-tool-schedule')
-  assert.equal(byId.get('tool-todo').name, '@deepseek-ai/dsh-tool-todo')
-  assert.equal(byId.get('tool-todo').config.allowParallelInProgress, true)
+  assert.equal(byId.has('tool-todo'), false, 'Sectary must not receive work-planning tools unrelated to orchestration')
   const compaction = byId.get('compaction')
   assert.equal(compaction.name, 'cordis:group')
   assert.equal(compaction.group, true)

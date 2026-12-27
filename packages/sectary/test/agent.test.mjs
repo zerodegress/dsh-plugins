@@ -97,15 +97,23 @@ function toolNamed(tools, toolName) {
   return tool
 }
 
-test('sectary agent exports its Cordis contract and registers the SOUL section and scoped tools', () => {
+test('sectary agent exports its Cordis contract and registers the orchestrator role, SOUL section and scoped tools', () => {
   assert.equal(name, 'sectary-agent')
   assert.deepEqual([...inject].sort(), ['sectary', 'systemPrompt', 'tools'])
   const { ctx, sections, tools } = createAgentContext()
   assert.equal(apply(ctx), undefined)
-  assert.equal(sections.length, 1)
-  const [section] = sections
+  assert.equal(sections.length, 2)
+  const [role, section] = sections
+  assert.equal(role.name, 'sectary:role')
+  assert.equal(role.order, 11)
+  assert.equal(role.interpolate, false)
+  assert.equal(typeof role.text, 'function')
+  assert.match(role.text(), /orchestrator, not a worker/u)
+  assert.match(role.text(), /no shell, filesystem, web, editor, or other execution tools/u)
+  assert.match(role.text(), /dispatch ordinary DSH worker sessions/u)
+  assert.match(role.text(), /Never invent progress or results/u)
   assert.equal(section.name, 'sectary:soul')
-  assert.equal(section.order, 11)
+  assert.equal(section.order, 12)
   assert.equal(section.interpolate, false)
   assert.equal(typeof section.text, 'function')
   assert.equal(section.text(), 'Current SOUL guidance')
@@ -129,6 +137,8 @@ test('sectary agent exports its Cordis contract and registers the SOUL section a
     assert.ok(tool.output.schema)
   }
   assert.deepEqual(toolNamed(tools, 'sectary_task_dispatch').parameters.required, ['title', 'instruction'])
+  assert.match(toolNamed(tools, 'sectary_task_dispatch').description, /ordinary DSH worker session/u)
+  assert.match(toolNamed(tools, 'sectary_task_dispatch').description, /activity and result appear in this conversation/u)
   assert.deepEqual(toolNamed(tools, 'sectary_task_view').parameters.required, ['id'])
   assert.deepEqual(toolNamed(tools, 'sectary_task_message').parameters.required, ['id', 'text'])
   assert.equal(toolNamed(tools, 'sectary_task_list').isConcurrencySafe({}), true)

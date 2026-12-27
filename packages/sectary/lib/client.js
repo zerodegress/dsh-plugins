@@ -31,13 +31,12 @@ __export(index_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(index_exports);
-var import_react4 = require("react");
+var import_react5 = require("react");
 
 // src/shared.ts
 var SECTARY_ID = "sectary";
 var SECTARY_RPC_CHANNEL = "/sectary";
 var SECTARY_API_BASE = "/sectary/api/v1";
-var SECTARY_SOUL_MAX_BYTES = 65536;
 var SECTARY_ERROR_CODES = {
   coreUnavailable: "sectary/core-unavailable",
   invalidInput: "sectary/invalid-input",
@@ -48,9 +47,6 @@ var SECTARY_ERROR_CODES = {
   unavailable: "sectary/unavailable",
   internal: "sectary/internal"
 };
-
-// client/conversation.tsx
-var import_react = require("react");
 
 // client/common.tsx
 var RpcCallError = class extends Error {
@@ -93,7 +89,35 @@ function requestId() {
 }
 
 // client/conversation.tsx
+var import_react = require("react");
+
+// client/icon.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
+function SectaryIcon({ size = 18 }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.6",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": "true",
+      focusable: "false",
+      style: { display: "block" },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5 5.5A2.5 2.5 0 0 1 7.5 3H18a2 2 0 0 1 2 2v13a3 3 0 0 1-3 3H7.5A2.5 2.5 0 0 1 5 18.5v-13Z" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M8.5 7.5h7M8.5 11h7M8.5 14.5h4.5" })
+      ]
+    }
+  );
+}
+
+// client/conversation.tsx
+var import_jsx_runtime2 = require("react/jsx-runtime");
 function initialDrafts(item) {
   const drafts = {};
   for (const question of item.questions ?? []) drafts[question.id] = { selected: [], custom: "" };
@@ -147,25 +171,25 @@ function InteractionCard({ item, call, t, onResolved, onRefresh }) {
     await answer({ answers });
   };
   const isApproval = item.kind === "approval";
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: `sectary-card sectary-interaction sectary-interaction-${item.kind}`, "data-interaction": item.id, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "sectary-interaction-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-tag", children: isApproval ? t("interactions.approval") : t("interactions.question") }),
-      item.toolName !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "sectary-muted", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("article", { className: `sectary-card sectary-interaction sectary-interaction-${item.kind}`, "data-interaction": item.id, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "sectary-interaction-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-tag", children: isApproval ? t("interactions.approval") : t("interactions.question") }),
+      item.toolName !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted", children: [
         t("interactions.tool"),
         ": ",
         item.toolName
       ] })
     ] }),
-    item.title !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "sectary-interaction-title", children: item.title }),
-    item.reason !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "sectary-interaction-text", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "sectary-muted", children: [
+    item.title !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "sectary-interaction-title", children: item.title }),
+    item.reason !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "sectary-interaction-text", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted", children: [
         t("interactions.reason"),
         ": "
       ] }),
       item.reason
     ] }),
-    item.detail !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "sectary-interaction-text", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "sectary-muted", children: [
+    item.detail !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "sectary-interaction-text", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted", children: [
         t("interactions.detail"),
         ": "
       ] }),
@@ -174,14 +198,14 @@ function InteractionCard({ item, call, t, onResolved, onRefresh }) {
     !isApproval && (item.questions ?? []).map((question) => {
       const draft = drafts[question.id] ?? { selected: [], custom: "" };
       const options = question.options ?? [];
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-question", children: [
-        question.header !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "sectary-question-header", children: question.header }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "sectary-question-text", children: question.question }),
-        options.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-options", role: "group", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "sectary-muted sectary-small", children: question.multiSelect === true ? t("interactions.selectManyHint") : t("interactions.selectHint") }),
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-question", children: [
+        question.header !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-question-header", children: question.header }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-question-text", children: question.question }),
+        options.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-options", role: "group", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-muted sectary-small", children: question.multiSelect === true ? t("interactions.selectManyHint") : t("interactions.selectHint") }),
           options.map((option) => {
             const active = draft.selected.includes(option.label);
-            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+            return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
               "button",
               {
                 type: "button",
@@ -190,10 +214,10 @@ function InteractionCard({ item, call, t, onResolved, onRefresh }) {
                 onClick: () => toggle(question, option.label),
                 disabled: busy,
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-option-mark", "aria-hidden": "true", children: active ? "✓" : "" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-option-label", children: option.label }),
-                    option.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-option-desc", children: option.description })
+                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-option-mark", "aria-hidden": "true", children: active ? "✓" : "" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-option-label", children: option.label }),
+                    option.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-option-desc", children: option.description })
                   ] })
                 ]
               },
@@ -201,7 +225,7 @@ function InteractionCard({ item, call, t, onResolved, onRefresh }) {
             );
           })
         ] }),
-        question.allowCustom !== false && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        question.allowCustom !== false && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           "input",
           {
             type: "text",
@@ -215,54 +239,215 @@ function InteractionCard({ item, call, t, onResolved, onRefresh }) {
         )
       ] }, question.id);
     }),
-    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "sectary-actions", children: isApproval ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary", disabled: busy, onClick: () => void answer({ decision: "allow" }), children: t("interactions.allow") }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", disabled: busy, onClick: () => void answer({ decision: "reject" }), children: t("interactions.reject") })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary", disabled: busy, onClick: () => void submitQuestions(), children: busy ? t("interactions.submitting") : t("interactions.submit") }) })
+    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-actions", children: isApproval ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary", disabled: busy, onClick: () => void answer({ decision: "allow" }), children: t("interactions.allow") }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", disabled: busy, onClick: () => void answer({ decision: "reject" }), children: t("interactions.reject") })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary", disabled: busy, onClick: () => void submitQuestions(), children: busy ? t("interactions.submitting") : t("interactions.submit") }) })
   ] });
 }
-function InteractionsPanel({ interactions, call, t, onResolved, onRefresh, embedded = false }) {
-  if (interactions.length === 0) {
-    if (embedded) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-empty", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "sectary-empty-title", children: t("interactions.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "sectary-muted", children: t("interactions.none") })
-    ] });
+function TaskGlyph() {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("svg", { width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("rect", { x: "3", y: "4", width: "18", height: "16", rx: "3" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "m7 9 3 3-3 3M13 15h4" })
+  ] });
+}
+function CalendarGlyph({ size = 15 }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("rect", { x: "3", y: "5", width: "18", height: "16", rx: "3" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" })
+  ] });
+}
+function ClockGlyph() {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("svg", { width: "13", height: "13", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M12 7v5l3 2" })
+  ] });
+}
+function ShieldGlyph() {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("svg", { width: "13", height: "13", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M12 3 4 7v6c0 5 3.4 7.7 8 8 4.6-.3 8-3 8-8V7l-8-4Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "m8.5 12 2.3 2.3 4.7-4.6" })
+  ] });
+}
+function SendGlyph() {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M12 19V5M6 11l6-6 6 6" }) });
+}
+function StopGlyph() {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("svg", { width: "12", height: "12", viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("rect", { x: "5", y: "5", width: "14", height: "14", rx: "2" }) });
+}
+function ExternalGlyph() {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("svg", { width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M7 17 17 7M9 7h8v8" }) });
+}
+function clipText(text, limit) {
+  return text.length <= limit ? text : `${text.slice(0, limit)}…`;
+}
+function taskTime(task) {
+  const value = Date.parse(task.createdAt);
+  return Number.isNaN(value) ? 0 : value;
+}
+function scheduleTime(schedule) {
+  const value = Date.parse(schedule.createdAt ?? schedule.updatedAt ?? schedule.nextAt ?? "");
+  return Number.isNaN(value) ? Number.MAX_SAFE_INTEGER : value;
+}
+function buildBlocks(messages, tasks, schedules) {
+  const visible = messages.filter((message) => message.role !== "tool" && message.text.trim() !== "");
+  const blocks = [];
+  for (const message of visible) {
+    const previous = blocks.at(-1);
+    const startsBlock = message.role === "user" || previous === void 0 || message.role === "assistant" && message.turn !== void 0 && previous.lastTurn !== void 0 && message.turn !== previous.lastTurn;
+    let block = previous;
+    if (startsBlock || block === void 0) {
+      block = { key: `block-${blocks.length}-${message.id}`, messages: [], tasks: [], schedules: [] };
+      blocks.push(block);
+    }
+    block.messages.push(message);
+    if (message.turn !== void 0) block.lastTurn = message.turn;
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: embedded ? "sectary-interactions-inline" : "sectary-interactions", "aria-label": t("interactions.title"), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-section-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "sectary-section-title", children: t("interactions.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-count", children: interactions.length })
+  if (blocks.length === 0) blocks.push({ key: "block-only-cards", messages: [], tasks: [], schedules: [] });
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index];
+    if (block === void 0) continue;
+    const first = block.messages[0];
+    if (first !== void 0) block.start = first.time;
+    const next = blocks[index + 1];
+    if (next !== void 0) block.nextStart = next.messages[0]?.time;
+  }
+  const firstStart = blocks[0]?.start;
+  let oldest;
+  const place = (time) => {
+    const firstBlock = blocks[0];
+    if (firstBlock === void 0) {
+      const created = { key: "block-cards", messages: [], tasks: [], schedules: [] };
+      blocks.push(created);
+      return created;
+    }
+    if (firstStart !== void 0 && time < firstStart) {
+      if (oldest === void 0) {
+        oldest = { key: "block-oldest-cards", start: time, nextStart: firstStart, messages: [], tasks: [], schedules: [] };
+        blocks.unshift(oldest);
+      }
+      return oldest;
+    }
+    for (const block of blocks) {
+      if (block.key === "block-oldest-cards") continue;
+      if (block.nextStart === void 0 || time < block.nextStart) return block;
+    }
+    return blocks.at(-1) ?? firstBlock;
+  };
+  const orderedTasks = [...tasks].sort((left, right) => taskTime(left) - taskTime(right));
+  for (const task of orderedTasks) place(taskTime(task)).tasks.push(task);
+  const orderedSchedules = [...schedules].sort((left, right) => scheduleTime(left) - scheduleTime(right));
+  for (const schedule of orderedSchedules) place(scheduleTime(schedule)).schedules.push(schedule);
+  return blocks;
+}
+var WEEKDAY_KEYS = { MO: "mon", TU: "tue", WE: "wed", TH: "thu", FR: "fri", SA: "sat", SU: "sun" };
+function scheduleRuleLabel(schedule, t) {
+  const timing = schedule.timing;
+  if (typeof timing !== "object" || timing === null || Array.isArray(timing)) return "";
+  const raw = timing.rrule;
+  if (typeof raw !== "string") return "";
+  const rule = raw.split(/\r?\n/u).map((line) => line.trim()).find((line) => line.toUpperCase().startsWith("RRULE:"))?.slice(6) ?? raw.trim();
+  const fields = /* @__PURE__ */ new Map();
+  for (const part of rule.split(";")) {
+    const [name, value] = part.split("=", 2);
+    if (name !== void 0 && value !== void 0) fields.set(name.toUpperCase(), value);
+  }
+  const frequency = fields.get("FREQ")?.toUpperCase();
+  const hours = fields.get("BYHOUR")?.split(",") ?? [];
+  const minutes = fields.get("BYMINUTE")?.split(",") ?? [];
+  const days = fields.get("BYDAY")?.split(",") ?? [];
+  if (hours.length > 1 || minutes.length > 1 || days.some((day) => !Object.hasOwn(WEEKDAY_KEYS, day))) return rule;
+  let base = "";
+  if (frequency === "WEEKLY" && days.length > 0) {
+    const labels = days.map((day) => t(`conv.weekday.${WEEKDAY_KEYS[day]}`));
+    base = t("conv.schedule.weekly", { days: labels.join(t("conv.weekdaySeparator")) });
+  } else if (frequency === "DAILY") base = t("conv.schedule.daily");
+  else if (frequency === "HOURLY") base = t("conv.schedule.hourly");
+  else return rule;
+  if (hours.length === 1 && minutes.length <= 1) {
+    const hour = Number(hours[0]);
+    const minute = minutes.length === 1 ? Number(minutes[0]) : 0;
+    if (Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+      const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+      return t("conv.schedule.withTime", { rule: base, time });
+    }
+  }
+  return base;
+}
+function TaskCard({ task, interactions, call, t, onResolved, onRefresh, onOpenWorker }) {
+  const pending = interactions.filter((item) => item.taskId === task.id);
+  const latest = task.lastReply?.trim() ?? "";
+  const running = task.status === "running" || task.status === "pending_dispatch" || task.status === "waiting_interaction";
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: `sectary-dispatch-card is-${task.status}`, "aria-label": t("conv.workerCard"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "sectary-dispatch-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-dispatch-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TaskGlyph, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "sectary-dispatch-title", children: task.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: `sectary-dispatch-badge is-${task.status}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-dispatch-badge-dot", "aria-hidden": "true" }),
+        t(`tasks.status.${task.status}`)
+      ] })
     ] }),
-    interactions.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InteractionCard, { item, call, t, onResolved, onRefresh }, item.id))
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-dispatch-body", children: [
+      running && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-dispatch-progress", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-dispatch-pulse", "aria-hidden": "true" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: latest !== "" ? clipText(latest, 800) : t(`conv.taskProgress.${task.status}`) })
+      ] }),
+      task.status === "waiting_interaction" && latest !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-dispatch-result", children: clipText(latest, 1200) }),
+      task.status === "completed" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-dispatch-result", children: latest !== "" ? clipText(latest, 4e3) : t("conv.taskNoReply") }),
+      task.status === "failed" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-dispatch-result is-error", children: latest !== "" ? clipText(latest, 1200) : task.error ?? t("conv.taskFailed") }),
+      task.status === "cancelled" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-dispatch-result", children: t("conv.taskCancelled") }),
+      task.status === "orphaned" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-dispatch-result", children: t("conv.taskOrphaned") }),
+      task.status === "waiting_interaction" && pending.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-dispatch-hint", children: t("conv.taskWaitingHint") }),
+      pending.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-task-interaction", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(InteractionCard, { item, call, t, onResolved, onRefresh }) }, item.id))
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("footer", { className: "sectary-dispatch-footer", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-dispatch-meta", children: task.agentPreset === void 0 ? t("conv.workerLabel") : `${t("conv.workerLabel")} · ${task.agentPreset}` }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "sectary-dispatch-link", onClick: () => onOpenWorker(task.workerSessionId), children: [
+        t("conv.openSession"),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ExternalGlyph, {})
+      ] })
+    ] })
   ] });
 }
-function mergeMessages(older, newer) {
-  const seen = /* @__PURE__ */ new Set();
-  const result = [];
-  for (const message of [...older, ...newer]) {
-    const key = message.seq !== void 0 ? `seq:${message.seq}:${message.id}` : `id:${message.id}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    result.push(message);
-  }
-  return result;
+function ScheduleCard({ schedule, t }) {
+  const rule = scheduleRuleLabel(schedule, t);
+  const next = schedule.nextAt === void 0 ? "" : t("conv.schedule.next", { time: formatTime(schedule.nextAt) });
+  const timing = [rule, next].filter((part) => part !== "").join(" · ");
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: `sectary-dispatch-card sectary-schedule-card is-${schedule.status}`, "aria-label": t("conv.scheduleCard"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "sectary-dispatch-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-dispatch-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CalendarGlyph, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "sectary-dispatch-title", children: schedule.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: `sectary-dispatch-badge is-${schedule.status}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-dispatch-badge-dot", "aria-hidden": "true" }),
+        t(`schedules.status.${schedule.status}`)
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-schedule-body", children: [
+      timing !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-schedule-when", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ClockGlyph, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: timing })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-schedule-hint", children: t("conv.scheduleHint") })
+    ] })
+  ] });
 }
 function ConversationPanel(props) {
-  const { call, t, online, available, revision, stream, onStreamClear, onRefresh, interactions, onInteractionResolved, onInteractionRefresh } = props;
+  const { call, t, online, available, unavailable = false, revision, stream, onStreamClear, onRefresh, interactions, onInteractionResolved, onInteractionRefresh, onOpenWorker } = props;
   const [messages, setMessages] = (0, import_react.useState)([]);
+  const [tasks, setTasks] = (0, import_react.useState)([]);
+  const [schedules, setSchedules] = (0, import_react.useState)([]);
   const [running, setRunning] = (0, import_react.useState)(false);
   const [truncated, setTruncated] = (0, import_react.useState)(false);
   const [nextBefore, setNextBefore] = (0, import_react.useState)(void 0);
   const [loading, setLoading] = (0, import_react.useState)(true);
   const [olderBusy, setOlderBusy] = (0, import_react.useState)(false);
   const [draft, setDraft] = (0, import_react.useState)("");
-  const [mode, setMode] = (0, import_react.useState)("followup");
   const [sending, setSending] = (0, import_react.useState)(false);
   const [cancelling, setCancelling] = (0, import_react.useState)(false);
   const [error, setError] = (0, import_react.useState)("");
   const scroller = (0, import_react.useRef)(null);
+  const stick = (0, import_react.useRef)(true);
   (0, import_react.useEffect)(() => {
     if (!online || !available) {
       setLoading(false);
@@ -271,20 +456,32 @@ function ConversationPanel(props) {
         setRunning(false);
         setNextBefore(void 0);
         setTruncated(false);
+        setTasks([]);
+        setSchedules([]);
       }
       return;
     }
     const abort = new AbortController();
     setLoading(true);
     setError("");
-    call("conversation.history", { limit: 100 }, abort.signal).then((result) => {
+    const background = (operation) => call(operation, {}, abort.signal).catch((err) => {
+      if (abort.signal.aborted || isAbort(err)) return null;
+      return null;
+    });
+    void Promise.all([
+      call("conversation.history", { limit: 100 }, abort.signal),
+      background("tasks.list"),
+      background("schedules.list")
+    ]).then(([history, taskList, scheduleList]) => {
       if (abort.signal.aborted) return;
-      setMessages(result.messages);
-      setRunning(result.running);
-      setTruncated(result.truncated);
-      setNextBefore(result.nextBefore);
+      setMessages(history.messages);
+      setRunning(history.running);
+      setTruncated(history.truncated);
+      setNextBefore(history.nextBefore);
+      if (taskList !== null) setTasks(taskList);
+      if (scheduleList !== null) setSchedules(scheduleList);
       setLoading(false);
-      if (!result.running) onStreamClear();
+      if (!history.running) onStreamClear();
     }).catch((err) => {
       if (abort.signal.aborted || isAbort(err)) return;
       setLoading(false);
@@ -294,15 +491,29 @@ function ConversationPanel(props) {
   }, [online, available, revision, call, t, onStreamClear]);
   (0, import_react.useEffect)(() => {
     const node = scroller.current;
-    if (node !== null) node.scrollTop = node.scrollHeight;
-  }, [messages, stream?.text]);
+    if (node !== null && stick.current) node.scrollTop = node.scrollHeight;
+  }, [messages, tasks, schedules, stream?.text, interactions]);
+  const trackScroll = () => {
+    const node = scroller.current;
+    if (node !== null) stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
+  };
   const loadOlder = async () => {
     if (nextBefore === void 0 || !online || olderBusy) return;
     setOlderBusy(true);
     setError("");
     try {
       const older = await call("conversation.history", { limit: 100, before: nextBefore });
-      setMessages((prev) => mergeMessages(older.messages, prev));
+      const seen = /* @__PURE__ */ new Set();
+      setMessages((previous) => {
+        const result = [];
+        for (const message of [...older.messages, ...previous]) {
+          const key = message.seq !== void 0 ? `seq:${message.seq}:${message.id}` : `id:${message.id}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          result.push(message);
+        }
+        return result;
+      });
       setTruncated(older.truncated);
       setNextBefore(older.nextBefore);
     } catch (err) {
@@ -326,9 +537,10 @@ function ConversationPanel(props) {
     setSending(true);
     setError("");
     try {
-      await call("conversation.send", { text, requestId: requestId(), mode });
+      await call("conversation.send", { text, requestId: requestId() });
       setDraft("");
       setRunning(true);
+      stick.current = true;
       onStreamClear();
       onRefresh();
     } catch (err) {
@@ -363,49 +575,49 @@ function ConversationPanel(props) {
     void send();
   };
   const ready = online && available;
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-conversation", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InteractionsPanel, { embedded: true, interactions, call, t, onResolved: onInteractionResolved, onRefresh: onInteractionRefresh }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-messages", ref: scroller, role: "log", "aria-live": "polite", "aria-label": t("nav.conversation"), children: [
-      truncated && nextBefore !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-load-older", disabled: olderBusy, onClick: () => void loadOlder(), children: olderBusy ? t("conv.loadingOlder") : t("conv.loadOlder") }),
-      !online && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "sectary-hint", children: t("conv.offlineHint") }),
-      online && !available && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "sectary-hint", children: t("conv.coreUnavailableHint") }),
-      loading && messages.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "sectary-hint", children: t("state.loading") }),
-      !loading && ready && messages.length === 0 && !stream && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-empty sectary-conversation-empty", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "sectary-empty-title", children: t("conv.emptyTitle") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "sectary-muted", children: t("conv.emptyHint") })
+  const visibleCount = messages.filter((message) => message.role !== "tool" && message.text.trim() !== "").length;
+  const empty = visibleCount === 0 && tasks.length === 0 && schedules.length === 0 && stream === null;
+  const blocks = buildBlocks(messages, tasks, schedules);
+  const coreInteractions = interactions.filter((item) => item.taskId === void 0);
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-conversation", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-thread", ref: scroller, onScroll: trackScroll, role: "log", "aria-live": "polite", "aria-label": t("nav.conversation"), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-thread-inner", children: [
+      truncated && nextBefore !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-load-older", disabled: olderBusy, onClick: () => void loadOlder(), children: olderBusy ? t("conv.loadingOlder") : t("conv.loadOlder") }),
+      !online && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("conv.offlineHint") }),
+      online && unavailable && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("conv.coreUnavailableHint") }),
+      loading && messages.length === 0 && tasks.length === 0 && schedules.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("state.loading") }),
+      !loading && ready && empty && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-chat-empty", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-chat-empty-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SectaryIcon, { size: 24 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-chat-empty-title", children: t("conv.emptyTitle") }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-chat-empty-hint", children: t("conv.emptyHint") })
       ] }),
-      messages.map((message) => {
-        const roleLabel = message.role === "user" ? t("conv.you") : message.role === "assistant" ? t("conv.assistant") : t("conv.tool");
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: `sectary-msg sectary-msg-${message.role}${message.state === "error" ? " is-error" : ""}`, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "sectary-msg-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-msg-role", children: roleLabel }),
-            message.role === "tool" && message.toolName !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-msg-toolname", children: message.toolName }),
-            message.role === "tool" && message.toolStatus !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `sectary-tool-status is-${message.toolStatus}`, children: t(`conv.toolStatus.${message.toolStatus}`) }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("time", { className: "sectary-msg-time", children: formatTime(message.time) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "sectary-msg-body", children: message.text })
-        ] }, `${message.id}:${message.seq ?? "x"}`);
-      }),
-      stream !== null && stream.text !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: "sectary-msg sectary-msg-assistant sectary-msg-streaming", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "sectary-msg-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-msg-role", children: t("conv.assistant") }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-tag", children: t("conv.streaming") })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "sectary-msg-body", children: stream.text })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-composer-wrap", children: [
-      running && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-running", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-dot", "aria-hidden": "true" }),
-        t("conv.running")
+      blocks.map((block) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-turn", children: [
+        block.messages.map((message) => message.role === "user" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-user-row", "aria-label": t("conv.you"), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-bubble", children: message.text }) }, `${message.id}:${message.seq ?? "x"}`) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: `sectary-chat-assistant${message.state === "error" ? " is-error" : ""}`, "aria-label": t("conv.assistant"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-chat-avatar", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SectaryIcon, { size: 16 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-body", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-text", children: message.text }) })
+        ] }, `${message.id}:${message.seq ?? "x"}`)),
+        block.tasks.map((task) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-chat-assistant sectary-chat-cardrow", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-chat-avatar is-spacer", "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-body sectary-chat-cardwrap", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TaskCard, { task, interactions, call, t, onResolved: onInteractionResolved, onRefresh: onInteractionRefresh, onOpenWorker }) })
+        ] }, task.id)),
+        block.schedules.map((schedule) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-chat-assistant sectary-chat-cardrow", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-chat-avatar is-spacer", "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-body sectary-chat-cardwrap", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ScheduleCard, { schedule, t }) })
+        ] }, schedule.id))
+      ] }, block.key)),
+      stream !== null && stream.text !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-chat-assistant sectary-chat-streaming", "aria-label": t("conv.assistant"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-chat-avatar", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SectaryIcon, { size: 16 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-body", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-text is-streaming", children: stream.text }) })
       ] }),
-      error !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: "sectary-composer", onSubmit, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      coreInteractions.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-chat-interaction", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(InteractionCard, { item, call, t, onResolved: onInteractionResolved, onRefresh: onInteractionRefresh }) }, item.id))
+    ] }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-chat-composer-wrap", children: [
+      error !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-error sectary-composer-error", role: "alert", children: error }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { className: "sectary-chat-composer", onSubmit, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           "textarea",
           {
-            className: "sectary-textarea sectary-composer-input",
-            rows: 3,
+            className: "sectary-chat-input",
+            rows: 1,
             value: draft,
             onChange: (event) => setDraft(event.target.value),
             onKeyDown,
@@ -414,903 +626,27 @@ function ConversationPanel(props) {
             "aria-label": t("conv.placeholder")
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-composer-bar", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "sectary-field-inline", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "sectary-muted sectary-small", children: t("conv.modeLabel") }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { className: "sectary-select sectary-select-small", value: mode, onChange: (event) => setMode(event.target.value === "steer" ? "steer" : "followup"), disabled: !ready || sending, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "followup", children: t("conv.mode.followup") }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "steer", children: t("conv.mode.steer") })
-            ] })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-chat-composer-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-chat-chip", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ShieldGlyph, {}),
+            t("conv.dispatchOnly")
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "sectary-actions sectary-actions-end", children: [
-            running && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", disabled: !ready || cancelling, onClick: () => void cancel(), children: cancelling ? t("conv.stopping") : t("conv.stop") }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !ready || sending || draft.trim() === "", children: sending ? t("conv.sending") : t("conv.send") })
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-chat-composer-actions", children: [
+            running && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-chat-stop", disabled: !ready || cancelling, onClick: () => void cancel(), "aria-label": t("conv.stop"), title: t("conv.stop"), children: cancelling ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-chat-stopbusy", children: "…" }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(StopGlyph, {}) }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "submit", className: "sectary-chat-send", disabled: !ready || sending || draft.trim() === "", "aria-label": t("conv.send"), title: t("conv.send"), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SendGlyph, {}) })
           ] })
         ] })
-      ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-chat-composer-hint", children: t("conv.composerHint") })
     ] })
   ] });
-}
-
-// client/control.tsx
-var import_react2 = require("react");
-var import_jsx_runtime2 = require("react/jsx-runtime");
-function statusLabel(t, prefix, status) {
-  return t(`${prefix}.${status}`);
-}
-function TasksPanel({ call, t, online, revision, onNotice, onRefresh, onOpenWorker }) {
-  const [tasks, setTasks] = (0, import_react2.useState)([]);
-  const [workspaces, setWorkspaces] = (0, import_react2.useState)([]);
-  const [loading, setLoading] = (0, import_react2.useState)(true);
-  const [error, setError] = (0, import_react2.useState)("");
-  const [openId, setOpenId] = (0, import_react2.useState)(null);
-  const [title, setTitle] = (0, import_react2.useState)("");
-  const [instruction, setInstruction] = (0, import_react2.useState)("");
-  const [workspaceId, setWorkspaceId] = (0, import_react2.useState)("");
-  const [advanced, setAdvanced] = (0, import_react2.useState)(false);
-  const [cwd, setCwd] = (0, import_react2.useState)("");
-  const [preset, setPreset] = (0, import_react2.useState)("");
-  const [dispatching, setDispatching] = (0, import_react2.useState)(false);
-  const [drafts, setDrafts] = (0, import_react2.useState)({});
-  const [modes, setModes] = (0, import_react2.useState)({});
-  const [messageBusy, setMessageBusy] = (0, import_react2.useState)(null);
-  const [cancelBusy, setCancelBusy] = (0, import_react2.useState)(null);
-  (0, import_react2.useEffect)(() => {
-    if (!online) {
-      setLoading(false);
-      return;
-    }
-    const abort = new AbortController();
-    setLoading(true);
-    setError("");
-    Promise.all([
-      call("tasks.list", {}, abort.signal),
-      call("workspaces.list", {}, abort.signal)
-    ]).then(([list, workspaceList]) => {
-      if (abort.signal.aborted) return;
-      setTasks(list);
-      setWorkspaces(workspaceList);
-      setLoading(false);
-    }).catch((err) => {
-      if (abort.signal.aborted || isAbort(err)) return;
-      setLoading(false);
-      setError(errorText(err, t));
-    });
-    return () => abort.abort();
-  }, [online, revision, call, t]);
-  const dispatch = async (event) => {
-    event.preventDefault();
-    const cleanTitle = title.trim();
-    const cleanInstruction = instruction.trim();
-    if (cleanTitle === "") {
-      setError(t("tasks.titleRequired"));
-      return;
-    }
-    if (cleanInstruction === "") {
-      setError(t("tasks.instructionRequired"));
-      return;
-    }
-    setDispatching(true);
-    setError("");
-    try {
-      const payload = { requestId: requestId(), title: cleanTitle, instruction: cleanInstruction };
-      if (workspaceId !== "") payload.workspaceId = workspaceId;
-      else if (cwd.trim() !== "") payload.cwd = cwd.trim();
-      if (preset.trim() !== "") payload.agentPreset = preset.trim();
-      const task = await call("tasks.dispatch", payload);
-      setTitle("");
-      setInstruction("");
-      setOpenId(task.id);
-      onNotice(t("tasks.dispatched"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setDispatching(false);
-    }
-  };
-  const sendMessage = async (task) => {
-    const text = (drafts[task.id] ?? "").trim();
-    if (text === "" || messageBusy !== null) return;
-    setMessageBusy(task.id);
-    setError("");
-    try {
-      await call("tasks.message", { id: task.id, text, mode: modes[task.id] ?? "followup" });
-      setDrafts((prev) => ({ ...prev, [task.id]: "" }));
-      onNotice(t("tasks.messageSent"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setMessageBusy(null);
-    }
-  };
-  const cancelTask = async (task) => {
-    if (cancelBusy !== null) return;
-    if (!window.confirm(t("tasks.cancelConfirm"))) return;
-    setCancelBusy(task.id);
-    setError("");
-    try {
-      const result = await call("tasks.cancel", { id: task.id });
-      onNotice(result.cancelled ? t("tasks.cancelledTask") : t("tasks.cancelNotActive"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setCancelBusy(null);
-    }
-  };
-  const updateDraft = (id, text) => setDrafts((prev) => ({ ...prev, [id]: text }));
-  const setMode = (id, value) => setModes((prev) => ({ ...prev, [id]: value === "steer" ? "steer" : "followup" }));
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-panel", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("tasks.dispatchTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void dispatch(event), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("tasks.titleLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input", type: "text", value: title, maxLength: 120, onChange: (event) => setTitle(event.target.value), placeholder: t("tasks.titlePlaceholder"), disabled: !online || dispatching })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("tasks.instructionLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { className: "sectary-textarea", rows: 4, value: instruction, onChange: (event) => setInstruction(event.target.value), placeholder: t("tasks.instructionPlaceholder"), disabled: !online || dispatching })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("tasks.workspaceLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { className: "sectary-select", value: workspaceId, onChange: (event) => setWorkspaceId(event.target.value), disabled: !online || dispatching, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "", children: t("tasks.defaultWorkspace") }),
-            workspaces.map((workspace) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("option", { value: workspace.id, children: [
-              workspace.title,
-              workspace.path === void 0 ? "" : ` — ${workspace.path}`
-            ] }, workspace.id))
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-advanced-toggle", onClick: () => setAdvanced((value) => !value), "aria-expanded": advanced, children: advanced ? t("common.hide") : t("tasks.advanced") }),
-        advanced && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-grid-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("tasks.cwdLabel") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input", type: "text", value: cwd, onChange: (event) => setCwd(event.target.value), placeholder: t("tasks.cwdPlaceholder"), disabled: !online || dispatching || workspaceId !== "" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("tasks.presetLabel") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input", type: "text", value: preset, onChange: (event) => setPreset(event.target.value), placeholder: t("tasks.presetPlaceholder"), disabled: !online || dispatching })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-actions", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !online || dispatching, children: dispatching ? t("tasks.dispatching") : t("tasks.dispatch") }) })
-      ] })
-    ] }),
-    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-section-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("tasks.listTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted sectary-small", children: t("tasks.count", { count: tasks.length }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: onRefresh, disabled: !online, children: t("tasks.refresh") })
-    ] }),
-    loading && tasks.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("tasks.loading") }),
-    !loading && tasks.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-empty", children: t("tasks.empty") }),
-    tasks.map((task) => {
-      const open = openId === task.id;
-      const draft = drafts[task.id] ?? "";
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("article", { className: `sectary-card sectary-task${open ? " is-open" : ""}`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "sectary-row sectary-row-between", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-row sectary-row-wrap", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "sectary-card-title", children: task.title }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `sectary-badge is-${task.status}`, children: statusLabel(t, "tasks.status", task.status) }),
-            task.pendingInteraction === true && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-badge is-waiting_interaction", children: t("tasks.pendingInteraction") })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted sectary-small", children: [
-            t("tasks.updatedAt"),
-            ": ",
-            formatTime(task.updatedAt)
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => setOpenId(open ? null : task.id), children: open ? t("tasks.hide") : t("tasks.view") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => onOpenWorker(task.workerSessionId), children: t("tasks.openSession") })
-        ] }),
-        open && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-task-detail", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: t("tasks.instruction") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-pre", children: task.instruction })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: t("tasks.worker") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: "sectary-code", children: task.workerSessionId })
-          ] }),
-          task.cwd !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: "cwd" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: "sectary-code", children: task.cwd })
-          ] }),
-          task.agentPreset !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: "preset" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: "sectary-code", children: task.agentPreset })
-          ] }),
-          task.lastReply !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: t("tasks.lastReply") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-pre", children: task.lastReply })
-          ] }),
-          task.error !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: t("tasks.error") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-pre sectary-error", children: task.error })
-          ] }),
-          task.pendingInteraction === true && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "sectary-hint", children: [
-            t("tasks.pendingInteraction"),
-            ": ",
-            t("tasks.openSession")
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-followup", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-label", children: t("tasks.followupTitle") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { className: "sectary-textarea", rows: 2, value: draft, onChange: (event) => updateDraft(task.id, event.target.value), placeholder: t("tasks.messagePlaceholder"), disabled: !online || messageBusy === task.id }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-row sectary-row-between sectary-row-wrap", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field-inline", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted sectary-small", children: "Mode" }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { className: "sectary-select sectary-select-small", value: modes[task.id] ?? "followup", onChange: (event) => setMode(task.id, event.target.value), disabled: !online || messageBusy === task.id, children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "followup", children: t("tasks.modeFollowup") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "steer", children: t("tasks.modeSteer") })
-                ] })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-actions", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary sectary-btn-small", disabled: !online || messageBusy === task.id || draft.trim() === "", onClick: () => void sendMessage(task), children: messageBusy === task.id ? t("tasks.sendingMessage") : t("tasks.sendMessage") }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger sectary-btn-small", disabled: !online || cancelBusy === task.id, onClick: () => void cancelTask(task), children: cancelBusy === task.id ? t("tasks.cancelling") : t("tasks.cancelTask") })
-              ] })
-            ] })
-          ] })
-        ] })
-      ] }, task.id);
-    })
-  ] });
-}
-function rruleOf(schedule) {
-  const timing = schedule.timing;
-  if (typeof timing === "object" && timing !== null && !Array.isArray(timing)) {
-    const value = timing.rrule;
-    if (typeof value === "string") return value;
-  }
-  return "";
-}
-function SchedulesPanel({ call, t, online, available, revision, onNotice, onRefresh }) {
-  const [schedules, setSchedules] = (0, import_react2.useState)([]);
-  const [loading, setLoading] = (0, import_react2.useState)(true);
-  const [error, setError] = (0, import_react2.useState)("");
-  const [title, setTitle] = (0, import_react2.useState)("");
-  const [prompt, setPrompt] = (0, import_react2.useState)("");
-  const [rrule, setRrule] = (0, import_react2.useState)("");
-  const [creating, setCreating] = (0, import_react2.useState)(false);
-  const [editingId, setEditingId] = (0, import_react2.useState)(null);
-  const [editTitle, setEditTitle] = (0, import_react2.useState)("");
-  const [editPrompt, setEditPrompt] = (0, import_react2.useState)("");
-  const [editRrule, setEditRrule] = (0, import_react2.useState)("");
-  const [editing, setEditing] = (0, import_react2.useState)(false);
-  const [busyId, setBusyId] = (0, import_react2.useState)(null);
-  (0, import_react2.useEffect)(() => {
-    if (!online || !available) {
-      setLoading(false);
-      setSchedules([]);
-      return;
-    }
-    const abort = new AbortController();
-    setLoading(true);
-    setError("");
-    call("schedules.list", {}, abort.signal).then((list) => {
-      if (abort.signal.aborted) return;
-      setSchedules(list);
-      setLoading(false);
-    }).catch((err) => {
-      if (abort.signal.aborted || isAbort(err)) return;
-      setLoading(false);
-      setError(errorText(err, t));
-    });
-    return () => abort.abort();
-  }, [online, available, revision, call, t]);
-  const resetEdit = () => {
-    setEditingId(null);
-    setEditTitle("");
-    setEditPrompt("");
-    setEditRrule("");
-  };
-  const create = async (event) => {
-    event.preventDefault();
-    const cleanTitle = title.trim();
-    const cleanPrompt = prompt.trim();
-    const cleanRrule = rrule.trim();
-    if (cleanTitle === "") {
-      setError(t("schedules.titleRequired"));
-      return;
-    }
-    if (cleanPrompt === "") {
-      setError(t("schedules.promptRequired"));
-      return;
-    }
-    if (cleanRrule === "") {
-      setError(t("schedules.rruleRequired"));
-      return;
-    }
-    setCreating(true);
-    setError("");
-    try {
-      await call("schedules.create", { title: cleanTitle, prompt: cleanPrompt, rrule: cleanRrule });
-      setTitle("");
-      setPrompt("");
-      setRrule("");
-      onNotice(t("schedules.created"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setCreating(false);
-    }
-  };
-  const startEdit = (schedule) => {
-    setEditingId(schedule.id);
-    setEditTitle(schedule.title);
-    setEditPrompt(schedule.prompt);
-    setEditRrule(rruleOf(schedule));
-    setError("");
-  };
-  const saveEdit = async (event) => {
-    event.preventDefault();
-    if (editingId === null) return;
-    const current = schedules.find((item) => item.id === editingId);
-    const cleanTitle = editTitle.trim();
-    const cleanPrompt = editPrompt.trim();
-    const cleanRrule = editRrule.trim();
-    if (cleanTitle === "") {
-      setError(t("schedules.titleRequired"));
-      return;
-    }
-    if (cleanPrompt === "") {
-      setError(t("schedules.promptRequired"));
-      return;
-    }
-    if (cleanRrule === "") {
-      setError(t("schedules.rruleRequired"));
-      return;
-    }
-    setEditing(true);
-    setError("");
-    try {
-      const input = { id: editingId, title: cleanTitle, prompt: cleanPrompt, rrule: cleanRrule };
-      if (current?.updatedAt !== void 0) input.expectedUpdatedAt = current.updatedAt;
-      await call("schedules.update", input);
-      resetEdit();
-      onNotice(t("schedules.updated"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setEditing(false);
-    }
-  };
-  const mutate = async (schedule, action) => {
-    if (busyId !== null) return;
-    if (action === "delete" && !window.confirm(t("schedules.deleteConfirm"))) return;
-    setBusyId(schedule.id);
-    setError("");
-    try {
-      if (action === "toggle") {
-        const input = { id: schedule.id, active: schedule.status !== "active" };
-        if (schedule.updatedAt !== void 0) input.expectedUpdatedAt = schedule.updatedAt;
-        await call("schedules.update", input);
-        onNotice(schedule.status === "active" ? t("schedules.paused") : t("schedules.resumed"));
-      } else if (action === "run") {
-        await call("schedules.run", { id: schedule.id });
-        onNotice(t("schedules.runQueued"));
-      } else {
-        await call("schedules.delete", { id: schedule.id });
-        if (editingId === schedule.id) resetEdit();
-        onNotice(t("schedules.deleted"));
-      }
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setBusyId(null);
-    }
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-panel", children: [
-    !available && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("error.coreUnavailable") }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("schedules.createTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void create(event), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("schedules.titleLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input", type: "text", value: title, onChange: (event) => setTitle(event.target.value), placeholder: t("schedules.titlePlaceholder"), disabled: !online || !available || creating })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("schedules.promptLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { className: "sectary-textarea", rows: 3, value: prompt, onChange: (event) => setPrompt(event.target.value), placeholder: t("schedules.promptPlaceholder"), disabled: !online || !available || creating })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("schedules.rruleLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input sectary-mono", type: "text", value: rrule, onChange: (event) => setRrule(event.target.value), placeholder: t("schedules.rrulePlaceholder"), disabled: !online || !available || creating })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-actions", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !online || !available || creating, children: creating ? t("schedules.creating") : t("schedules.create") }) })
-      ] })
-    ] }),
-    editingId !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card sectary-card-accent", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("schedules.editTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void saveEdit(event), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("schedules.titleLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input", type: "text", value: editTitle, onChange: (event) => setEditTitle(event.target.value), disabled: editing })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("schedules.promptLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { className: "sectary-textarea", rows: 3, value: editPrompt, onChange: (event) => setEditPrompt(event.target.value), disabled: editing })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("schedules.rruleLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input sectary-mono", type: "text", value: editRrule, onChange: (event) => setEditRrule(event.target.value), placeholder: t("schedules.rrulePlaceholder"), disabled: editing })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost", onClick: resetEdit, disabled: editing, children: t("schedules.cancelEdit") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !online || !available || editing, children: editing ? t("schedules.saving") : t("schedules.save") })
-        ] })
-      ] })
-    ] }),
-    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-section-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("schedules.listTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: onRefresh, disabled: !online || !available, children: t("schedules.reload") })
-    ] }),
-    loading && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("schedules.loading") }),
-    !loading && available && schedules.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-empty", children: t("schedules.empty") }),
-    schedules.map((schedule) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("article", { className: "sectary-card sectary-schedule", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "sectary-row sectary-row-between", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-row sectary-row-wrap", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "sectary-card-title", children: schedule.title }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `sectary-badge is-${schedule.status}`, children: statusLabel(t, "schedules.status", schedule.status) })
-        ] }),
-        schedule.nextAt !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted sectary-small", children: [
-          t("schedules.nextAt"),
-          ": ",
-          formatTime(schedule.nextAt)
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-pre", children: schedule.prompt }),
-      rruleOf(schedule) !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: "sectary-code", children: rruleOf(schedule) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => startEdit(schedule), disabled: !online || !available || busyId !== null, children: t("schedules.edit") }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => void mutate(schedule, "run"), disabled: !online || !available || busyId !== null || schedule.status === "ended", children: t("schedules.run") }),
-        schedule.status !== "ended" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => void mutate(schedule, "toggle"), disabled: !online || !available || busyId !== null, children: schedule.status === "active" ? t("schedules.pause") : t("schedules.resume") }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger sectary-btn-small", onClick: () => void mutate(schedule, "delete"), disabled: !online || !available || busyId !== null, children: t("schedules.delete") })
-      ] })
-    ] }, schedule.id))
-  ] });
-}
-function SoulPanel({ call, t, online, revision, onNotice, onRefresh }) {
-  const [soul, setSoul] = (0, import_react2.useState)(null);
-  const [draft, setDraft] = (0, import_react2.useState)("");
-  const [baseline, setBaseline] = (0, import_react2.useState)("");
-  const [loading, setLoading] = (0, import_react2.useState)(true);
-  const [saving, setSaving] = (0, import_react2.useState)(false);
-  const [resetting, setResetting] = (0, import_react2.useState)(false);
-  const [error, setError] = (0, import_react2.useState)("");
-  const [localRevision, setLocalRevision] = (0, import_react2.useState)(0);
-  (0, import_react2.useEffect)(() => {
-    if (!online) {
-      setLoading(false);
-      return;
-    }
-    const abort = new AbortController();
-    setLoading(true);
-    setError("");
-    call("soul.read", {}, abort.signal).then((result) => {
-      if (abort.signal.aborted) return;
-      setSoul(result);
-      setDraft(result.content);
-      setBaseline(result.content);
-      setLoading(false);
-    }).catch((err) => {
-      if (abort.signal.aborted || isAbort(err)) return;
-      setLoading(false);
-      setError(errorText(err, t));
-    });
-    return () => abort.abort();
-  }, [online, revision, localRevision, call, t]);
-  const bytes = new TextEncoder().encode(draft).length;
-  const overLimit = bytes > SECTARY_SOUL_MAX_BYTES;
-  const dirty = draft !== baseline;
-  const save = async () => {
-    if (saving || overLimit || !online) return;
-    setSaving(true);
-    setError("");
-    try {
-      const result = await call("soul.write", { content: draft });
-      setSoul(result);
-      setDraft(result.content);
-      setBaseline(result.content);
-      onNotice(t("soul.saved"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setSaving(false);
-    }
-  };
-  const reset = async () => {
-    if (resetting || !online) return;
-    if (!window.confirm(t("soul.resetConfirm"))) return;
-    setResetting(true);
-    setError("");
-    try {
-      const result = await call("soul.reset", {});
-      setSoul(result);
-      setDraft(result.content);
-      setBaseline(result.content);
-      onNotice(t("soul.resetDone"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setResetting(false);
-    }
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card sectary-soul", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-section-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("soul.title") }),
-      soul !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `sectary-bytes${overLimit ? " is-over" : ""}`, children: overLimit ? t("soul.bytesOver", { bytes, max: SECTARY_SOUL_MAX_BYTES }) : t("soul.bytes", { bytes, max: SECTARY_SOUL_MAX_BYTES }) }) })
-    ] }),
-    soul !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: t("soul.path") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: "sectary-code", children: soul.state.displayPath })
-    ] }),
-    soul?.state.error !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "sectary-warning", children: [
-      t("soul.stateError"),
-      ": ",
-      soul.state.error
-    ] }),
-    soul !== null && !soul.state.exists && soul.content !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-warning", children: t("soul.stale") }),
-    loading && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("soul.loading") }),
-    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("soul.editorLabel") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { className: "sectary-textarea sectary-soul-editor", rows: 16, value: draft, spellCheck: false, onChange: (event) => setDraft(event.target.value), disabled: !online || loading || saving || resetting, "aria-label": t("soul.editorLabel") })
-    ] }),
-    overLimit && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-error", role: "alert", children: t("soul.overLimit") }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-row sectary-row-between sectary-row-wrap sectary-soul-bar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted sectary-small", children: dirty ? t("soul.unsaved") : t("soul.clean") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost", onClick: () => setLocalRevision((value) => value + 1), disabled: !online || loading || saving || resetting, children: t("soul.reload") }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", onClick: () => void reset(), disabled: !online || loading || saving || resetting, children: resetting ? t("soul.resetting") : t("soul.reset") }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary", onClick: () => void save(), disabled: !online || loading || saving || resetting || !dirty || overLimit, children: saving ? t("soul.saving") : t("soul.save") })
-      ] })
-    ] })
-  ] }) });
-}
-function ApiPanel({ call, t, online, revision, onNotice, onRefresh }) {
-  const [tokens, setTokens] = (0, import_react2.useState)([]);
-  const [loading, setLoading] = (0, import_react2.useState)(true);
-  const [error, setError] = (0, import_react2.useState)("");
-  const [label, setLabel] = (0, import_react2.useState)("");
-  const [scopes, setScopes] = (0, import_react2.useState)({ read: true, write: false });
-  const [creating, setCreating] = (0, import_react2.useState)(false);
-  const [created, setCreated] = (0, import_react2.useState)(null);
-  const [copied, setCopied] = (0, import_react2.useState)(false);
-  const [revokingId, setRevokingId] = (0, import_react2.useState)(null);
-  (0, import_react2.useEffect)(() => {
-    if (!online) {
-      setLoading(false);
-      return;
-    }
-    const abort = new AbortController();
-    setLoading(true);
-    setError("");
-    call("tokens.list", {}, abort.signal).then((list) => {
-      if (abort.signal.aborted) return;
-      setTokens(list);
-      setLoading(false);
-    }).catch((err) => {
-      if (abort.signal.aborted || isAbort(err)) return;
-      setLoading(false);
-      setError(errorText(err, t));
-    });
-    return () => abort.abort();
-  }, [online, revision, call, t]);
-  const create = async (event) => {
-    event.preventDefault();
-    const cleanLabel = label.trim();
-    if (cleanLabel === "") {
-      setError(t("tokens.labelRequired"));
-      return;
-    }
-    const selected = [];
-    if (scopes.read) selected.push("read");
-    if (scopes.write) selected.push("write");
-    if (selected.length === 0) {
-      setError(t("tokens.scopesRequired"));
-      return;
-    }
-    setCreating(true);
-    setError("");
-    try {
-      const result = await call("tokens.create", { label: cleanLabel, scopes: selected });
-      setCreated(result);
-      setCopied(false);
-      setLabel("");
-      onNotice(t("tokens.tokenReady"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setCreating(false);
-    }
-  };
-  const copy = async () => {
-    if (created === null) return;
-    try {
-      if (typeof navigator === "undefined" || navigator.clipboard === void 0) throw new Error(t("error.transport"));
-      await navigator.clipboard.writeText(created.token);
-      setCopied(true);
-      onNotice(t("common.copied"));
-    } catch (err) {
-      setError(errorText(err, t));
-    }
-  };
-  const revoke = async (token) => {
-    if (revokingId !== null) return;
-    if (!window.confirm(t("tokens.revokeConfirm"))) return;
-    setRevokingId(token.id);
-    setError("");
-    try {
-      await call("tokens.revoke", { id: token.id });
-      if (created?.view.id === token.id) setCreated(null);
-      onNotice(t("tokens.revokeConfirmAction"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setRevokingId(null);
-    }
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-panel", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card sectary-api-base", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("tokens.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-muted sectary-small", children: t("tokens.basePath") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: "sectary-code", children: SECTARY_API_BASE })
-    ] }),
-    created !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card sectary-token-ready", role: "status", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-section-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("tokens.tokenReady") }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => {
-          setCreated(null);
-          setCopied(false);
-        }, children: t("common.dismiss") })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-warning", children: t("tokens.tokenOnce") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-token-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: "sectary-token-value", children: created.token }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary sectary-btn-small", onClick: () => void copy(), children: copied ? t("common.copied") : t("tokens.copy") })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("tokens.createTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void create(event), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-label", children: t("tokens.labelLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "sectary-input", type: "text", value: label, onChange: (event) => setLabel(event.target.value), placeholder: t("tokens.labelPlaceholder"), disabled: !online || creating })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("fieldset", { className: "sectary-fieldset", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("legend", { className: "sectary-label", children: t("tokens.scopesLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-row sectary-row-wrap", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-check", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "checkbox", checked: scopes.read, onChange: (event) => setScopes((prev) => ({ ...prev, read: event.target.checked })), disabled: !online || creating }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t("tokens.scope.read") })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "sectary-check", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "checkbox", checked: scopes.write, onChange: (event) => setScopes((prev) => ({ ...prev, write: event.target.checked })), disabled: !online || creating }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t("tokens.scope.write") })
-            ] })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-actions", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !online || creating, children: creating ? t("tokens.creating") : t("tokens.create") }) })
-      ] })
-    ] }),
-    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-section-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("tokens.listTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: onRefresh, disabled: !online, children: t("common.refresh") })
-    ] }),
-    loading && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-hint", children: t("tokens.loading") }),
-    !loading && tokens.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "sectary-empty", children: t("tokens.empty") }),
-    tokens.map((token) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("article", { className: "sectary-card sectary-token", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "sectary-row sectary-row-between", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-row sectary-row-wrap", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "sectary-card-title", children: token.label }),
-          token.scopes.map((scope) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-badge", children: t(`tokens.scope.${scope}`) }, scope))
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger sectary-btn-small", onClick: () => void revoke(token), disabled: !online || revokingId !== null, children: t("tokens.revoke") })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-token-meta", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted sectary-small", children: [
-          t("tokens.prefix"),
-          ":"
-        ] }),
-        " ",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("code", { className: "sectary-code", children: [
-          token.prefix,
-          "…"
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted sectary-small", children: [
-          t("tokens.createdAt"),
-          ": ",
-          formatTime(token.createdAt)
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "sectary-muted sectary-small", children: [
-          t("tokens.lastUsedAt"),
-          ": ",
-          token.lastUsedAt === void 0 ? t("tokens.never") : formatTime(token.lastUsedAt)
-        ] })
-      ] })
-    ] }, token.id))
-  ] });
-}
-
-// client/model.tsx
-var import_react3 = require("react");
-var import_jsx_runtime3 = require("react/jsx-runtime");
-function selectionLabel(t, selection) {
-  if (selection === void 0) return t("model.currentNone");
-  const effort = selection.reasoningEffort === void 0 ? t("model.followDefaultEffort") : selection.reasoningEffort;
-  return `${selection.provider}/${selection.model} · ${t("model.reasoning")}: ${effort}`;
-}
-function draftFromCatalog(value) {
-  const current = value.current;
-  const provider = value.providers.find((item) => item.id === current?.provider && item.models.length > 0) ?? value.providers.find((item) => item.models.length > 0);
-  const model = provider?.models.find((item) => item.id === current?.model) ?? provider?.models[0];
-  const matchesCurrent = provider?.id === current?.provider && model?.id === current?.model;
-  return {
-    providerId: provider?.id ?? current?.provider ?? "",
-    modelId: model?.id ?? current?.model ?? "",
-    effort: matchesCurrent ? current?.reasoningEffort ?? "" : ""
-  };
-}
-function ModelPanel({ call, t, online, available, revision, onNotice, onRefresh }) {
-  const [catalog, setCatalog] = (0, import_react3.useState)(null);
-  const [providerId, setProviderId] = (0, import_react3.useState)("");
-  const [modelId, setModelId] = (0, import_react3.useState)("");
-  const [effort, setEffort] = (0, import_react3.useState)("");
-  const [loading, setLoading] = (0, import_react3.useState)(true);
-  const [saving, setSaving] = (0, import_react3.useState)(false);
-  const [error, setError] = (0, import_react3.useState)("");
-  (0, import_react3.useEffect)(() => {
-    if (!online) {
-      setLoading(false);
-      return;
-    }
-    const abort = new AbortController();
-    setLoading(true);
-    setError("");
-    call("model.catalog", {}, abort.signal).then((value) => {
-      if (abort.signal.aborted) return;
-      const draft = draftFromCatalog(value);
-      setCatalog(value);
-      setProviderId(draft.providerId);
-      setModelId(draft.modelId);
-      setEffort(draft.effort);
-      setLoading(false);
-    }).catch((err) => {
-      if (abort.signal.aborted || isAbort(err)) return;
-      setLoading(false);
-      setError(errorText(err, t));
-    });
-    return () => abort.abort();
-  }, [online, revision, call, t]);
-  const providers = catalog?.providers ?? [];
-  const selectedProvider = providers.find((item) => item.id === providerId);
-  const selectedModel = selectedProvider?.models.find((item) => item.id === modelId);
-  const reasoning = selectedModel?.reasoning;
-  const efforts = reasoning?.efforts ?? [];
-  const editable = online && available && catalog !== null && !loading && !saving;
-  const hasSelection = providerId !== "" && modelId !== "" && selectedModel !== void 0;
-  const current = catalog?.current;
-  const dirty = current === void 0 ? hasSelection : current.provider !== providerId || current.model !== modelId || (current.reasoningEffort ?? "") !== effort;
-  const defaultEffortLabel = reasoning?.defaultEffort === void 0 ? void 0 : efforts.find((item) => item.id === reasoning.defaultEffort)?.name ?? reasoning.defaultEffort;
-  const changeProvider = (nextId) => {
-    setProviderId(nextId);
-    const nextProvider = providers.find((item) => item.id === nextId);
-    setModelId(nextProvider?.models[0]?.id ?? "");
-    setEffort("");
-  };
-  const changeModel = (nextId) => {
-    setModelId(nextId);
-    setEffort("");
-  };
-  const reload = () => {
-    if (!online || loading || saving) return;
-    setError("");
-    onRefresh();
-  };
-  const save = async (event) => {
-    event.preventDefault();
-    if (!editable) return;
-    if (!hasSelection) {
-      setError(t("model.selectRequired"));
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      const value = await call("model.select", { provider: providerId, model: modelId, reasoningEffort: effort === "" ? null : effort });
-      const draft = draftFromCatalog(value);
-      setCatalog(value);
-      setProviderId(draft.providerId);
-      setModelId(draft.modelId);
-      setEffort(draft.effort);
-      onNotice(t("model.saved"));
-      onRefresh();
-    } catch (err) {
-      setError(errorText(err, t));
-    } finally {
-      setSaving(false);
-    }
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "sectary-card sectary-model", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "sectary-section-title", children: t("model.title") }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.intro") }),
-    !available && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-warning", children: t("model.unavailableHint") }),
-    loading && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.loading") }),
-    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
-    catalog !== null && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-kv", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-muted", children: t("model.current") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-mono", children: selectionLabel(t, catalog.current) })
-      ] }),
-      catalog.default !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-kv", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-muted", children: t("model.defaultLabel") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-mono", children: selectionLabel(t, catalog.default) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.globalHint") }),
-      providers.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.noProviders") }),
-      providers.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void save(event), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-grid-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.provider") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.provider"), value: providerId, onChange: (event) => changeProvider(event.target.value), disabled: !editable, children: [
-              providerId !== "" && !providers.some((item) => item.id === providerId) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: providerId, children: providerId }),
-              providers.map((provider) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: provider.id, children: provider.name }, provider.id))
-            ] }),
-            selectedProvider?.unavailable === true && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-warning", children: t("model.providerUnavailable") })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.model") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.model"), value: modelId, onChange: (event) => changeModel(event.target.value), disabled: !editable || selectedProvider === void 0 || selectedProvider.models.length === 0, children: [
-              modelId !== "" && selectedModel === void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: modelId, children: modelId }),
-              selectedProvider?.models.map((model) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: model.id, children: model.name === model.id ? model.name : `${model.name} (${model.id})` }, model.id))
-            ] })
-          ] })
-        ] }),
-        selectedProvider !== void 0 && selectedProvider.models.length === 0 && selectedProvider.unavailable !== true && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.noModels") }),
-        selectedModel?.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: selectedModel.description }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-field", children: [
-          reasoning !== void 0 && efforts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.reasoning") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.reasoning"), value: effort, onChange: (event) => setEffort(event.target.value), disabled: !editable, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: t("model.followDefaultEffort") }),
-              effort !== "" && !efforts.some((item) => item.id === effort) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: effort, children: effort }),
-              efforts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: item.id, children: item.name }, item.id))
-            ] })
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.reasoning") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: selectedModel?.reasoningUnavailable === true ? t("model.reasoningUnavailable") : t("model.noReasoning") })
-          ] }),
-          reasoning !== void 0 && defaultEffortLabel !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-hint", children: t("model.defaultEffort", { effort: defaultEffortLabel }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-row sectary-row-between sectary-row-wrap", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-muted sectary-small", children: dirty ? t("model.unsaved") : t("model.clean") }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost", onClick: reload, disabled: !online || loading || saving, children: t("model.reload") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !editable || !hasSelection || !dirty, children: saving ? t("model.saving") : t("model.save") })
-          ] })
-        ] })
-      ] })
-    ] })
-  ] }) });
 }
 
 // client/locales.ts
 var NS = "sectary";
 var en = {
   "app.title": "Sectary",
-  "app.subtitle": "Personal secretary",
+  "app.subtitle": "Personal secretary · arranges DSH sessions for your work",
   "nav.conversation": "Conversation",
   "nav.interactions": "Interactions",
   "nav.tasks": "Tasks",
@@ -1378,9 +714,39 @@ var en = {
   "status.resetting": "Resetting core…",
   "status.resetDone": "Core session reset.",
   "status.loadError": "Unable to read status",
-  "conv.emptyTitle": "Start a conversation",
-  "conv.emptyHint": "Ask Sectary to plan, delegate, or keep track of something.",
-  "conv.placeholder": "Write a message to Sectary…",
+  "conv.emptyTitle": "Give Sectary some work",
+  "conv.emptyHint": "Tell Sectary what you need. It dispatches an independent DSH session, supervises the work, and reports back here.",
+  "conv.placeholder": "Ask Sectary to arrange work, or check on a running session…",
+  "conv.dispatchOnly": "Schedules DSH sessions only",
+  "conv.composerHint": "Sectary arranges, supervises, and reports; independent DSH sessions do the work.",
+  "conv.workerCard": "Dispatched DSH session",
+  "conv.workerLabel": "Independent DSH session",
+  "conv.openSession": "Open session",
+  "conv.openNative": "Open in DSH",
+  "conv.openNativeHint": "Open this Sectary conversation in the native DSH conversation view",
+  "conv.taskProgress.pending_dispatch": "Preparing the DSH session…",
+  "conv.taskProgress.running": "Working in a DSH session…",
+  "conv.taskProgress.waiting_interaction": "Waiting for your response…",
+  "conv.taskNoReply": "The session finished without a text reply.",
+  "conv.taskFailed": "The DSH session failed.",
+  "conv.taskCancelled": "This DSH session was cancelled.",
+  "conv.taskOrphaned": "This DSH session is no longer reachable.",
+  "conv.taskWaitingHint": "The DSH session is waiting for your response. Open the session to continue.",
+  "conv.scheduleCard": "Scheduled arrangement",
+  "conv.schedule.next": "Next: {time}",
+  "conv.schedule.daily": "Every day",
+  "conv.schedule.hourly": "Every hour",
+  "conv.schedule.weekly": "Every {days}",
+  "conv.schedule.withTime": "{rule} at {time}",
+  "conv.scheduleHint": "Sectary dispatches a DSH session when this runs; the outcome returns to this conversation.",
+  "conv.weekdaySeparator": ", ",
+  "conv.weekday.mon": "Monday",
+  "conv.weekday.tue": "Tuesday",
+  "conv.weekday.wed": "Wednesday",
+  "conv.weekday.thu": "Thursday",
+  "conv.weekday.fri": "Friday",
+  "conv.weekday.sat": "Saturday",
+  "conv.weekday.sun": "Sunday",
   "conv.send": "Send",
   "conv.sending": "Sending…",
   "conv.stop": "Stop",
@@ -1446,7 +812,7 @@ var en = {
   "tasks.count": "{count} tasks",
   "tasks.status.pending_dispatch": "Pending",
   "tasks.status.running": "Running",
-  "tasks.status.waiting_interaction": "Waiting for input",
+  "tasks.status.waiting_interaction": "Waiting for your response",
   "tasks.status.completed": "Completed",
   "tasks.status.failed": "Failed",
   "tasks.status.cancelled": "Cancelled",
@@ -1545,6 +911,7 @@ var en = {
   "soul.stateError": "File error",
   "soul.stale": "SOUL changed on the server. Reload it or save to overwrite.",
   "tokens.title": "API tokens",
+  "tokens.intro": "Use these tokens to call the Sectary API from other tools. Keep them private.",
   "tokens.basePath": "API base path",
   "tokens.createTitle": "Create a token",
   "tokens.labelLabel": "Name",
@@ -1597,11 +964,15 @@ var en = {
   "model.save": "Save model settings",
   "model.saving": "Saving…",
   "model.unsaved": "Unsaved changes",
-  "model.clean": "Matches the current selection"
+  "model.clean": "Matches the current selection",
+  "settings.nav": "Sectary",
+  "settings.title": "Sectary settings",
+  "settings.subtitle": "Model and API for your Sectary secretary",
+  "settings.unavailable": "Sectary is currently unavailable. Restore its core in the Sectary conversation before changing these settings."
 };
 var zh = {
   "app.title": "Sectary",
-  "app.subtitle": "私人秘书",
+  "app.subtitle": "私人秘书 · 安排 DSH 会话为你工作",
   "nav.conversation": "对话",
   "nav.interactions": "交互",
   "nav.tasks": "任务",
@@ -1669,9 +1040,39 @@ var zh = {
   "status.resetting": "正在重置核心…",
   "status.resetDone": "核心会话已重置。",
   "status.loadError": "无法读取状态",
-  "conv.emptyTitle": "开始对话",
-  "conv.emptyHint": "让 Sectary 帮你规划、派发任务或记录事项。",
-  "conv.placeholder": "给 Sectary 留言…",
+  "conv.emptyTitle": "给 Sectary 安排工作",
+  "conv.emptyHint": "告诉我你要做什么。我会派出独立的 DSH 会话执行、监督进展，并在这里向你汇报。",
+  "conv.placeholder": "给 Sectary 安排工作，或问问正在进行的会话…",
+  "conv.dispatchOnly": "只调度 DSH 会话",
+  "conv.composerHint": "Sectary 负责安排、监督与汇报；具体工作由独立的 DSH 会话完成。",
+  "conv.workerCard": "已派发的 DSH 会话",
+  "conv.workerLabel": "独立 DSH 会话",
+  "conv.openSession": "打开会话",
+  "conv.openNative": "在 DSH 中打开",
+  "conv.openNativeHint": "在 DSH 原生对话界面中打开这段 Sectary 对话",
+  "conv.taskProgress.pending_dispatch": "正在准备 DSH 会话…",
+  "conv.taskProgress.running": "DSH 会话正在执行…",
+  "conv.taskProgress.waiting_interaction": "等待你的回应…",
+  "conv.taskNoReply": "工作会话已完成，没有文字回复。",
+  "conv.taskFailed": "DSH 会话执行失败。",
+  "conv.taskCancelled": "这个 DSH 会话已取消。",
+  "conv.taskOrphaned": "这个 DSH 会话已失联。",
+  "conv.taskWaitingHint": "工作会话正在等待你的回应，可以打开会话继续。",
+  "conv.scheduleCard": "定时安排",
+  "conv.schedule.next": "下次：{time}",
+  "conv.schedule.daily": "每天",
+  "conv.schedule.hourly": "每小时",
+  "conv.schedule.weekly": "每{days}",
+  "conv.schedule.withTime": "{rule} {time}",
+  "conv.scheduleHint": "触发时由 Sectary 派发 DSH 会话执行，结果会回到这段对话。",
+  "conv.weekdaySeparator": "、",
+  "conv.weekday.mon": "周一",
+  "conv.weekday.tue": "周二",
+  "conv.weekday.wed": "周三",
+  "conv.weekday.thu": "周四",
+  "conv.weekday.fri": "周五",
+  "conv.weekday.sat": "周六",
+  "conv.weekday.sun": "周日",
   "conv.send": "发送",
   "conv.sending": "发送中…",
   "conv.stop": "停止",
@@ -1737,7 +1138,7 @@ var zh = {
   "tasks.count": "{count} 个任务",
   "tasks.status.pending_dispatch": "待派发",
   "tasks.status.running": "运行中",
-  "tasks.status.waiting_interaction": "等待交互",
+  "tasks.status.waiting_interaction": "等待你的回应",
   "tasks.status.completed": "已完成",
   "tasks.status.failed": "失败",
   "tasks.status.cancelled": "已取消",
@@ -1801,7 +1202,7 @@ var zh = {
   "schedules.loading": "加载计划中…",
   "schedules.loadError": "无法加载计划",
   "schedules.nextAt": "下次运行",
-  "schedules.status.active": "运行中",
+  "schedules.status.active": "已启用",
   "schedules.status.paused": "已暂停",
   "schedules.status.ended": "已结束",
   "schedules.reload": "重新加载",
@@ -1836,6 +1237,7 @@ var zh = {
   "soul.stateError": "文件错误",
   "soul.stale": "服务器上的 SOUL 已更改。请重新加载，或保存以覆盖。",
   "tokens.title": "API 令牌",
+  "tokens.intro": "使用这些令牌从其他工具调用 Sectary API。请妥善保管，不要泄露。",
   "tokens.basePath": "API 基础路径",
   "tokens.createTitle": "创建令牌",
   "tokens.labelLabel": "名称",
@@ -1888,56 +1290,360 @@ var zh = {
   "model.save": "保存模型设置",
   "model.saving": "正在保存…",
   "model.unsaved": "有未保存的更改",
-  "model.clean": "已与当前选择同步"
+  "model.clean": "已与当前选择同步",
+  "settings.nav": "Sectary",
+  "settings.title": "Sectary 设置",
+  "settings.subtitle": "配置 Sectary 的模型与 API",
+  "settings.unavailable": "Sectary 当前不可用。请先在 Sectary 对话中恢复核心，再修改这些设置。"
 };
 
-// client/index.tsx
-var import_jsx_runtime4 = require("react/jsx-runtime");
-var TABS = [
-  { id: "conversation", key: "nav.conversation" },
-  { id: "interactions", key: "nav.interactions" },
-  { id: "tasks", key: "nav.tasks" },
-  { id: "schedules", key: "nav.schedules" },
-  { id: "soul", key: "nav.soul" },
-  { id: "model", key: "nav.model" },
-  { id: "api", key: "nav.api" }
-];
-var SECTION_KEYS = ["status", "conversation", "interactions", "tasks", "schedules", "soul", "model", "tokens"];
-var inject = ["slots", "locale", "connection", "uiWorkspace"];
-function SectaryIcon({ size = 18 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
-    "svg",
-    {
-      width: size,
-      height: size,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "1.6",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      "aria-hidden": "true",
-      focusable: "false",
-      style: { display: "block" },
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d: "M5 5.5A2.5 2.5 0 0 1 7.5 3H18a2 2 0 0 1 2 2v13a3 3 0 0 1-3 3H7.5A2.5 2.5 0 0 1 5 18.5v-13Z" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d: "M8.5 7.5h7M8.5 11h7M8.5 14.5h4.5" })
-      ]
+// client/settings.tsx
+var import_react4 = require("react");
+
+// client/control.tsx
+var import_react2 = require("react");
+var import_jsx_runtime3 = require("react/jsx-runtime");
+function ApiPanel({ call, t, online, revision, onNotice, onRefresh }) {
+  const [tokens, setTokens] = (0, import_react2.useState)([]);
+  const [loading, setLoading] = (0, import_react2.useState)(true);
+  const [error, setError] = (0, import_react2.useState)("");
+  const [label, setLabel] = (0, import_react2.useState)("");
+  const [scopes, setScopes] = (0, import_react2.useState)({ read: true, write: false });
+  const [creating, setCreating] = (0, import_react2.useState)(false);
+  const [created, setCreated] = (0, import_react2.useState)(null);
+  const [copied, setCopied] = (0, import_react2.useState)(false);
+  const [revokingId, setRevokingId] = (0, import_react2.useState)(null);
+  (0, import_react2.useEffect)(() => {
+    if (!online) {
+      setLoading(false);
+      return;
     }
-  );
+    const abort = new AbortController();
+    setLoading(true);
+    setError("");
+    call("tokens.list", {}, abort.signal).then((list) => {
+      if (abort.signal.aborted) return;
+      setTokens(list);
+      setLoading(false);
+    }).catch((err) => {
+      if (abort.signal.aborted || isAbort(err)) return;
+      setLoading(false);
+      setError(errorText(err, t));
+    });
+    return () => abort.abort();
+  }, [online, revision, call, t]);
+  const create = async (event) => {
+    event.preventDefault();
+    const cleanLabel = label.trim();
+    if (cleanLabel === "") {
+      setError(t("tokens.labelRequired"));
+      return;
+    }
+    const selected = [];
+    if (scopes.read) selected.push("read");
+    if (scopes.write) selected.push("write");
+    if (selected.length === 0) {
+      setError(t("tokens.scopesRequired"));
+      return;
+    }
+    setCreating(true);
+    setError("");
+    try {
+      const result = await call("tokens.create", { label: cleanLabel, scopes: selected });
+      setCreated(result);
+      setCopied(false);
+      setLabel("");
+      onNotice(t("tokens.tokenReady"));
+      onRefresh();
+    } catch (err) {
+      setError(errorText(err, t));
+    } finally {
+      setCreating(false);
+    }
+  };
+  const copy = async () => {
+    if (created === null) return;
+    try {
+      if (typeof navigator === "undefined" || navigator.clipboard === void 0) throw new Error(t("error.transport"));
+      await navigator.clipboard.writeText(created.token);
+      setCopied(true);
+      onNotice(t("common.copied"));
+    } catch (err) {
+      setError(errorText(err, t));
+    }
+  };
+  const revoke = async (token) => {
+    if (revokingId !== null) return;
+    if (!window.confirm(t("tokens.revokeConfirm"))) return;
+    setRevokingId(token.id);
+    setError("");
+    try {
+      await call("tokens.revoke", { id: token.id });
+      if (created?.view.id === token.id) setCreated(null);
+      onNotice(t("tokens.revokeConfirmAction"));
+      onRefresh();
+    } catch (err) {
+      setError(errorText(err, t));
+    } finally {
+      setRevokingId(null);
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-panel sectary-api-panel", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "sectary-card sectary-api-base", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "sectary-section-title", children: t("tokens.title") }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("tokens.intro") }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-muted", children: t("tokens.basePath") }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "sectary-code", children: SECTARY_API_BASE })
+      ] })
+    ] }),
+    created !== null && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "sectary-card sectary-token-ready", role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-section-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "sectary-section-title", children: t("tokens.tokenReady") }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => {
+          setCreated(null);
+          setCopied(false);
+        }, children: t("common.dismiss") })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-warning", children: t("tokens.tokenOnce") }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-token-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "sectary-token-value", children: created.token }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-primary sectary-btn-small", onClick: () => void copy(), children: copied ? t("common.copied") : t("tokens.copy") })
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "sectary-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "sectary-section-title", children: t("tokens.createTitle") }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void create(event), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("tokens.labelLabel") }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "sectary-input", type: "text", value: label, onChange: (event) => setLabel(event.target.value), placeholder: t("tokens.labelPlaceholder"), disabled: !online || creating })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("fieldset", { className: "sectary-fieldset", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("legend", { className: "sectary-label", children: t("tokens.scopesLabel") }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-row sectary-row-wrap", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-check", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "checkbox", checked: scopes.read, onChange: (event) => setScopes((prev) => ({ ...prev, read: event.target.checked })), disabled: !online || creating }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t("tokens.scope.read") })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-check", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "checkbox", checked: scopes.write, onChange: (event) => setScopes((prev) => ({ ...prev, write: event.target.checked })), disabled: !online || creating }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t("tokens.scope.write") })
+            ] })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-actions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !online || creating, children: creating ? t("tokens.creating") : t("tokens.create") }) })
+      ] })
+    ] }),
+    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-section-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "sectary-section-title", children: t("tokens.listTitle") }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: onRefresh, disabled: !online, children: t("common.refresh") })
+    ] }),
+    loading && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("tokens.loading") }),
+    !loading && tokens.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-empty", children: t("tokens.empty") }),
+    tokens.map((token) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("article", { className: "sectary-card sectary-token", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: "sectary-row sectary-row-between", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-row sectary-row-wrap", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { className: "sectary-card-title", children: token.label }),
+          token.scopes.map((scope) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-badge", children: t(`tokens.scope.${scope}`) }, scope))
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger sectary-btn-small", onClick: () => void revoke(token), disabled: !online || revokingId !== null, children: t("tokens.revoke") })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-token-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "sectary-muted sectary-small", children: [
+          t("tokens.prefix"),
+          ":"
+        ] }),
+        " ",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("code", { className: "sectary-code", children: [
+          token.prefix,
+          "…"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "sectary-muted sectary-small", children: [
+          t("tokens.createdAt"),
+          ": ",
+          formatTime(token.createdAt)
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "sectary-muted sectary-small", children: [
+          t("tokens.lastUsedAt"),
+          ": ",
+          token.lastUsedAt === void 0 ? t("tokens.never") : formatTime(token.lastUsedAt)
+        ] })
+      ] })
+    ] }, token.id))
+  ] });
 }
-function SectaryPage({ t, bridge }) {
+
+// client/model.tsx
+var import_react3 = require("react");
+var import_jsx_runtime4 = require("react/jsx-runtime");
+function selectionLabel(t, selection) {
+  if (selection === void 0) return t("model.currentNone");
+  const effort = selection.reasoningEffort === void 0 ? t("model.followDefaultEffort") : selection.reasoningEffort;
+  return `${selection.provider}/${selection.model} · ${t("model.reasoning")}: ${effort}`;
+}
+function draftFromCatalog(value) {
+  const current = value.current;
+  const provider = value.providers.find((item) => item.id === current?.provider && item.models.length > 0) ?? value.providers.find((item) => item.models.length > 0);
+  const model = provider?.models.find((item) => item.id === current?.model) ?? provider?.models[0];
+  const matchesCurrent = provider?.id === current?.provider && model?.id === current?.model;
+  return {
+    providerId: provider?.id ?? current?.provider ?? "",
+    modelId: model?.id ?? current?.model ?? "",
+    effort: matchesCurrent ? current?.reasoningEffort ?? "" : ""
+  };
+}
+function ModelPanel({ call, t, online, available, revision, onNotice, onRefresh }) {
+  const [catalog, setCatalog] = (0, import_react3.useState)(null);
+  const [providerId, setProviderId] = (0, import_react3.useState)("");
+  const [modelId, setModelId] = (0, import_react3.useState)("");
+  const [effort, setEffort] = (0, import_react3.useState)("");
+  const [loading, setLoading] = (0, import_react3.useState)(true);
+  const [saving, setSaving] = (0, import_react3.useState)(false);
+  const [error, setError] = (0, import_react3.useState)("");
+  (0, import_react3.useEffect)(() => {
+    if (!online) {
+      setLoading(false);
+      return;
+    }
+    const abort = new AbortController();
+    setLoading(true);
+    setError("");
+    call("model.catalog", {}, abort.signal).then((value) => {
+      if (abort.signal.aborted) return;
+      const draft = draftFromCatalog(value);
+      setCatalog(value);
+      setProviderId(draft.providerId);
+      setModelId(draft.modelId);
+      setEffort(draft.effort);
+      setLoading(false);
+    }).catch((err) => {
+      if (abort.signal.aborted || isAbort(err)) return;
+      setLoading(false);
+      setError(errorText(err, t));
+    });
+    return () => abort.abort();
+  }, [online, revision, call, t]);
+  const providers = catalog?.providers ?? [];
+  const selectedProvider = providers.find((item) => item.id === providerId);
+  const selectedModel = selectedProvider?.models.find((item) => item.id === modelId);
+  const reasoning = selectedModel?.reasoning;
+  const efforts = reasoning?.efforts ?? [];
+  const editable = online && available && catalog !== null && !loading && !saving;
+  const hasSelection = providerId !== "" && modelId !== "" && selectedModel !== void 0;
+  const current = catalog?.current;
+  const dirty = current === void 0 ? hasSelection : current.provider !== providerId || current.model !== modelId || (current.reasoningEffort ?? "") !== effort;
+  const defaultEffortLabel = reasoning?.defaultEffort === void 0 ? void 0 : efforts.find((item) => item.id === reasoning.defaultEffort)?.name ?? reasoning.defaultEffort;
+  const changeProvider = (nextId) => {
+    setProviderId(nextId);
+    const nextProvider = providers.find((item) => item.id === nextId);
+    setModelId(nextProvider?.models[0]?.id ?? "");
+    setEffort("");
+  };
+  const changeModel = (nextId) => {
+    setModelId(nextId);
+    setEffort("");
+  };
+  const reload = () => {
+    if (!online || loading || saving) return;
+    setError("");
+    onRefresh();
+  };
+  const save = async (event) => {
+    event.preventDefault();
+    if (!editable) return;
+    if (!hasSelection) {
+      setError(t("model.selectRequired"));
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const value = await call("model.select", { provider: providerId, model: modelId, reasoningEffort: effort === "" ? null : effort });
+      const draft = draftFromCatalog(value);
+      setCatalog(value);
+      setProviderId(draft.providerId);
+      setModelId(draft.modelId);
+      setEffort(draft.effort);
+      onNotice(t("model.saved"));
+      onRefresh();
+    } catch (err) {
+      setError(errorText(err, t));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "sectary-card sectary-model", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { className: "sectary-section-title", children: t("model.title") }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-hint", children: t("model.intro") }),
+    !available && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-warning", children: t("model.unavailableHint") }),
+    loading && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-hint", children: t("model.loading") }),
+    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
+    catalog !== null && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-muted", children: t("model.current") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-mono", children: selectionLabel(t, catalog.current) })
+      ] }),
+      catalog.default !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-muted", children: t("model.defaultLabel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-mono", children: selectionLabel(t, catalog.default) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-hint", children: t("model.globalHint") }),
+      providers.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-hint", children: t("model.noProviders") }),
+      providers.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void save(event), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-grid-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "sectary-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-label", children: t("model.provider") }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.provider"), value: providerId, onChange: (event) => changeProvider(event.target.value), disabled: !editable, children: [
+              providerId !== "" && !providers.some((item) => item.id === providerId) && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: providerId, children: providerId }),
+              providers.map((provider) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: provider.id, children: provider.name }, provider.id))
+            ] }),
+            selectedProvider?.unavailable === true && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-warning", children: t("model.providerUnavailable") })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "sectary-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-label", children: t("model.model") }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.model"), value: modelId, onChange: (event) => changeModel(event.target.value), disabled: !editable || selectedProvider === void 0 || selectedProvider.models.length === 0, children: [
+              modelId !== "" && selectedModel === void 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: modelId, children: modelId }),
+              selectedProvider?.models.map((model) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: model.id, children: model.name === model.id ? model.name : `${model.name} (${model.id})` }, model.id))
+            ] })
+          ] })
+        ] }),
+        selectedProvider !== void 0 && selectedProvider.models.length === 0 && selectedProvider.unavailable !== true && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-hint", children: t("model.noModels") }),
+        selectedModel?.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-hint", children: selectedModel.description }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-field", children: [
+          reasoning !== void 0 && efforts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "sectary-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-label", children: t("model.reasoning") }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.reasoning"), value: effort, onChange: (event) => setEffort(event.target.value), disabled: !editable, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: t("model.followDefaultEffort") }),
+              effort !== "" && !efforts.some((item) => item.id === effort) && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: effort, children: effort }),
+              efforts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: item.id, children: item.name }, item.id))
+            ] })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-label", children: t("model.reasoning") }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-hint", children: selectedModel?.reasoningUnavailable === true ? t("model.reasoningUnavailable") : t("model.noReasoning") })
+          ] }),
+          reasoning !== void 0 && defaultEffortLabel !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-hint", children: t("model.defaultEffort", { effort: defaultEffortLabel }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-row sectary-row-between sectary-row-wrap", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-muted sectary-small", children: dirty ? t("model.unsaved") : t("model.clean") }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost", onClick: reload, disabled: !online || loading || saving, children: t("model.reload") }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !editable || !hasSelection || !dirty, children: saving ? t("model.saving") : t("model.save") })
+          ] })
+        ] })
+      ] })
+    ] })
+  ] }) });
+}
+
+// client/settings.tsx
+var import_jsx_runtime5 = require("react/jsx-runtime");
+function SectarySettings({ bridge, t }) {
   const [phase, setPhase] = (0, import_react4.useState)(() => bridge.getConnectionState());
-  const [tab, setTab] = (0, import_react4.useState)("conversation");
-  const [rev, setRev] = (0, import_react4.useState)({ status: 0, conversation: 0, interactions: 0, tasks: 0, schedules: 0, soul: 0, model: 0, tokens: 0 });
+  const [revision, setRevision] = (0, import_react4.useState)({ status: 0, model: 0, tokens: 0 });
   const [status, setStatus] = (0, import_react4.useState)(null);
-  const [statusLoading, setStatusLoading] = (0, import_react4.useState)(true);
   const [statusError, setStatusError] = (0, import_react4.useState)("");
-  const [resetting, setResetting] = (0, import_react4.useState)(false);
-  const [interactions, setInteractions] = (0, import_react4.useState)([]);
-  const [stream, setStream] = (0, import_react4.useState)(null);
   const [notice, setNotice] = (0, import_react4.useState)(null);
-  const cursorRef = (0, import_react4.useRef)(void 0);
   const online = phase !== "disconnected" && phase !== "connecting";
   const shownPhase = phase ?? "connecting";
   (0, import_react4.useEffect)(() => bridge.subscribeConnectionState(() => setPhase(bridge.getConnectionState())), [bridge]);
@@ -1951,21 +1657,113 @@ function SectaryPage({ t, bridge }) {
     if (!result.ok) throw new RpcCallError(result.error.code, result.error.message);
     return result.value;
   }, [bridge]);
-  const bump = (0, import_react4.useCallback)((sections) => {
-    setRev((prev) => {
-      const next = { ...prev };
-      const targets = sections.length === 0 ? SECTION_KEYS : sections;
-      let changed = false;
-      for (const section of targets) {
-        if (Object.prototype.hasOwnProperty.call(next, section)) {
-          next[section] = (next[section] ?? 0) + 1;
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
+  const bump = (0, import_react4.useCallback)((section) => {
+    setRevision((previous) => ({ ...previous, [section]: previous[section] + 1 }));
   }, []);
   (0, import_react4.useEffect)(() => {
+    if (!online) return;
+    const abort = new AbortController();
+    setStatusError("");
+    call("status.get", {}, abort.signal).then((value) => {
+      if (!abort.signal.aborted) setStatus(value);
+    }).catch((err) => {
+      if (abort.signal.aborted || isAbort(err)) return;
+      setStatusError(errorText(err, t));
+    });
+    return () => abort.abort();
+  }, [online, revision.status, call, t]);
+  const onNotice = (0, import_react4.useCallback)((text) => setNotice({ tone: "ok", text }), []);
+  const refreshModel = (0, import_react4.useCallback)(() => {
+    bump("model");
+    bump("status");
+  }, [bump]);
+  const refreshTokens = (0, import_react4.useCallback)(() => bump("tokens"), [bump]);
+  const ready = status?.state === "ready";
+  const stateLabel = t(`status.state.${status?.state ?? "starting"}`);
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "sectary-root sectary-settings", "aria-label": t("settings.title"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("header", { className: "sectary-settings-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "sectary-shared-identity", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "sectary-shared-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(SectaryIcon, { size: 19 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "sectary-settings-name", children: t("app.title") }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "sectary-settings-subtitle", children: t("settings.subtitle") })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: `sectary-status${online && ready ? " is-ready" : ""}`, title: t("status.connection"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "sectary-status-dot", "aria-hidden": "true" }),
+        !online ? t(`conn.${shownPhase}`) : status === null ? t("state.loading") : stateLabel
+      ] })
+    ] }),
+    !online && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "sectary-banner sectary-banner-warn", role: "status", children: t("notice.offline") }),
+    online && statusError !== "" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "sectary-banner sectary-banner-error", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { children: [
+        t("status.loadError"),
+        ": ",
+        statusError
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => bump("status"), children: t("common.retry") })
+    ] }),
+    status?.state === "unavailable" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "sectary-banner sectary-banner-error", role: "alert", children: t("settings.unavailable") }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "sectary-settings-body", children: status === null && online ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "sectary-hint", children: t("state.loading") }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ModelPanel, { call, t, online, available: ready, revision: revision.model, onNotice, onRefresh: refreshModel }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ApiPanel, { call, t, online, revision: revision.tokens, onNotice, onRefresh: refreshTokens })
+    ] }) }),
+    notice !== null && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: `sectary-toast sectary-toast-${notice.tone}`, role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: notice.text }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "sectary-toast-close", "aria-label": t("common.dismiss"), onClick: () => setNotice(null), children: "×" })
+    ] })
+  ] });
+}
+
+// client/index.tsx
+var import_jsx_runtime6 = require("react/jsx-runtime");
+var CONTENT_SECTIONS = /* @__PURE__ */ new Set(["conversation", "tasks", "schedules", "interactions"]);
+var inject = ["slots", "locale", "connection", "uiWorkspace"];
+function SectaryPage({ t, bridge }) {
+  const [phase, setPhase] = (0, import_react5.useState)(() => bridge.getConnectionState());
+  const [rev, setRev] = (0, import_react5.useState)({ status: 0, conversation: 0, interactions: 0 });
+  const [status, setStatus] = (0, import_react5.useState)(null);
+  const [statusLoading, setStatusLoading] = (0, import_react5.useState)(true);
+  const [statusError, setStatusError] = (0, import_react5.useState)("");
+  const [resetting, setResetting] = (0, import_react5.useState)(false);
+  const [interactions, setInteractions] = (0, import_react5.useState)([]);
+  const [stream, setStream] = (0, import_react5.useState)(null);
+  const [notice, setNotice] = (0, import_react5.useState)(null);
+  const cursorRef = (0, import_react5.useRef)(void 0);
+  const online = phase !== "disconnected" && phase !== "connecting";
+  const shownPhase = phase ?? "connecting";
+  (0, import_react5.useEffect)(() => bridge.subscribeConnectionState(() => setPhase(bridge.getConnectionState())), [bridge]);
+  (0, import_react5.useEffect)(() => {
+    if (notice === null) return;
+    const timer = window.setTimeout(() => setNotice(null), 5500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  const call = (0, import_react5.useCallback)(async (operation, payload, signal) => {
+    const result = await bridge.rpcCall(operation, payload, signal);
+    if (!result.ok) throw new RpcCallError(result.error.code, result.error.message);
+    return result.value;
+  }, [bridge]);
+  const bump = (0, import_react5.useCallback)((sections) => {
+    setRev((previous) => {
+      const targets = sections.length === 0 ? [...CONTENT_SECTIONS, "status"] : sections;
+      const next = { ...previous };
+      let changed = false;
+      if (targets.includes("status")) {
+        next.status += 1;
+        changed = true;
+      }
+      if (targets.some((section) => CONTENT_SECTIONS.has(section))) {
+        next.conversation += 1;
+        changed = true;
+      }
+      if (targets.includes("interactions") || targets.includes("conversation")) {
+        next.interactions += 1;
+        changed = true;
+      }
+      return changed ? next : previous;
+    });
+  }, []);
+  (0, import_react5.useEffect)(() => {
     if (!online) return;
     const abort = new AbortController();
     setStatusLoading(true);
@@ -1981,7 +1779,7 @@ function SectaryPage({ t, bridge }) {
     });
     return () => abort.abort();
   }, [online, rev.status, call, t]);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react5.useEffect)(() => {
     if (!online) return;
     const abort = new AbortController();
     call("interactions.list", {}, abort.signal).then((list) => {
@@ -1989,7 +1787,7 @@ function SectaryPage({ t, bridge }) {
     }).catch(() => void 0);
     return () => abort.abort();
   }, [online, rev.interactions, call]);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react5.useEffect)(() => {
     if (!online) return;
     const abort = new AbortController();
     let stopped = false;
@@ -2040,18 +1838,12 @@ function SectaryPage({ t, bridge }) {
       if (retryTimer !== void 0) window.clearTimeout(retryTimer);
     };
   }, [online, call, bump]);
-  const refreshStatus = (0, import_react4.useCallback)(() => bump(["status"]), [bump]);
-  const refreshConversation = (0, import_react4.useCallback)(() => bump(["conversation"]), [bump]);
-  const refreshInteractions = (0, import_react4.useCallback)(() => bump(["interactions", "conversation", "tasks"]), [bump]);
-  const refreshTasks = (0, import_react4.useCallback)(() => bump(["tasks"]), [bump]);
-  const refreshSchedules = (0, import_react4.useCallback)(() => bump(["schedules"]), [bump]);
-  const refreshSoul = (0, import_react4.useCallback)(() => bump(["soul", "status"]), [bump]);
-  const refreshModel = (0, import_react4.useCallback)(() => bump(["model", "status"]), [bump]);
-  const refreshTokens = (0, import_react4.useCallback)(() => bump(["tokens"]), [bump]);
-  const clearStream = (0, import_react4.useCallback)(() => setStream(null), []);
-  const handleResolved = (0, import_react4.useCallback)((id) => setInteractions((previous) => previous.filter((item) => item.id !== id)), []);
-  const openWorker = (0, import_react4.useCallback)((sessionId) => bridge.openWorkerSession(sessionId), [bridge]);
-  const showNotice = (0, import_react4.useCallback)((text) => setNotice({ tone: "ok", text }), []);
+  const refreshStatus = (0, import_react5.useCallback)(() => bump(["status"]), [bump]);
+  const refreshConversation = (0, import_react5.useCallback)(() => bump(["conversation"]), [bump]);
+  const refreshInteractions = (0, import_react5.useCallback)(() => bump(["interactions", "conversation", "tasks"]), [bump]);
+  const clearStream = (0, import_react5.useCallback)(() => setStream(null), []);
+  const handleResolved = (0, import_react5.useCallback)((id) => setInteractions((previous) => previous.filter((item) => item.id !== id)), []);
+  const openWorker = (0, import_react5.useCallback)((sessionId) => bridge.openWorkerSession(sessionId), [bridge]);
   const resetCore = async () => {
     if (resetting || !online) return;
     if (!window.confirm(`${t("status.resetConfirmTitle")}
@@ -2064,7 +1856,6 @@ ${t("status.resetConfirmText")}`)) return;
       setStatus(value);
       setStream(null);
       setInteractions([]);
-      setTab("conversation");
       bump([]);
       setNotice({ tone: "ok", text: t("status.resetDone") });
     } catch (err) {
@@ -2076,105 +1867,66 @@ ${t("status.resetConfirmText")}`)) return;
   const ready = status?.state === "ready";
   const stateName = status?.state ?? "starting";
   const stateLabel = t(`status.state.${stateName}`);
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "sectary-root", "aria-label": t("app.title"), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { className: "sectary-header", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-brand", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-logo", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SectaryIcon, { size: 20 }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { className: "sectary-title", children: t("app.title") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-subtitle", children: t("app.subtitle") })
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "sectary-root sectary-chat", "aria-label": t("app.title"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: "sectary-chat-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "sectary-shared-identity", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "sectary-shared-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(SectaryIcon, { size: 19 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "sectary-chat-name", children: t("app.title") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "sectary-chat-role", children: t("app.subtitle") })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-header-meta", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: `sectary-pill sectary-pill-state is-${stateName}`, title: t("status.core"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-dot", "aria-hidden": "true" }),
-          stateLabel
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "sectary-chat-header-meta", children: [
+        online && ready && status?.sessionId !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "sectary-native-link", onClick: () => bridge.openWorkerSession(status.sessionId), title: t("conv.openNativeHint"), "aria-label": t("conv.openNativeHint"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M7 17 17 7M9 7h8v8" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t("conv.openNative") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `sectary-pill is-conn-${shownPhase}`, title: t("status.connection"), children: t(`conn.${shownPhase}`) }),
-        status !== null && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "sectary-version", children: [
-          "v",
-          status.version
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => void resetCore(), disabled: !online || resetting, title: t("status.reset"), children: resetting ? t("status.resetting") : t("status.reset") })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: `sectary-status${online && ready ? " is-ready" : ""}`, title: `${t("status.connection")} · ${stateLabel}${status === null ? "" : ` · v${status.version}`}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "sectary-status-dot", "aria-hidden": "true" }),
+          !online ? t(`conn.${shownPhase}`) : status === null && statusLoading ? t("state.loading") : stateLabel
+        ] })
       ] })
     ] }),
-    !online && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-banner sectary-banner-warn", role: "status", children: t("notice.offline") }),
-    online && statusLoading && status === null && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-banner", role: "status", children: t("state.loading") }),
-    online && statusError !== "" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-banner sectary-banner-error", role: "alert", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+    !online && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "sectary-banner sectary-banner-warn", role: "status", children: t("notice.offline") }),
+    online && statusError !== "" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "sectary-banner sectary-banner-error", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
         t("status.loadError"),
         ": ",
         statusError
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: refreshStatus, children: t("common.retry") })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: refreshStatus, children: t("common.retry") })
     ] }),
-    status?.state === "unavailable" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "sectary-banner sectary-banner-error sectary-unavailable", role: "alert", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: t("status.unavailableTitle") }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
+    status?.state === "unavailable" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "sectary-banner sectary-banner-error sectary-unavailable", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: t("status.unavailableTitle") }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { children: [
           t("status.unavailableHint"),
           status.error !== void 0 ? ` ${status.error}.` : ""
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", onClick: () => void resetCore(), disabled: !online || resetting, children: resetting ? t("status.resetting") : t("status.resetConfirmAction") })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", onClick: () => void resetCore(), disabled: !online || resetting, children: resetting ? t("status.resetting") : t("status.resetConfirmAction") })
     ] }),
-    status !== null && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { className: "sectary-details", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("summary", { children: t("status.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dl", { className: "sectary-dl", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.version") }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: status.version }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.preset") }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: status.preset }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.core") }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dd", { children: [
-          stateLabel,
-          status.sessionId !== void 0 ? ` · ${status.sessionId}` : ""
-        ] }),
-        status.cwd !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.cwd") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { className: "sectary-code", children: status.cwd }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.apiBase") }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { className: "sectary-code", children: status.apiBasePath }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.soul") }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dd", { children: [
-          status.soul.exists ? t("soul.exists") : t("soul.missing"),
-          " · ",
-          t("soul.bytes", { bytes: status.soul.bytes, max: SECTARY_SOUL_MAX_BYTES })
-        ] })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("nav", { className: "sectary-tabs", role: "tablist", "aria-label": t("app.title"), children: TABS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", role: "tab", "aria-selected": tab === item.id, className: `sectary-tab${tab === item.id ? " is-active" : ""}`, onClick: () => setTab(item.id), children: [
-      t(item.key),
-      item.id === "interactions" && interactions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-tab-count", children: interactions.length })
-    ] }, item.id)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("main", { className: "sectary-content", role: "tabpanel", children: [
-      tab === "conversation" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-        ConversationPanel,
-        {
-          call,
-          t,
-          online,
-          available: ready,
-          revision: rev.conversation ?? 0,
-          stream,
-          onStreamClear: clearStream,
-          onRefresh: refreshConversation,
-          interactions,
-          onInteractionResolved: handleResolved,
-          onInteractionRefresh: refreshInteractions
-        }
-      ),
-      tab === "interactions" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(InteractionsPanel, { interactions, call, t, onResolved: handleResolved, onRefresh: refreshInteractions }) }),
-      tab === "tasks" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(TasksPanel, { call, t, online, revision: rev.tasks ?? 0, onNotice: showNotice, onRefresh: refreshTasks, onOpenWorker: openWorker }),
-      tab === "schedules" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SchedulesPanel, { call, t, online, available: ready, revision: rev.schedules ?? 0, onNotice: showNotice, onRefresh: refreshSchedules }),
-      tab === "soul" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SoulPanel, { call, t, online, revision: rev.soul ?? 0, onNotice: showNotice, onRefresh: refreshSoul }),
-      tab === "model" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ModelPanel, { call, t, online, available: ready, revision: rev.model ?? 0, onNotice: showNotice, onRefresh: refreshModel }),
-      tab === "api" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ApiPanel, { call, t, online, revision: rev.tokens ?? 0, onNotice: showNotice, onRefresh: refreshTokens })
-    ] }),
-    notice !== null && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `sectary-toast sectary-toast-${notice.tone}`, role: "status", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: notice.text }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-toast-close", "aria-label": t("common.dismiss"), onClick: () => setNotice(null), children: "×" })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      ConversationPanel,
+      {
+        call,
+        t,
+        online,
+        available: ready,
+        unavailable: status?.state === "unavailable",
+        revision: rev.conversation,
+        stream,
+        onStreamClear: clearStream,
+        onRefresh: refreshConversation,
+        interactions,
+        onInteractionResolved: handleResolved,
+        onInteractionRefresh: refreshInteractions,
+        onOpenWorker: openWorker
+      }
+    ),
+    notice !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: `sectary-toast sectary-toast-${notice.tone}`, role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: notice.text }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "sectary-toast-close", "aria-label": t("common.dismiss"), onClick: () => setNotice(null), children: "×" })
     ] })
   ] });
 }
@@ -2200,13 +1952,26 @@ function apply(ctx) {
     locale: NS,
     label: () => t("app.title")
   }, SectaryIcon)), "sectary: sidebar entry");
+  ctx.effect(() => ctx.slots.inject("settings.section", () => ctx.slots.register({
+    name: "settings.section",
+    id: SECTARY_ID,
+    order: 30,
+    label: () => t("settings.nav"),
+    locale: NS,
+    inject: () => ({ bridge })
+  }, SectarySettings)), "sectary: settings section");
+  ctx.effect(() => ctx.slots.inject("settings.section.icon", () => ctx.slots.register({
+    name: "settings.section.icon",
+    id: SECTARY_ID,
+    locale: NS
+  }, SectaryIcon)), "sectary: settings icon");
 }
 
     return module.exports
   },
   meta: () => ({
     stylesheets: {
-      'client/styles.css': { text: () => ".sectary-root {\n  --s-bg: var(--dsw-alias-bg-base, #ffffff);\n  --s-panel: var(--dsw-alias-bg-layer-1, #f8fafc);\n  --s-text: var(--dsw-alias-label-primary, #0f172a);\n  --s-muted: var(--dsw-alias-label-secondary, #64748b);\n  --s-border: var(--dsw-alias-border-l2, rgba(148, 163, 184, 0.3));\n  --s-accent: var(--dsw-alias-brand-primary, #2563eb);\n  --s-accent-soft: color-mix(in srgb, var(--s-accent) 12%, transparent);\n  --s-on-accent: var(--dsw-alias-label-primary-foreground, #ffffff);\n  --s-danger: var(--dsw-alias-state-error-primary, #dc2626);\n  --s-success: var(--dsw-alias-state-success-primary, #16a34a);\n  --s-warn: var(--dsw-alias-state-warn-primary, #d97706);\n  --s-danger-text: color-mix(in srgb, var(--s-danger) 50%, var(--s-text));\n  --s-success-text: color-mix(in srgb, var(--s-success) 50%, var(--s-text));\n  --s-warn-text: color-mix(in srgb, var(--s-warn) 50%, var(--s-text));\n  position: relative;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-height: 0;\n  padding: 0 24px 20px;\n  overflow: hidden;\n  background: var(--s-bg);\n  color: var(--s-text);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.5;\n}\n.sectary-root *, .sectary-root *::before, .sectary-root *::after { box-sizing: border-box; }\n.sectary-root :where(button, input, textarea, select) { font: inherit; color: inherit; }\n.sectary-root :where(button) { background: transparent; }\n.sectary-root button { cursor: pointer; }\n.sectary-root button:disabled { cursor: not-allowed; }\n.sectary-root :focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }\n.sectary-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 18px 0 10px; flex-shrink: 0; }\n.sectary-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }\n.sectary-logo { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: var(--s-accent); color: var(--s-on-accent); flex-shrink: 0; }\n.sectary-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: 0.01em; line-height: 1.25; }\n.sectary-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-version { font-size: 12px; color: var(--s-muted); }\n.sectary-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--s-border); background: var(--s-panel); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }\n.sectary-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--s-muted); flex-shrink: 0; }\n.sectary-pill-state.is-ready .sectary-dot, .sectary-pill.is-conn-connected .sectary-dot, .sectary-pill.is-ready .sectary-dot { background: var(--s-success); }\n.sectary-pill-state.is-starting .sectary-dot, .sectary-pill.is-conn-connecting .sectary-dot { background: var(--s-warn); }\n.sectary-pill-state.is-unavailable .sectary-dot, .sectary-pill.is-conn-disconnected .sectary-dot { background: var(--s-danger); }\n.sectary-details { flex-shrink: 0; margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-details summary { width: fit-content; cursor: pointer; padding: 2px 4px; border-radius: 5px; }\n.sectary-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); }\n.sectary-dl dt { font-weight: 500; }\n.sectary-dl dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }\n.sectary-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; flex-shrink: 0; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-banner p { margin: 4px 0 0; color: var(--s-muted); font-size: 12px; }\n.sectary-banner strong { font-weight: 600; }\n.sectary-banner-warn { border-color: color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 8%, var(--s-panel)); }\n.sectary-banner-error { border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 8%, var(--s-panel)); }\n.sectary-unavailable { align-items: flex-start; }\n.sectary-tabs { display: flex; gap: 2px; flex-shrink: 0; margin-top: 10px; border-bottom: 1px solid var(--s-border); overflow-x: auto; scrollbar-width: thin; }\n.sectary-tab { display: inline-flex; align-items: center; gap: 4px; padding: 9px 14px; border: none; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--s-muted); font-size: 13px; font-weight: 500; white-space: nowrap; }\n.sectary-tab:hover { color: var(--s-text); background: var(--s-panel); }\n.sectary-tab.is-active { color: var(--s-text); border-bottom-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--s-warn) 35%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 14%, var(--s-panel)); color: var(--s-warn-text); font-size: 11px; font-weight: 600; line-height: 1; }\n.sectary-content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 14px; overflow: hidden; }\n.sectary-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 12px 2px; }\n.sectary-conversation { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }\n.sectary-interactions { display: flex; flex-direction: column; gap: 12px; }\n.sectary-interactions-inline { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; max-height: 44%; overflow-y: auto; padding: 2px 4px 2px 2px; }\n.sectary-interactions-inline .sectary-card { flex-shrink: 0; }\n.sectary-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }\n.sectary-section-title { margin: 0 auto 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }\n.sectary-card .sectary-section-head .sectary-section-title, .sectary-card .sectary-section-title { margin-right: auto; }\n.sectary-card-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }\n.sectary-row { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.sectary-row-wrap { flex-wrap: wrap; }\n.sectary-row-between { justify-content: space-between; }\n.sectary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-actions-end { margin-left: auto; }\n.sectary-card { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; padding: 14px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-card-accent { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-task.is-open { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-form { display: flex; flex-direction: column; gap: 10px; }\n.sectary-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.sectary-label { font-size: 12px; font-weight: 500; color: var(--s-muted); }\n.sectary-fieldset { margin: 0; padding: 0; border: none; min-width: 0; display: flex; flex-direction: column; gap: 4px; }\n.sectary-fieldset legend { padding: 0; }\n.sectary-field-inline { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }\n.sectary-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }\n.sectary-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }\n.sectary-check input { width: 15px; height: 15px; accent-color: var(--s-accent); }\n.sectary-input, .sectary-textarea, .sectary-select { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); outline: none; transition: border-color 0.12s ease, box-shadow 0.12s ease; }\n.sectary-input:hover:not(:disabled), .sectary-textarea:hover:not(:disabled), .sectary-select:hover:not(:disabled) { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-input:focus, .sectary-textarea:focus, .sectary-select:focus { border-color: var(--s-accent); box-shadow: 0 0 0 2px var(--s-accent-soft); }\n.sectary-input:disabled, .sectary-textarea:disabled, .sectary-select:disabled { opacity: 0.55; }\n.sectary-input::placeholder, .sectary-textarea::placeholder { color: var(--s-muted); opacity: 1; }\n.sectary-textarea { resize: vertical; min-height: 72px; line-height: 1.55; }\n.sectary-select { width: auto; max-width: 100%; }\n.sectary-select-small { width: auto; padding: 3px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-model-select { width: 100%; }\n.sectary-model .sectary-warning { display: block; }\n.sectary-composer-input { resize: none; min-height: 72px; }\n.sectary-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }\n.sectary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; transition: border-color 0.12s ease, opacity 0.12s ease; }\n.sectary-btn:hover:not(:disabled) { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-btn:disabled { opacity: 0.5; }\n.sectary-btn-primary { background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-btn-primary:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--s-accent) 88%, var(--s-text)); }\n.sectary-btn-primary:disabled { opacity: 1; background: var(--s-panel); color: var(--s-muted); border-color: var(--s-border); }\n.sectary-btn-danger { color: var(--s-danger-text); border-color: color-mix(in srgb, var(--s-danger) 35%, var(--s-border)); background: transparent; }\n.sectary-btn-danger:hover:not(:disabled) { border-color: var(--s-danger); background: color-mix(in srgb, var(--s-danger) 10%, transparent); }\n.sectary-btn-ghost { background: transparent; border-color: transparent; color: var(--s-muted); }\n.sectary-btn-ghost:hover:not(:disabled) { color: var(--s-text); background: var(--s-panel); border-color: var(--s-border); }\n.sectary-btn-small { padding: 4px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-badge { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--s-border); border-radius: 999px; background: var(--s-bg); font-size: 11px; font-weight: 500; line-height: 1.45; white-space: nowrap; color: var(--s-muted); }\n.sectary-badge.is-running, .sectary-badge.is-pending_dispatch { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); background: var(--s-accent-soft); }\n.sectary-badge.is-completed, .sectary-badge.is-active { color: var(--s-success-text); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-success) 9%, transparent); }\n.sectary-badge.is-failed { color: var(--s-danger-text); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 9%, transparent); }\n.sectary-badge.is-waiting_interaction, .sectary-badge.is-paused, .sectary-badge.is-orphaned { color: var(--s-warn-text); border-color: color-mix(in srgb, var(--s-warn) 45%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 10%, transparent); }\n.sectary-badge.is-cancelled, .sectary-badge.is-ended { color: var(--s-muted); }\n.sectary-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--s-accent-soft); color: var(--s-accent); font-size: 11px; font-weight: 600; white-space: nowrap; }\n.sectary-count { font-size: 12px; color: var(--s-muted); }\n.sectary-muted { color: var(--s-muted); }\n.sectary-small { font-size: 12px; }\n.sectary-hint { margin: 0; padding: 6px 2px; color: var(--s-muted); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-empty { margin: 0; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--s-muted); background: var(--s-panel); border: 1px dashed var(--s-border); border-radius: 12px; font-size: 13px; }\n.sectary-empty-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--s-text); }\n.sectary-conversation-empty { margin: auto; width: min(440px, 100%); }\n.sectary-error { margin: 0; color: var(--s-danger-text); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-warning { margin: 0; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); border-radius: 8px; background: color-mix(in srgb, var(--s-warn) 8%, transparent); color: var(--s-warn-text); font-size: 12px; overflow-wrap: anywhere; }\n.sectary-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }\n.sectary-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; padding: 1px 5px; border: 1px solid var(--s-border); border-radius: 5px; background: var(--s-bg); overflow-wrap: anywhere; }\n.sectary-kv { display: flex; flex-direction: column; gap: 3px; min-width: 0; }\n.sectary-kv > .sectary-muted { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }\n.sectary-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 8px 2px; scrollbar-width: thin; }\n.sectary-load-older { align-self: center; flex-shrink: 0; }\n.sectary-msg { flex-shrink: 0; max-width: 90%; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-msg-user { align-self: flex-end; max-width: 80%; background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-msg-assistant { align-self: flex-start; }\n.sectary-msg-tool { align-self: stretch; max-width: 100%; border-style: dashed; background: transparent; }\n.sectary-msg-streaming { border-color: var(--s-accent); }\n.sectary-msg.is-error { border-color: color-mix(in srgb, var(--s-danger) 55%, var(--s-border)); }\n.sectary-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 5px; font-size: 11px; color: var(--s-muted); }\n.sectary-msg-user .sectary-msg-head { color: color-mix(in srgb, var(--s-on-accent) 82%, transparent); }\n.sectary-msg-role { font-weight: 600; letter-spacing: 0.02em; }\n.sectary-msg-time { margin-left: auto; opacity: 0.8; white-space: nowrap; }\n.sectary-msg-toolname { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--s-text); overflow-wrap: anywhere; }\n.sectary-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 14px; }\n.sectary-tool-status { padding: 0 5px; border-radius: 4px; border: 1px solid var(--s-border); font-size: 10px; }\n.sectary-tool-status.is-done { color: var(--s-success-text); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); }\n.sectary-tool-status.is-error { color: var(--s-danger-text); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); }\n.sectary-tool-status.is-running { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); }\n.sectary-composer-wrap { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-composer { display: flex; flex-direction: column; gap: 8px; }\n.sectary-composer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }\n.sectary-running { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--s-accent); }\n.sectary-running .sectary-dot { background: var(--s-accent); animation: sectary-pulse 1.2s ease-in-out infinite; }\n.sectary-interaction { gap: 8px; border-color: color-mix(in srgb, var(--s-warn) 38%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 5%, var(--s-panel)); }\n.sectary-interaction-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }\n.sectary-interaction-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-interaction-text { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-question { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-question-header { font-size: 11px; font-weight: 600; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.04em; }\n.sectary-question-text { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-options { display: flex; flex-direction: column; gap: 6px; }\n.sectary-option { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); text-align: left; font-size: 13px; }\n.sectary-option:hover:not(:disabled) { border-color: var(--s-accent); }\n.sectary-option.is-active { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-option:disabled { opacity: 0.55; }\n.sectary-option-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; border: 1px solid var(--s-border); border-radius: 4px; background: var(--s-panel); color: var(--s-on-accent); font-size: 11px; line-height: 1; }\n.sectary-option.is-active .sectary-option-mark { border-color: transparent; background: var(--s-accent); }\n.sectary-option-label { display: block; overflow-wrap: anywhere; }\n.sectary-option-desc { display: block; margin-top: 2px; font-size: 12px; color: var(--s-muted); overflow-wrap: anywhere; }\n.sectary-task-detail { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-followup { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--s-border); }\n.sectary-advanced-toggle { align-self: flex-start; padding-left: 0; }\n.sectary-soul-editor { min-height: 280px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; }\n.sectary-bytes { margin-left: auto; font-size: 12px; color: var(--s-muted); white-space: nowrap; }\n.sectary-bytes.is-over { color: var(--s-danger-text); font-weight: 600; }\n.sectary-soul-bar { padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-token-ready { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-token-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-token-value { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; user-select: all; }\n.sectary-token-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }\n.sectary-toast { position: absolute; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: flex-start; gap: 10px; max-width: min(440px, calc(100% - 48px)); padding: 10px 12px 10px 14px; border-radius: 10px; background: var(--s-text); color: var(--s-bg); box-shadow: 0 10px 28px color-mix(in srgb, var(--s-text) 22%, transparent); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-toast-ok { border-left: 4px solid var(--s-success); }\n.sectary-toast-error { border-left: 4px solid var(--s-danger); }\n.sectary-toast-close { flex-shrink: 0; padding: 0 2px; border: none; background: transparent; color: inherit; font-size: 17px; line-height: 1.2; opacity: 0.75; }\n.sectary-toast-close:hover { opacity: 1; }\n@keyframes sectary-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (max-width: 720px) {\n  .sectary-root { padding: 0 12px 12px; }\n  .sectary-header { padding-top: 12px; }\n  .sectary-grid-2 { grid-template-columns: minmax(0, 1fr); }\n  .sectary-msg, .sectary-msg-user { max-width: 100%; }\n  .sectary-toast { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }\n  .sectary-interactions-inline { max-height: 50%; }\n}\n@media (max-width: 480px) {\n  .sectary-title { font-size: 16px; }\n  .sectary-tab { padding: 8px 10px; }\n  .sectary-card { padding: 12px; }\n  .sectary-btn { padding: 6px 10px; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sectary-root * { transition: none !important; animation: none !important; }\n}\n" },
+      'client/styles.css': { text: () => ".sectary-root {\n  --s-bg: var(--dsw-alias-bg-base, #ffffff);\n  --s-panel: var(--dsw-alias-bg-layer-1, #f8fafc);\n  --s-text: var(--dsw-alias-label-primary, #0f172a);\n  --s-muted: var(--dsw-alias-label-secondary, #64748b);\n  --s-border: var(--dsw-alias-border-l2, rgba(148, 163, 184, 0.3));\n  --s-accent: var(--dsw-alias-brand-primary, #2563eb);\n  --s-accent-soft: color-mix(in srgb, var(--s-accent) 12%, transparent);\n  --s-on-accent: var(--dsw-alias-label-primary-foreground, #ffffff);\n  --s-danger: var(--dsw-alias-state-error-primary, #dc2626);\n  --s-success: var(--dsw-alias-state-success-primary, #16a34a);\n  --s-warn: var(--dsw-alias-state-warn-primary, #d97706);\n  --s-danger-text: color-mix(in srgb, var(--s-danger) 50%, var(--s-text));\n  --s-success-text: color-mix(in srgb, var(--s-success) 50%, var(--s-text));\n  --s-warn-text: color-mix(in srgb, var(--s-warn) 50%, var(--s-text));\n  position: relative;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-height: 0;\n  padding: 0 24px 20px;\n  overflow: hidden;\n  background: var(--s-bg);\n  color: var(--s-text);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.5;\n}\n.sectary-root *, .sectary-root *::before, .sectary-root *::after { box-sizing: border-box; }\n.sectary-root :where(button, input, textarea, select) { font: inherit; color: inherit; }\n.sectary-root :where(button) { background: transparent; }\n.sectary-root button { cursor: pointer; }\n.sectary-root button:disabled { cursor: not-allowed; }\n.sectary-root :focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }\n.sectary-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 18px 0 10px; flex-shrink: 0; }\n.sectary-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }\n.sectary-logo { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: var(--s-accent); color: var(--s-on-accent); flex-shrink: 0; }\n.sectary-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: 0.01em; line-height: 1.25; }\n.sectary-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-version { font-size: 12px; color: var(--s-muted); }\n.sectary-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--s-border); background: var(--s-panel); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }\n.sectary-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--s-muted); flex-shrink: 0; }\n.sectary-pill-state.is-ready .sectary-dot, .sectary-pill.is-conn-connected .sectary-dot, .sectary-pill.is-ready .sectary-dot { background: var(--s-success); }\n.sectary-pill-state.is-starting .sectary-dot, .sectary-pill.is-conn-connecting .sectary-dot { background: var(--s-warn); }\n.sectary-pill-state.is-unavailable .sectary-dot, .sectary-pill.is-conn-disconnected .sectary-dot { background: var(--s-danger); }\n.sectary-details { flex-shrink: 0; margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-details summary { width: fit-content; cursor: pointer; padding: 2px 4px; border-radius: 5px; }\n.sectary-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); }\n.sectary-dl dt { font-weight: 500; }\n.sectary-dl dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }\n.sectary-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; flex-shrink: 0; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-banner p { margin: 4px 0 0; color: var(--s-muted); font-size: 12px; }\n.sectary-banner strong { font-weight: 600; }\n.sectary-banner-warn { border-color: color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 8%, var(--s-panel)); }\n.sectary-banner-error { border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 8%, var(--s-panel)); }\n.sectary-unavailable { align-items: flex-start; }\n.sectary-tabs { display: flex; gap: 2px; flex-shrink: 0; margin-top: 10px; border-bottom: 1px solid var(--s-border); overflow-x: auto; scrollbar-width: thin; }\n.sectary-tab { display: inline-flex; align-items: center; gap: 4px; padding: 9px 14px; border: none; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--s-muted); font-size: 13px; font-weight: 500; white-space: nowrap; }\n.sectary-tab:hover { color: var(--s-text); background: var(--s-panel); }\n.sectary-tab.is-active { color: var(--s-text); border-bottom-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--s-warn) 35%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 14%, var(--s-panel)); color: var(--s-warn-text); font-size: 11px; font-weight: 600; line-height: 1; }\n.sectary-content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 14px; overflow: hidden; }\n.sectary-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 12px 2px; }\n.sectary-conversation { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }\n.sectary-interactions { display: flex; flex-direction: column; gap: 12px; }\n.sectary-interactions-inline { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; max-height: 44%; overflow-y: auto; padding: 2px 4px 2px 2px; }\n.sectary-interactions-inline .sectary-card { flex-shrink: 0; }\n.sectary-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }\n.sectary-section-title { margin: 0 auto 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }\n.sectary-card .sectary-section-head .sectary-section-title, .sectary-card .sectary-section-title { margin-right: auto; }\n.sectary-card-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }\n.sectary-row { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.sectary-row-wrap { flex-wrap: wrap; }\n.sectary-row-between { justify-content: space-between; }\n.sectary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-actions-end { margin-left: auto; }\n.sectary-card { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; padding: 14px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-card-accent { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-task.is-open { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-form { display: flex; flex-direction: column; gap: 10px; }\n.sectary-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.sectary-label { font-size: 12px; font-weight: 500; color: var(--s-muted); }\n.sectary-fieldset { margin: 0; padding: 0; border: none; min-width: 0; display: flex; flex-direction: column; gap: 4px; }\n.sectary-fieldset legend { padding: 0; }\n.sectary-field-inline { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }\n.sectary-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }\n.sectary-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }\n.sectary-check input { width: 15px; height: 15px; accent-color: var(--s-accent); }\n.sectary-input, .sectary-textarea, .sectary-select { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); outline: none; transition: border-color 0.12s ease, box-shadow 0.12s ease; }\n.sectary-input:hover:not(:disabled), .sectary-textarea:hover:not(:disabled), .sectary-select:hover:not(:disabled) { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-input:focus, .sectary-textarea:focus, .sectary-select:focus { border-color: var(--s-accent); box-shadow: 0 0 0 2px var(--s-accent-soft); }\n.sectary-input:disabled, .sectary-textarea:disabled, .sectary-select:disabled { opacity: 0.55; }\n.sectary-input::placeholder, .sectary-textarea::placeholder { color: var(--s-muted); opacity: 1; }\n.sectary-textarea { resize: vertical; min-height: 72px; line-height: 1.55; }\n.sectary-select { width: auto; max-width: 100%; }\n.sectary-select-small { width: auto; padding: 3px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-model-select { width: 100%; }\n.sectary-model .sectary-warning { display: block; }\n.sectary-composer-input { resize: none; min-height: 72px; }\n.sectary-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }\n.sectary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; transition: border-color 0.12s ease, opacity 0.12s ease; }\n.sectary-btn:hover:not(:disabled) { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-btn:disabled { opacity: 0.5; }\n.sectary-btn-primary { background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-btn-primary:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--s-accent) 88%, var(--s-text)); }\n.sectary-btn-primary:disabled { opacity: 1; background: var(--s-panel); color: var(--s-muted); border-color: var(--s-border); }\n.sectary-btn-danger { color: var(--s-danger-text); border-color: color-mix(in srgb, var(--s-danger) 35%, var(--s-border)); background: transparent; }\n.sectary-btn-danger:hover:not(:disabled) { border-color: var(--s-danger); background: color-mix(in srgb, var(--s-danger) 10%, transparent); }\n.sectary-btn-ghost { background: transparent; border-color: transparent; color: var(--s-muted); }\n.sectary-btn-ghost:hover:not(:disabled) { color: var(--s-text); background: var(--s-panel); border-color: var(--s-border); }\n.sectary-btn-small { padding: 4px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-badge { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--s-border); border-radius: 999px; background: var(--s-bg); font-size: 11px; font-weight: 500; line-height: 1.45; white-space: nowrap; color: var(--s-muted); }\n.sectary-badge.is-running, .sectary-badge.is-pending_dispatch { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); background: var(--s-accent-soft); }\n.sectary-badge.is-completed, .sectary-badge.is-active { color: var(--s-success-text); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-success) 9%, transparent); }\n.sectary-badge.is-failed { color: var(--s-danger-text); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 9%, transparent); }\n.sectary-badge.is-waiting_interaction, .sectary-badge.is-paused, .sectary-badge.is-orphaned { color: var(--s-warn-text); border-color: color-mix(in srgb, var(--s-warn) 45%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 10%, transparent); }\n.sectary-badge.is-cancelled, .sectary-badge.is-ended { color: var(--s-muted); }\n.sectary-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--s-accent-soft); color: var(--s-accent); font-size: 11px; font-weight: 600; white-space: nowrap; }\n.sectary-count { font-size: 12px; color: var(--s-muted); }\n.sectary-muted { color: var(--s-muted); }\n.sectary-small { font-size: 12px; }\n.sectary-hint { margin: 0; padding: 6px 2px; color: var(--s-muted); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-empty { margin: 0; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--s-muted); background: var(--s-panel); border: 1px dashed var(--s-border); border-radius: 12px; font-size: 13px; }\n.sectary-empty-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--s-text); }\n.sectary-conversation-empty { margin: auto; width: min(440px, 100%); }\n.sectary-error { margin: 0; color: var(--s-danger-text); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-warning { margin: 0; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); border-radius: 8px; background: color-mix(in srgb, var(--s-warn) 8%, transparent); color: var(--s-warn-text); font-size: 12px; overflow-wrap: anywhere; }\n.sectary-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }\n.sectary-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; padding: 1px 5px; border: 1px solid var(--s-border); border-radius: 5px; background: var(--s-bg); overflow-wrap: anywhere; }\n.sectary-kv { display: flex; flex-direction: column; gap: 3px; min-width: 0; }\n.sectary-kv > .sectary-muted { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }\n.sectary-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 8px 2px; scrollbar-width: thin; }\n.sectary-load-older { align-self: center; flex-shrink: 0; }\n.sectary-msg { flex-shrink: 0; max-width: 90%; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-msg-user { align-self: flex-end; max-width: 80%; background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-msg-assistant { align-self: flex-start; }\n.sectary-msg-tool { align-self: stretch; max-width: 100%; border-style: dashed; background: transparent; }\n.sectary-msg-streaming { border-color: var(--s-accent); }\n.sectary-msg.is-error { border-color: color-mix(in srgb, var(--s-danger) 55%, var(--s-border)); }\n.sectary-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 5px; font-size: 11px; color: var(--s-muted); }\n.sectary-msg-user .sectary-msg-head { color: color-mix(in srgb, var(--s-on-accent) 82%, transparent); }\n.sectary-msg-role { font-weight: 600; letter-spacing: 0.02em; }\n.sectary-msg-time { margin-left: auto; opacity: 0.8; white-space: nowrap; }\n.sectary-msg-toolname { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--s-text); overflow-wrap: anywhere; }\n.sectary-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 14px; }\n.sectary-tool-status { padding: 0 5px; border-radius: 4px; border: 1px solid var(--s-border); font-size: 10px; }\n.sectary-tool-status.is-done { color: var(--s-success-text); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); }\n.sectary-tool-status.is-error { color: var(--s-danger-text); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); }\n.sectary-tool-status.is-running { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); }\n.sectary-composer-wrap { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-composer { display: flex; flex-direction: column; gap: 8px; }\n.sectary-composer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }\n.sectary-running { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--s-accent); }\n.sectary-running .sectary-dot { background: var(--s-accent); animation: sectary-pulse 1.2s ease-in-out infinite; }\n.sectary-interaction { gap: 8px; border-color: color-mix(in srgb, var(--s-warn) 38%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 5%, var(--s-panel)); }\n.sectary-interaction-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }\n.sectary-interaction-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-interaction-text { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-question { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-question-header { font-size: 11px; font-weight: 600; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.04em; }\n.sectary-question-text { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-options { display: flex; flex-direction: column; gap: 6px; }\n.sectary-option { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); text-align: left; font-size: 13px; }\n.sectary-option:hover:not(:disabled) { border-color: var(--s-accent); }\n.sectary-option.is-active { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-option:disabled { opacity: 0.55; }\n.sectary-option-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; border: 1px solid var(--s-border); border-radius: 4px; background: var(--s-panel); color: var(--s-on-accent); font-size: 11px; line-height: 1; }\n.sectary-option.is-active .sectary-option-mark { border-color: transparent; background: var(--s-accent); }\n.sectary-option-label { display: block; overflow-wrap: anywhere; }\n.sectary-option-desc { display: block; margin-top: 2px; font-size: 12px; color: var(--s-muted); overflow-wrap: anywhere; }\n.sectary-task-detail { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-followup { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--s-border); }\n.sectary-advanced-toggle { align-self: flex-start; padding-left: 0; }\n.sectary-soul-editor { min-height: 280px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; }\n.sectary-bytes { margin-left: auto; font-size: 12px; color: var(--s-muted); white-space: nowrap; }\n.sectary-bytes.is-over { color: var(--s-danger-text); font-weight: 600; }\n.sectary-soul-bar { padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-token-ready { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-token-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-token-value { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; user-select: all; }\n.sectary-token-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }\n.sectary-toast { position: absolute; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: flex-start; gap: 10px; max-width: min(440px, calc(100% - 48px)); padding: 10px 12px 10px 14px; border-radius: 10px; background: var(--s-text); color: var(--s-bg); box-shadow: 0 10px 28px color-mix(in srgb, var(--s-text) 22%, transparent); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-toast-ok { border-left: 4px solid var(--s-success); }\n.sectary-toast-error { border-left: 4px solid var(--s-danger); }\n.sectary-toast-close { flex-shrink: 0; padding: 0 2px; border: none; background: transparent; color: inherit; font-size: 17px; line-height: 1.2; opacity: 0.75; }\n.sectary-toast-close:hover { opacity: 1; }\n@keyframes sectary-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (max-width: 720px) {\n  .sectary-root { padding: 0 12px 12px; }\n  .sectary-header { padding-top: 12px; }\n  .sectary-grid-2 { grid-template-columns: minmax(0, 1fr); }\n  .sectary-msg, .sectary-msg-user { max-width: 100%; }\n  .sectary-toast { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }\n  .sectary-interactions-inline { max-height: 50%; }\n}\n@media (max-width: 480px) {\n  .sectary-title { font-size: 16px; }\n  .sectary-tab { padding: 8px 10px; }\n  .sectary-card { padding: 12px; }\n  .sectary-btn { padding: 6px 10px; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sectary-root * { transition: none !important; animation: none !important; }\n}\n\n\n.sectary-root.sectary-chat { padding: 0; }\n.sectary-chat-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px; min-height: 62px; border-bottom: 1px solid color-mix(in srgb, var(--s-text) 7%, transparent); }\n.sectary-shared-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }\n.sectary-shared-mark { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--s-accent); color: var(--s-on-accent); }\n.sectary-chat-name, .sectary-settings-name { font-size: 16px; font-weight: 650; line-height: 1.2; letter-spacing: 0.005em; }\n.sectary-chat-role, .sectary-settings-subtitle { margin-top: 2px; font-size: 11px; line-height: 1.35; color: var(--s-muted); }\n.sectary-status { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 12px; color: var(--s-muted); white-space: nowrap; }\n.sectary-status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--s-muted); }\n.sectary-status.is-ready .sectary-status-dot { background: var(--s-success); }\n.sectary-chat-header-meta { display: flex; align-items: center; gap: 12px; flex: none; }\n.sectary-native-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border: none; border-radius: 7px; background: transparent; color: color-mix(in srgb, var(--s-accent) 78%, var(--s-text)); font-size: 11.5px; font-weight: 550; line-height: 1.4; white-space: nowrap; }\n.sectary-root .sectary-native-link:hover { background: var(--s-accent-soft); color: var(--s-text); }\n.sectary-chat > .sectary-banner, .sectary-settings > .sectary-banner { flex-shrink: 0; margin: 10px 28px 0; }\n.sectary-conversation { gap: 0; }\n.sectary-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 28px 8px; scrollbar-width: thin; }\n.sectary-thread-inner { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 880px; min-height: 100%; margin: 0 auto; }\n.sectary-turn { display: flex; flex-direction: column; gap: 12px; min-width: 0; }\n.sectary-chat-user-row { display: flex; justify-content: flex-end; padding-left: 12%; }\n.sectary-chat-bubble { max-width: 76%; padding: 9px 15px; border-radius: 16px 16px 5px 16px; background: color-mix(in srgb, var(--s-text) 6%, var(--s-panel)); color: var(--s-text); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-chat-assistant { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }\n.sectary-chat-avatar { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; margin-top: 2px; border-radius: 8px; background: var(--s-accent-soft); color: var(--s-accent); }\n.sectary-chat-avatar.is-spacer { visibility: hidden; }\n.sectary-chat-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }\n.sectary-chat-cardwrap { align-items: stretch; }\n.sectary-chat-text { color: var(--s-text); font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }\n.sectary-chat-text.is-streaming::after { content: '▍'; margin-left: 2px; color: var(--s-accent); animation: sectary-pulse 1.1s ease-in-out infinite; }\n.sectary-chat-assistant.is-error .sectary-chat-text { color: var(--s-danger-text); }\n.sectary-chat-streaming { margin-top: 2px; }\n.sectary-chat-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 480px; margin: auto; padding: 48px 16px; text-align: center; }\n.sectary-chat-empty-mark { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 13px; background: var(--s-accent-soft); color: var(--s-accent); }\n.sectary-chat-empty-title { margin: 6px 0 0; font-size: 17px; font-weight: 650; color: var(--s-text); }\n.sectary-chat-empty-hint { margin: 0; font-size: 13px; line-height: 1.65; color: var(--s-muted); overflow-wrap: anywhere; }\n.sectary-load-older { align-self: center; flex-shrink: 0; }\n.sectary-dispatch-card { width: 100%; min-width: 0; border: 1px solid var(--s-border); border-radius: 14px; background: var(--s-panel); overflow: hidden; }\n.sectary-dispatch-head { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; }\n.sectary-dispatch-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none; border-radius: 7px; background: var(--s-accent-soft); color: var(--s-accent); }\n.sectary-dispatch-title { flex: 1; min-width: 0; margin: 0; color: var(--s-text); font-size: 13px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }\n.sectary-dispatch-badge { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--s-text) 9%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--s-text) 5%, transparent); color: var(--s-muted); font-size: 11px; font-weight: 550; line-height: 1.45; white-space: nowrap; }\n.sectary-dispatch-badge-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: currentColor; }\n.sectary-dispatch-badge.is-running, .sectary-dispatch-badge.is-pending_dispatch { border-color: color-mix(in srgb, var(--s-accent) 28%, transparent); background: var(--s-accent-soft); color: var(--s-accent); }\n.sectary-dispatch-badge.is-completed, .sectary-dispatch-badge.is-active { border-color: color-mix(in srgb, var(--s-success) 32%, transparent); background: color-mix(in srgb, var(--s-success) 12%, transparent); color: var(--s-success-text); }\n.sectary-dispatch-badge.is-waiting_interaction, .sectary-dispatch-badge.is-paused { border-color: color-mix(in srgb, var(--s-warn) 40%, transparent); background: color-mix(in srgb, var(--s-warn) 12%, transparent); color: var(--s-warn-text); }\n.sectary-dispatch-badge.is-failed { border-color: color-mix(in srgb, var(--s-danger) 38%, transparent); background: color-mix(in srgb, var(--s-danger) 12%, transparent); color: var(--s-danger-text); }\n.sectary-dispatch-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 10px 44px; }\n.sectary-dispatch-progress { display: flex; align-items: flex-start; gap: 7px; color: var(--s-text); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-dispatch-pulse { width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 50%; background: var(--s-accent); animation: sectary-pulse 1.2s ease-in-out infinite; }\n.sectary-dispatch-result { color: var(--s-text); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-dispatch-result.is-error { color: var(--s-danger-text); }\n.sectary-dispatch-hint { color: var(--s-muted); font-size: 11.5px; line-height: 1.55; overflow-wrap: anywhere; }\n.sectary-dispatch-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 12px; border-top: 1px solid color-mix(in srgb, var(--s-text) 7%, transparent); }\n.sectary-dispatch-meta { color: var(--s-muted); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.sectary-dispatch-link { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px; border: none; border-radius: 6px; background: transparent; color: var(--s-accent); font-size: 12px; font-weight: 550; line-height: 1.4; }\n.sectary-root .sectary-dispatch-link:hover { background: var(--s-accent-soft); }\n.sectary-schedule-body { display: flex; flex-direction: column; gap: 4px; padding: 0 12px 10px 44px; }\n.sectary-schedule-when { display: flex; align-items: flex-start; gap: 6px; color: var(--s-text); font-size: 12.5px; font-weight: 550; line-height: 1.55; overflow-wrap: anywhere; }\n.sectary-schedule-when svg { flex: none; margin-top: 3px; }\n.sectary-schedule-hint { color: var(--s-muted); font-size: 11.5px; line-height: 1.55; }\n.sectary-task-interaction { min-width: 0; }\n.sectary-dispatch-body .sectary-card.sectary-interaction { padding: 10px; border-radius: 10px; background: var(--s-bg); }\n.sectary-chat-interaction { display: flex; flex-direction: column; margin-left: 38px; min-width: 0; }\n.sectary-chat-interaction .sectary-card { width: 100%; }\n.sectary-chat-composer-wrap { flex: none; padding: 6px 28px 11px; background: var(--s-bg); }\n.sectary-chat-composer { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 820px; margin: 0 auto; padding: 11px 11px 9px 15px; border: 1px solid color-mix(in srgb, var(--s-text) 13%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--s-text) 3%, var(--s-panel)); transition: border-color 0.12s ease; }\n.sectary-chat-composer:focus-within { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-chat-input { width: 100%; min-height: 24px; max-height: 160px; padding: 0; border: none; background: transparent; color: var(--s-text); outline: none; resize: none; field-sizing: content; overflow-y: auto; font-size: 14px; line-height: 1.55; }\n.sectary-chat-input:focus-visible { outline: none; }\n.sectary-chat-input::placeholder { color: var(--s-muted); opacity: 1; }\n.sectary-chat-input:disabled { opacity: 0.65; cursor: not-allowed; }\n.sectary-chat-composer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }\n.sectary-chat-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; border-radius: 7px; background: var(--s-accent-soft); color: color-mix(in srgb, var(--s-accent) 78%, var(--s-text)); font-size: 11px; font-weight: 550; line-height: 1.4; white-space: nowrap; }\n.sectary-chat-composer-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }\n.sectary-chat-send, .sectary-chat-stop { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; padding: 0; border-radius: 9px; }\n.sectary-chat-send { border: none; background: var(--s-accent); color: var(--s-on-accent); }\n.sectary-chat-send:hover:not(:disabled) { background: color-mix(in srgb, var(--s-accent) 88%, var(--s-text)); }\n.sectary-chat-send:disabled { border: 1px solid var(--s-border); background: var(--s-panel); color: var(--s-muted); opacity: 1; cursor: not-allowed; }\n.sectary-chat-stop { border: 1px solid color-mix(in srgb, var(--s-danger) 35%, var(--s-border)); background: transparent; color: var(--s-danger-text); }\n.sectary-chat-stop:hover:not(:disabled) { border-color: var(--s-danger); background: color-mix(in srgb, var(--s-danger) 10%, transparent); }\n.sectary-chat-stop:disabled { opacity: 0.5; cursor: not-allowed; }\n.sectary-chat-stopbusy { font-size: 13px; line-height: 1; }\n.sectary-chat-composer-hint { max-width: 820px; margin: 7px auto 0; color: var(--s-muted); font-size: 10.5px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }\n.sectary-composer-error { max-width: 820px; margin: 0 auto 7px; text-align: center; }\n.sectary-root.sectary-settings { height: auto; min-height: 0; padding: 0; overflow: visible; background: transparent; }\n.sectary-settings-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; padding-bottom: 2px; }\n.sectary-settings-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }\n.sectary-settings .sectary-panel { flex: none; overflow: visible; padding: 0; gap: 12px; }\n.sectary-settings > .sectary-banner { margin: 0; }\n.sectary-settings .sectary-toast { position: fixed; right: 28px; bottom: 28px; z-index: 1000; }\n@media (max-width: 720px) {\n  .sectary-chat-header { padding: 10px 14px; min-height: 54px; }\n  .sectary-chat-role { max-width: 48vw; }\n  .sectary-chat-header-meta { gap: 8px; }\n  .sectary-native-link span { display: none; }\n  .sectary-chat > .sectary-banner, .sectary-settings > .sectary-banner { margin: 10px 14px 0; }\n  .sectary-thread { padding: 12px 14px 8px; }\n  .sectary-chat-user-row { padding-left: 0; }\n  .sectary-chat-bubble { max-width: 88%; }\n  .sectary-chat-composer-wrap { padding: 6px 14px 10px; }\n  .sectary-chat-interaction { margin-left: 0; }\n  .sectary-dispatch-head { align-items: flex-start; flex-wrap: wrap; }\n  .sectary-dispatch-badge { margin-left: 32px; }\n  .sectary-dispatch-body, .sectary-schedule-body { padding-left: 12px; }\n}\n@media (max-width: 480px) {\n  .sectary-chat-avatar { display: none; }\n  .sectary-chat-interaction { margin-left: 0; }\n  .sectary-chat-composer-actions { gap: 4px; }\n  .sectary-chat-chip { white-space: normal; }\n}\n" },
     },
   }),
 })

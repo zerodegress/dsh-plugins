@@ -73,7 +73,6 @@ export class SectaryService extends Service {
     pending = new Map();
     workerIndex = new Map();
     workerReplies = new Map();
-    workerWaits = new Map();
     preWaitStatus = new Map();
     taskQueues = new Map();
     notifyKeys = new Map();
@@ -746,6 +745,7 @@ export class SectaryService extends Service {
         this.ctx.on('agent/assistant-stream', ({ agent, frame }) => { this.onAssistantStream(agent, frame); });
         this.ctx.on('agent/status', ({ agent, status }) => { this.onAgentStatus(agent, status); });
         this.ctx.on('agent/disposed', ({ agent }) => { this.onAgentDisposed(agent); });
+        this.ctx.on('schedule/changed', () => { this.publishInvalidate(['schedules', 'conversation']); });
         this.ctx.on('user-questions/request', (request, next) => this.answerQuestion(request, next), { prepend: true });
         this.ctx.on('approval/request', (request, next) => this.answerApproval(request, next), { prepend: true });
     }
@@ -775,6 +775,8 @@ export class SectaryService extends Service {
                 if (message.source.kind !== 'user')
                     return false;
                 const text = textOf(message.content);
+                if (/^\[Sectary task task-[^\]]+\] /u.test(text))
+                    return false;
                 this.history.set(event.seq, {
                     id: String(message.id),
                     role: 'user',
@@ -954,7 +956,8 @@ export class SectaryService extends Service {
             await table.put(taskId, next);
             this.publishInvalidate(['tasks']);
             if (status !== 'waiting_interaction') {
-                await this.notifyCoreAboutTask(next, `turn:${turn}:${kind}`, `turn ${turn} ${kind}${errorText === undefined ? '' : `: ${errorText}`}`);
+                const label = status === 'completed' ? 'completed the work' : status === 'failed' ? 'failed' : status === 'cancelled' ? 'was cancelled' : status === 'orphaned' ? 'lost contact' : `ended with ${kind}`;
+                await this.notifyCoreAboutTask(next, `turn:${turn}:${kind}`, label);
             }
         }).catch(error => this.warn('failed to finalize task turn', error));
     }
@@ -1082,15 +1085,14 @@ export class SectaryService extends Service {
         if (agent === undefined)
             return next();
         const agentId = String(agent.id);
-        if (this.coreId === undefined || agentId !== String(this.coreId)) {
-            if (!this.workerIndex.has(agentId))
+        const taskId = this.isManagedAgent(agentId) ? undefined : this.workerIndex.get(agentId);
+        if (!this.isManagedAgent(agentId) && taskId === undefined)
+            return next();
+        if (request.signal?.aborted === true) {
+            if (taskId !== undefined)
                 return next();
-            if (request.signal?.aborted === true)
-                return next();
-            return this.observeWorkerInteraction(agentId, 'question', () => next());
-        }
-        if (request.signal?.aborted === true)
             throw new Error('aborted');
+        }
         const interactionId = randomUUID();
         const questions = request.questions.map(item => ({
             id: item.id,
@@ -1104,6 +1106,7 @@ export class SectaryService extends Service {
         const interaction = {
             id: interactionId,
             kind: 'question',
+            ...(taskId === undefined ? {} : { taskId }),
             createdAt: Date.now(),
             toolName: 'ask_user_question',
             ...(first?.question === undefined ? {} : { title: first.question }),
@@ -1115,18 +1118,15 @@ export class SectaryService extends Service {
     }
     async answerApproval(request, next) {
         const agentId = String(request.agent.id);
-        if (this.coreId === undefined || agentId !== String(this.coreId)) {
-            if (!this.workerIndex.has(agentId))
-                return next();
-            if (request.signal?.aborted === true)
-                return next();
-            return this.observeWorkerInteraction(agentId, 'approval', () => next());
-        }
+        const taskId = this.isManagedAgent(agentId) ? undefined : this.workerIndex.get(agentId);
+        if (!this.isManagedAgent(agentId) && taskId === undefined)
+            return next();
         if (request.signal?.aborted === true)
-            return 'cancelled';
+            return taskId === undefined ? 'cancelled' : next();
         const interaction = {
             id: randomUUID(),
             kind: 'approval',
+            ...(taskId === undefined ? {} : { taskId }),
             createdAt: Date.now(),
             toolName: request.toolName,
             title: request.toolName,
@@ -1225,11 +1225,13 @@ export class SectaryService extends Service {
                 const current = table.get(taskId);
                 if (current === undefined)
                     return;
+                if (current.status === 'waiting_interaction' || current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned')
+                    return;
                 this.preWaitStatus.set(taskId, current.status);
                 const next = { ...current, status: 'waiting_interaction', updatedAt: new Date().toISOString() };
                 await table.put(taskId, next);
                 this.publishInvalidate(['tasks']);
-                await this.notifyCoreAboutTask(next, `wait:${entry.interaction.id}`, `is waiting for human interaction (${entry.interaction.kind})`);
+                await this.notifyCoreAboutTask(next, `wait:${entry.interaction.id}`, `is waiting for the user's ${entry.interaction.kind}`);
             });
         }
         catch (error) {
@@ -1241,47 +1243,6 @@ export class SectaryService extends Service {
         if (taskId === undefined)
             return;
         await this.restoreWorkerInteraction(taskId);
-    }
-    async observeWorkerInteraction(agentId, kind, run) {
-        const taskId = this.workerIndex.get(agentId);
-        if (taskId === undefined)
-            return run();
-        const key = `wait:${randomUUID()}`;
-        let marked = false;
-        this.addWorkerWait(agentId, 1);
-        try {
-            try {
-                await this.queueTask(taskId, async () => {
-                    const table = this.requireDomainSync().table('tasks');
-                    const current = table.get(taskId);
-                    if (current === undefined)
-                        return;
-                    if (current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned')
-                        return;
-                    if (current.status === 'waiting_interaction')
-                        return;
-                    this.preWaitStatus.set(taskId, current.status);
-                    const next = { ...current, status: 'waiting_interaction', updatedAt: new Date().toISOString() };
-                    await table.put(taskId, next);
-                    this.publishInvalidate(['tasks']);
-                    await this.notifyCoreAboutTask(next, key, `is waiting for human interaction (${kind})`);
-                    marked = true;
-                });
-            }
-            catch (error) {
-                this.warn('failed to mark worker interaction', error);
-            }
-            try {
-                return await run();
-            }
-            finally {
-                if (marked)
-                    await this.restoreWorkerInteraction(taskId).catch(error => this.warn('failed to restore task after interaction', error));
-            }
-        }
-        finally {
-            this.addWorkerWait(agentId, -1);
-        }
     }
     async restoreWorkerInteraction(taskId) {
         const previous = this.preWaitStatus.get(taskId);
@@ -1295,6 +1256,8 @@ export class SectaryService extends Service {
                 if (current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned')
                     return;
                 if (current.status !== 'waiting_interaction')
+                    return;
+                if (this.hasPendingFor(current.workerSessionId))
                     return;
                 const agent = this.ctx.agents.get(SessionId(current.workerSessionId));
                 const status = agent?.status === 'running' ? 'running' : (previous && previous !== 'waiting_interaction' ? previous : 'running');
@@ -1323,19 +1286,10 @@ export class SectaryService extends Service {
         }
     }
     hasPendingFor(agentId) {
-        if ((this.workerWaits.get(agentId) ?? 0) > 0)
-            return true;
         for (const entry of this.pending.values())
             if (entry.agentId === agentId)
                 return true;
         return false;
-    }
-    addWorkerWait(agentId, delta) {
-        const next = (this.workerWaits.get(agentId) ?? 0) + delta;
-        if (next <= 0)
-            this.workerWaits.delete(agentId);
-        else
-            this.workerWaits.set(agentId, next);
     }
     async notifyCoreAboutTask(record, key, summary) {
         const agent = this.coreHandle?.agent;
@@ -1346,11 +1300,12 @@ export class SectaryService extends Service {
         if (current === undefined || current.notifiedKey === key)
             return;
         await table.put(record.id, { ...current, notifiedKey: key });
-        const reply = current.lastReply === undefined ? '' : `\nLast reply: ${current.lastReply.slice(0, 4_000)}`;
+        const reply = current.lastReply === undefined ? '' : `\nLatest worker reply:\n${current.lastReply.slice(0, 4_000)}`;
         const error = current.error === undefined ? '' : `\nError: ${current.error}`;
-        const text = `[Sectary task ${current.id}] ${current.title}: ${summary}${reply}${error}`;
+        const text = `[Sectary worker update ${current.id}] "${current.title}" ${summary}.${reply}${error}\nKeep the user informed in this conversation and decide the next supervision step. You did not perform this work yourself.`;
+        const noticeSummary = `Sectary task: ${current.title} ${summary}`.slice(0, 120);
         try {
-            agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }));
+            agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'sectary', form: 'notice', summary: noticeSummary } }));
         }
         catch (error) {
             this.warn('failed to notify internal session', error);

@@ -187,9 +187,13 @@ test('worker events update lastReply and finalize task statuses and notification
   const followupsAfterDone = core.followups.length
   assert.equal(followupsAfterDone, 1)
   const notice = core.followups[0].content[0].text
-  assert.ok(notice.includes(`[Sectary task ${completed.id}]`))
-  assert.ok(notice.includes('Complete me: turn 1 completed'))
-  assert.ok(notice.includes('Last reply: All done'))
+  assert.ok(notice.includes(`[Sectary worker update ${completed.id}]`))
+  assert.ok(notice.includes('"Complete me" completed the work.'))
+  assert.ok(notice.includes('Latest worker reply:\nAll done'))
+  assert.equal(core.followups[0].source.kind, 'sectary')
+  assert.equal(core.followups[0].source.form, 'notice')
+  assert.ok(core.followups[0].source.summary.length <= 120)
+  assert.ok(core.followups[0].source.summary.includes('Sectary task: Complete me completed the work'))
   const storedDone = [...domain.table('tasks').entries()].map(([, record]) => record).find(record => record.id === completed.id)
   assert.equal(storedDone.notifiedKey, 'turn:1:completed')
   assert.equal(completedWorker.status, 'idle')

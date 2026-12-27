@@ -18,7 +18,7 @@
       config:
         id: sectary
         name: Sectary
-        description: A persistent personal secretary that dispatches and supervises tasks, manages schedules, and follows editable SOUL guidance.
+        description: A persistent personal secretary that arranges work through ordinary DSH sessions, supervises them, and reports outcomes in one conversation.
         order: 7
         plugins:
           - id: sectary-agent
@@ -31,10 +31,6 @@
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-schedule
             name: '@deepseek-ai/dsh-tool-schedule'
-          - id: tool-todo
-            name: '@deepseek-ai/dsh-tool-todo'
-            config:
-              allowParallelInProgress: true
           - id: compaction
             name: cordis:group
             group: true

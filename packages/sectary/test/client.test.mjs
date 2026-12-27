@@ -156,7 +156,7 @@ test('client bundle registers the package factory and only requests baseline mod
   assert.equal(typeof plugin.SectaryIcon, 'function')
 })
 
-test('client apply registers locale, main panel and sidebar entry through host slots', async () => {
+test('client apply registers locale, the single conversation, sidebar entry and settings section through host slots', async () => {
   const bundle = await read('lib/client.js')
   const registration = loadRegistration(bundle)
   const { React, jsxRuntime } = makeReactStubs()
@@ -186,12 +186,22 @@ test('client apply registers locale, main panel and sidebar entry through host s
   assert.equal(zh['model.reasoning'], '推理强度')
   assert.ok(enKeys.some(key => en[key] !== zh[key]), 'zh dictionary must be translated')
 
-  assert.deepEqual(client.injectCalls, ['main', 'sidebar.panellist'])
-  assert.equal(client.slotRegistrations.length, 2)
+  assert.equal(en['settings.nav'], 'Sectary')
+  assert.equal(en['settings.title'], 'Sectary settings')
+  assert.equal(zh['settings.subtitle'], '配置 Sectary 的模型与 API')
+  assert.equal(en['conv.dispatchOnly'], 'Schedules DSH sessions only')
+  assert.equal(zh['conv.workerLabel'], '独立 DSH 会话')
+
+  assert.deepEqual(client.injectCalls, ['main', 'sidebar.panellist', 'settings.section', 'settings.section.icon'])
+  assert.equal(client.slotRegistrations.length, 4)
   const main = client.slotRegistrations.find(item => item.options.name === 'main')
   const sidebar = client.slotRegistrations.find(item => item.options.name === 'sidebar.panellist')
+  const section = client.slotRegistrations.find(item => item.options.name === 'settings.section')
+  const settingsIcon = client.slotRegistrations.find(item => item.options.name === 'settings.section.icon')
   assert.ok(main)
   assert.ok(sidebar)
+  assert.ok(section)
+  assert.ok(settingsIcon)
   assert.equal(main.options.key, 'sectary')
   assert.equal(main.options.locale, 'sectary')
   assert.equal(main.options.id, undefined)
@@ -211,6 +221,18 @@ test('client apply registers locale, main panel and sidebar entry through host s
   assert.equal(typeof sidebar.options.label, 'function')
   assert.equal(sidebar.options.label(), 'Sectary')
 
+  assert.equal(section.options.id, 'sectary')
+  assert.equal(section.options.order, 30)
+  assert.equal(section.options.locale, 'sectary')
+  assert.equal(typeof section.component, 'function')
+  assert.equal(typeof section.options.label, 'function')
+  assert.equal(section.options.label(), 'Sectary')
+  assert.equal(typeof section.options.inject, 'function')
+  assert.deepEqual(Object.keys(section.options.inject()), ['bridge'])
+  assert.equal(settingsIcon.options.id, 'sectary')
+  assert.equal(settingsIcon.options.locale, 'sectary')
+  assert.equal(settingsIcon.component, plugin.SectaryIcon)
+
   assert.equal(injected.bridge.getConnectionState(), 'connected')
   const listener = () => {}
   const unsubscribe = injected.bridge.subscribeConnectionState(listener)
@@ -229,6 +251,8 @@ test('client apply registers locale, main panel and sidebar entry through host s
     'sectary: dictionaries',
     'sectary: main panel',
     'sectary: sidebar entry',
+    'sectary: settings section',
+    'sectary: settings icon',
   ])
   for (const effect of client.effects) {
     assert.equal(typeof effect.dispose, 'function', effect.label)
@@ -236,6 +260,8 @@ test('client apply registers locale, main panel and sidebar entry through host s
   }
   assert.equal(sidebar.disposed, 1)
   assert.equal(main.disposed, 1)
+  assert.equal(section.disposed, 1)
+  assert.equal(settingsIcon.disposed, 1)
 })
 
 test('client metadata exposes its stylesheet with theme-token only colors and no literal color leaks', async () => {
@@ -277,6 +303,21 @@ test('client metadata exposes its stylesheet with theme-token only colors and no
   assert.ok(source.includes('.sectary-input::placeholder, .sectary-textarea::placeholder { color: var(--s-muted); opacity: 1; }'))
   assert.equal(source.includes('transition: border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease'), false, 'button background must not animate between disabled and enabled palettes')
   assert.equal(/t\('soul\.(?:exists|missing)'\)/u.test(await read('client/control.tsx')), false, 'SOUL editor must not repeat a file-present badge')
+  for (const selector of [
+    '.sectary-chat-composer',
+    '.sectary-chat-chip',
+    '.sectary-chat-send:disabled',
+    '.sectary-chat-stop',
+    '.sectary-dispatch-card',
+    '.sectary-dispatch-badge.is-completed',
+    '.sectary-dispatch-badge.is-waiting_interaction',
+    '.sectary-dispatch-badge.is-failed',
+    '.sectary-schedule-when',
+    '.sectary-root.sectary-settings',
+    '.sectary-settings .sectary-toast',
+  ]) {
+    assert.ok(source.includes(selector), `stylesheet must cover ${selector}`)
+  }
 })
 
 test('client sources use only the host bridge and do not import DSH client runtimes or native conversation APIs', async () => {
@@ -335,7 +376,14 @@ test('client sources use only the host bridge and do not import DSH client runti
   assert.ok(sources.get('client/model.tsx').includes("'model.catalog'"))
   assert.ok(sources.get('client/model.tsx').includes("'model.select'"))
   assert.ok(sources.get('client/model.tsx').includes('reasoningEffort'))
-  assert.ok(sources.get('client/index.tsx').includes("key: 'nav.model'"))
+  assert.ok(sources.get('client/index.tsx').includes("name: 'settings.section'"))
+  assert.ok(sources.get('client/index.tsx').includes("name: 'settings.section.icon'"))
+  assert.ok(sources.get('client/settings.tsx').includes('<ModelPanel'))
+  assert.ok(sources.get('client/settings.tsx').includes('<ApiPanel'))
+  assert.ok(sources.get('client/conversation.tsx').includes("'tasks.list'"))
+  assert.ok(sources.get('client/conversation.tsx').includes("'schedules.list'"))
+  assert.equal(/TABS|sectary-tab|TasksPanel|SchedulesPanel|SoulPanel|InteractionsPanel/u.test(sources.get('client/index.tsx') + sources.get('client/conversation.tsx')), false)
+  assert.equal(/export function (?:TasksPanel|SchedulesPanel|SoulPanel)/u.test(sources.get('client/control.tsx')), false)
 })
 
 test('client translation keys exist in both dictionaries and the bundle embeds no documentation body', async () => {

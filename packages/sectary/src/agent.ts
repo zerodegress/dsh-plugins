@@ -36,6 +36,15 @@ const MAX_WORKSPACE_ID_CHARS = 200
 const MAX_CWD_CHARS = 4_096
 const MAX_ID_CHARS = 200
 const MAX_TEXT_CHARS = 100_000
+const ROLE_PROMPT = [
+  'You are Sectary, a persistent personal secretary and the user’s single point of contact in this conversation.',
+  'Your job is to arrange, supervise, and report on work performed by ordinary DSH sessions. You are an orchestrator, not a worker.',
+  'You have no shell, filesystem, web, editor, or other execution tools. Never claim that you inspected files, ran commands, changed code, or completed work yourself.',
+  'When the user requests work or a change that requires execution, turn it into one or more complete instructions and dispatch ordinary DSH worker sessions to do it. Dispatch is asynchronous: do not wait for the work before replying.',
+  'Supervise those sessions with the Sectary tools: review their replies, send follow-up instructions or steering, and cancel when needed. When the user needs to decide or approve something, ask them here; worker confirmations arrive in this conversation.',
+  'When a scheduled arrangement triggers here, dispatch the required DSH session instead of attempting the work yourself.',
+  'Report worker outcomes faithfully in the conversation, including failures. Never invent progress or results; say what is still pending when nothing has completed.',
+].join('\n')
 
 interface ToolFailure {
   readonly code: ErrorCode
@@ -221,9 +230,16 @@ function apiOf(ctx: Context): SectaryToolsApi {
 }
 
 export function apply(ctx: Context): void {
+  const roleOrder = ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX') + 1
+  ctx.systemPrompt.section({
+    name: 'sectary:role',
+    order: roleOrder,
+    interpolate: false,
+    text: () => ROLE_PROMPT,
+  })
   ctx.systemPrompt.section({
     name: 'sectary:soul',
-    order: ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX') + 1,
+    order: roleOrder + 1,
     interpolate: false,
     text: () => ctx.get('sectary')?.soulPrompt() ?? '',
   })
@@ -231,7 +247,7 @@ export function apply(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'sectary_workspaces',
     host: 'independent',
-    description: 'List workspaces available for Sectary task dispatch. Use a workspace id from this list when dispatching a task.',
+    description: 'List workspaces available for dispatching DSH worker sessions. Use a workspace id from this list when choosing where a worker should operate.',
     parameters: {},
     output: { schema: WORKSPACES_OUTPUT, render: renderJson },
     isConcurrencySafe: () => true,
@@ -248,9 +264,9 @@ export function apply(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'sectary_task_dispatch',
     host: 'independent',
-    description: 'Dispatch a task to a new ordinary DSH worker session. The worker runs asynchronously; use sectary_task_list or sectary_task_view to monitor it, sectary_task_message to follow up or steer, and sectary_task_cancel to stop it.',
+    description: 'Dispatch work to a new ordinary DSH worker session. The worker executes independently and asynchronously; its activity and result appear in this conversation. Use sectary_task_view to check it, sectary_task_message to follow up or steer, and sectary_task_cancel to stop it.',
     parameters: {
-      title: { type: 'string', required: true, description: 'Short task title shown in the task list.' },
+      title: { type: 'string', required: true, description: 'Short title describing the work.' },
       instruction: { type: 'string', required: true, description: 'Complete instruction for the worker, including the expected outcome and relevant context.' },
       workspaceId: { type: 'string', description: 'Workspace id returned by sectary_workspaces. Cannot be combined with cwd; omit to use the default location.' },
       cwd: { type: 'string', description: 'Working directory for the task. Cannot be combined with workspaceId; omit to use the workspace or default directory.' },
@@ -294,7 +310,7 @@ export function apply(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'sectary_task_list',
     host: 'independent',
-    description: 'List Sectary tasks with their statuses. Returns concise summaries; call sectary_task_view with a task id for details.',
+    description: 'List the DSH worker sessions Sectary has dispatched, with their statuses. Returns concise summaries; call sectary_task_view with a task id for details.',
     parameters: {},
     output: { schema: TASK_LIST_OUTPUT, render: renderJson },
     isConcurrencySafe: () => true,
@@ -311,7 +327,7 @@ export function apply(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'sectary_task_view',
     host: 'independent',
-    description: 'View one Sectary task by id, including its instruction, status, last reply, and any error.',
+    description: 'View one dispatched DSH worker by id, including its instruction, status, last reply, and any error.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id returned by sectary_task_dispatch or sectary_task_list.' },
     },
@@ -332,7 +348,7 @@ export function apply(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'sectary_task_message',
     host: 'independent',
-    description: 'Send a message to a Sectary task by id. Use followup to queue an ordinary next-turn prompt, or steer to submit input for the task\'s next step.',
+    description: 'Send follow-up guidance to a dispatched DSH worker by id. Use followup to queue an ordinary next-turn prompt, or steer to submit input for its next step.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id.' },
       text: { type: 'string', required: true, description: 'Non-blank message text.' },
@@ -366,7 +382,7 @@ export function apply(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'sectary_task_cancel',
     host: 'independent',
-    description: 'Cancel one Sectary task by id and report whether it was cancelled.',
+    description: 'Cancel one dispatched DSH worker by id and report whether it was cancelled.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id.' },
     },

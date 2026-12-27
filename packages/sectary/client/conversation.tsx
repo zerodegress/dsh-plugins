@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import type { ConversationHistory, ConversationMessage, InteractionAnswer, PendingInteraction, PendingQuestion } from '../src/shared.ts'
+import type { ConversationHistory, ConversationMessage, InteractionAnswer, PendingInteraction, PendingQuestion, ScheduleView, TaskView } from '../src/shared.ts'
 import { errorText, formatTime, isAbort, requestId } from './common.tsx'
 import type { Call } from './common.tsx'
+import { SectaryIcon } from './icon.tsx'
 import type { StreamingReply, Translate } from './types.ts'
 
 interface InteractionCardProps {
@@ -123,38 +124,212 @@ function InteractionCard({ item, call, t, onResolved, onRefresh }: InteractionCa
   )
 }
 
-export interface InteractionsPanelProps {
+function TaskGlyph() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m7 9 3 3-3 3M13 15h4" /></svg>
+}
+
+function CalendarGlyph({ size = 15 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" /></svg>
+}
+
+function ClockGlyph() {
+  return <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+}
+
+function ShieldGlyph() {
+  return <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 7v6c0 5 3.4 7.7 8 8 4.6-.3 8-3 8-8V7l-8-4Z" /><path d="m8.5 12 2.3 2.3 4.7-4.6" /></svg>
+}
+
+function SendGlyph() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+}
+
+function StopGlyph() {
+  return <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+}
+
+function ExternalGlyph() {
+  return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+}
+
+function clipText(text: string, limit: number): string {
+  return text.length <= limit ? text : `${text.slice(0, limit)}…`
+}
+
+function taskTime(task: TaskView): number {
+  const value = Date.parse(task.createdAt)
+  return Number.isNaN(value) ? 0 : value
+}
+
+function scheduleTime(schedule: ScheduleView): number {
+  const value = Date.parse(schedule.createdAt ?? schedule.updatedAt ?? schedule.nextAt ?? '')
+  return Number.isNaN(value) ? Number.MAX_SAFE_INTEGER : value
+}
+
+interface TurnBlock {
+  key: string
+  start?: number
+  nextStart?: number
+  lastTurn?: number
+  messages: ConversationMessage[]
+  tasks: TaskView[]
+  schedules: ScheduleView[]
+}
+
+function buildBlocks(messages: ConversationMessage[], tasks: TaskView[], schedules: ScheduleView[]): TurnBlock[] {
+  const visible = messages.filter(message => message.role !== 'tool' && message.text.trim() !== '')
+  const blocks: TurnBlock[] = []
+  for (const message of visible) {
+    const previous = blocks.at(-1)
+    const startsBlock = message.role === 'user' || previous === undefined
+      || (message.role === 'assistant' && message.turn !== undefined && previous.lastTurn !== undefined && message.turn !== previous.lastTurn)
+    let block = previous
+    if (startsBlock || block === undefined) {
+      block = { key: `block-${blocks.length}-${message.id}`, messages: [], tasks: [], schedules: [] }
+      blocks.push(block)
+    }
+    block.messages.push(message)
+    if (message.turn !== undefined) block.lastTurn = message.turn
+  }
+  if (blocks.length === 0) blocks.push({ key: 'block-only-cards', messages: [], tasks: [], schedules: [] })
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index]
+    if (block === undefined) continue
+    const first = block.messages[0]
+    if (first !== undefined) block.start = first.time
+    const next = blocks[index + 1]
+    if (next !== undefined) block.nextStart = next.messages[0]?.time
+  }
+  const firstStart = blocks[0]?.start
+  let oldest: TurnBlock | undefined
+  const place = (time: number): TurnBlock => {
+    const firstBlock = blocks[0]
+    if (firstBlock === undefined) {
+      const created = { key: 'block-cards', messages: [], tasks: [], schedules: [] }
+      blocks.push(created)
+      return created
+    }
+    if (firstStart !== undefined && time < firstStart) {
+      if (oldest === undefined) {
+        oldest = { key: 'block-oldest-cards', start: time, nextStart: firstStart, messages: [], tasks: [], schedules: [] }
+        blocks.unshift(oldest)
+      }
+      return oldest
+    }
+    for (const block of blocks) {
+      if (block.key === 'block-oldest-cards') continue
+      if (block.nextStart === undefined || time < block.nextStart) return block
+    }
+    return blocks.at(-1) ?? firstBlock
+  }
+  const orderedTasks = [...tasks].sort((left, right) => taskTime(left) - taskTime(right))
+  for (const task of orderedTasks) place(taskTime(task)).tasks.push(task)
+  const orderedSchedules = [...schedules].sort((left, right) => scheduleTime(left) - scheduleTime(right))
+  for (const schedule of orderedSchedules) place(scheduleTime(schedule)).schedules.push(schedule)
+  return blocks
+}
+
+const WEEKDAY_KEYS: Readonly<Record<string, string>> = { MO: 'mon', TU: 'tue', WE: 'wed', TH: 'thu', FR: 'fri', SA: 'sat', SU: 'sun' }
+
+function scheduleRuleLabel(schedule: ScheduleView, t: Translate): string {
+  const timing = schedule.timing
+  if (typeof timing !== 'object' || timing === null || Array.isArray(timing)) return ''
+  const raw = (timing as Record<string, unknown>).rrule
+  if (typeof raw !== 'string') return ''
+  const rule = raw.split(/\r?\n/u).map(line => line.trim()).find(line => line.toUpperCase().startsWith('RRULE:'))?.slice(6) ?? raw.trim()
+  const fields = new Map<string, string>()
+  for (const part of rule.split(';')) {
+    const [name, value] = part.split('=', 2)
+    if (name !== undefined && value !== undefined) fields.set(name.toUpperCase(), value)
+  }
+  const frequency = fields.get('FREQ')?.toUpperCase()
+  const hours = fields.get('BYHOUR')?.split(',') ?? []
+  const minutes = fields.get('BYMINUTE')?.split(',') ?? []
+  const days = fields.get('BYDAY')?.split(',') ?? []
+  if (hours.length > 1 || minutes.length > 1 || days.some(day => !Object.hasOwn(WEEKDAY_KEYS, day))) return rule
+  let base = ''
+  if (frequency === 'WEEKLY' && days.length > 0) {
+    const labels = days.map(day => t(`conv.weekday.${WEEKDAY_KEYS[day]}`))
+    base = t('conv.schedule.weekly', { days: labels.join(t('conv.weekdaySeparator')) })
+  } else if (frequency === 'DAILY') base = t('conv.schedule.daily')
+  else if (frequency === 'HOURLY') base = t('conv.schedule.hourly')
+  else return rule
+  if (hours.length === 1 && minutes.length <= 1) {
+    const hour = Number(hours[0])
+    const minute = minutes.length === 1 ? Number(minutes[0]) : 0
+    if (Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+      const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+      return t('conv.schedule.withTime', { rule: base, time })
+    }
+  }
+  return base
+}
+
+interface TaskCardProps {
+  task: TaskView
   interactions: PendingInteraction[]
   call: Call
   t: Translate
   onResolved: (id: string) => void
   onRefresh: () => void
-  embedded?: boolean
+  onOpenWorker: (sessionId: string) => void
 }
 
-export function InteractionsPanel({ interactions, call, t, onResolved, onRefresh, embedded = false }: InteractionsPanelProps) {
-  if (interactions.length === 0) {
-    if (embedded) return null
-    return <div className="sectary-empty"><h2 className="sectary-empty-title">{t('interactions.title')}</h2><p className="sectary-muted">{t('interactions.none')}</p></div>
-  }
+function TaskCard({ task, interactions, call, t, onResolved, onRefresh, onOpenWorker }: TaskCardProps) {
+  const pending = interactions.filter(item => item.taskId === task.id)
+  const latest = task.lastReply?.trim() ?? ''
+  const running = task.status === 'running' || task.status === 'pending_dispatch' || task.status === 'waiting_interaction'
   return (
-    <section className={embedded ? 'sectary-interactions-inline' : 'sectary-interactions'} aria-label={t('interactions.title')}>
-      <div className="sectary-section-head"><h2 className="sectary-section-title">{t('interactions.title')}</h2><span className="sectary-count">{interactions.length}</span></div>
-      {interactions.map(item => <InteractionCard key={item.id} item={item} call={call} t={t} onResolved={onResolved} onRefresh={onRefresh} />)}
+    <section className={`sectary-dispatch-card is-${task.status}`} aria-label={t('conv.workerCard')}>
+      <header className="sectary-dispatch-head">
+        <span className="sectary-dispatch-icon" aria-hidden="true"><TaskGlyph /></span>
+        <h3 className="sectary-dispatch-title">{task.title}</h3>
+        <span className={`sectary-dispatch-badge is-${task.status}`}><span className="sectary-dispatch-badge-dot" aria-hidden="true" />{t(`tasks.status.${task.status}`)}</span>
+      </header>
+      <div className="sectary-dispatch-body">
+        {running && (
+          <div className="sectary-dispatch-progress">
+            <span className="sectary-dispatch-pulse" aria-hidden="true" />
+            <span>{latest !== '' ? clipText(latest, 800) : t(`conv.taskProgress.${task.status}`)}</span>
+          </div>
+        )}
+        {task.status === 'waiting_interaction' && latest !== '' && <div className="sectary-dispatch-result">{clipText(latest, 1200)}</div>}
+        {task.status === 'completed' && (
+          <div className="sectary-dispatch-result">{latest !== '' ? clipText(latest, 4000) : t('conv.taskNoReply')}</div>
+        )}
+        {task.status === 'failed' && (
+          <div className="sectary-dispatch-result is-error">{latest !== '' ? clipText(latest, 1200) : task.error ?? t('conv.taskFailed')}</div>
+        )}
+        {task.status === 'cancelled' && <div className="sectary-dispatch-result">{t('conv.taskCancelled')}</div>}
+        {task.status === 'orphaned' && <div className="sectary-dispatch-result">{t('conv.taskOrphaned')}</div>}
+        {task.status === 'waiting_interaction' && pending.length === 0 && <div className="sectary-dispatch-hint">{t('conv.taskWaitingHint')}</div>}
+        {pending.map(item => <div key={item.id} className="sectary-task-interaction"><InteractionCard item={item} call={call} t={t} onResolved={onResolved} onRefresh={onRefresh} /></div>)}
+      </div>
+      <footer className="sectary-dispatch-footer">
+        <span className="sectary-dispatch-meta">{task.agentPreset === undefined ? t('conv.workerLabel') : `${t('conv.workerLabel')} · ${task.agentPreset}`}</span>
+        <button type="button" className="sectary-dispatch-link" onClick={() => onOpenWorker(task.workerSessionId)}>{t('conv.openSession')}<ExternalGlyph /></button>
+      </footer>
     </section>
   )
 }
 
-function mergeMessages(older: ConversationMessage[], newer: ConversationMessage[]): ConversationMessage[] {
-  const seen = new Set<string>()
-  const result: ConversationMessage[] = []
-  for (const message of [...older, ...newer]) {
-    const key = message.seq !== undefined ? `seq:${message.seq}:${message.id}` : `id:${message.id}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    result.push(message)
-  }
-  return result
+function ScheduleCard({ schedule, t }: { schedule: ScheduleView; t: Translate }) {
+  const rule = scheduleRuleLabel(schedule, t)
+  const next = schedule.nextAt === undefined ? '' : t('conv.schedule.next', { time: formatTime(schedule.nextAt) })
+  const timing = [rule, next].filter(part => part !== '').join(' · ')
+  return (
+    <section className={`sectary-dispatch-card sectary-schedule-card is-${schedule.status}`} aria-label={t('conv.scheduleCard')}>
+      <header className="sectary-dispatch-head">
+        <span className="sectary-dispatch-icon" aria-hidden="true"><CalendarGlyph /></span>
+        <h3 className="sectary-dispatch-title">{schedule.title}</h3>
+        <span className={`sectary-dispatch-badge is-${schedule.status}`}><span className="sectary-dispatch-badge-dot" aria-hidden="true" />{t(`schedules.status.${schedule.status}`)}</span>
+      </header>
+      <div className="sectary-schedule-body">
+        {timing !== '' && <div className="sectary-schedule-when"><ClockGlyph /><span>{timing}</span></div>}
+        <div className="sectary-schedule-hint">{t('conv.scheduleHint')}</div>
+      </div>
+    </section>
+  )
 }
 
 export interface ConversationPanelProps {
@@ -162,6 +337,7 @@ export interface ConversationPanelProps {
   t: Translate
   online: boolean
   available: boolean
+  unavailable?: boolean
   revision: number
   stream: StreamingReply | null
   onStreamClear: () => void
@@ -169,39 +345,52 @@ export interface ConversationPanelProps {
   interactions: PendingInteraction[]
   onInteractionResolved: (id: string) => void
   onInteractionRefresh: () => void
+  onOpenWorker: (sessionId: string) => void
 }
 
 export function ConversationPanel(props: ConversationPanelProps) {
-  const { call, t, online, available, revision, stream, onStreamClear, onRefresh, interactions, onInteractionResolved, onInteractionRefresh } = props
+  const { call, t, online, available, unavailable = false, revision, stream, onStreamClear, onRefresh, interactions, onInteractionResolved, onInteractionRefresh, onOpenWorker } = props
   const [messages, setMessages] = useState<ConversationMessage[]>([])
+  const [tasks, setTasks] = useState<TaskView[]>([])
+  const [schedules, setSchedules] = useState<ScheduleView[]>([])
   const [running, setRunning] = useState(false)
   const [truncated, setTruncated] = useState(false)
   const [nextBefore, setNextBefore] = useState<number | undefined>(undefined)
   const [loading, setLoading] = useState(true)
   const [olderBusy, setOlderBusy] = useState(false)
   const [draft, setDraft] = useState('')
-  const [mode, setMode] = useState<'followup' | 'steer'>('followup')
   const [sending, setSending] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState('')
   const scroller = useRef<HTMLDivElement | null>(null)
+  const stick = useRef(true)
   useEffect(() => {
     if (!online || !available) {
       setLoading(false)
-      if (!available) { setMessages([]); setRunning(false); setNextBefore(undefined); setTruncated(false) }
+      if (!available) { setMessages([]); setRunning(false); setNextBefore(undefined); setTruncated(false); setTasks([]); setSchedules([]) }
       return
     }
     const abort = new AbortController()
     setLoading(true)
     setError('')
-    call<ConversationHistory>('conversation.history', { limit: 100 }, abort.signal).then(result => {
+    const background = <T,>(operation: string): Promise<T[] | null> => call<T[]>(operation, {}, abort.signal).catch(err => {
+      if (abort.signal.aborted || isAbort(err)) return null
+      return null
+    })
+    void Promise.all([
+      call<ConversationHistory>('conversation.history', { limit: 100 }, abort.signal),
+      background<TaskView>('tasks.list'),
+      background<ScheduleView>('schedules.list'),
+    ]).then(([history, taskList, scheduleList]) => {
       if (abort.signal.aborted) return
-      setMessages(result.messages)
-      setRunning(result.running)
-      setTruncated(result.truncated)
-      setNextBefore(result.nextBefore)
+      setMessages(history.messages)
+      setRunning(history.running)
+      setTruncated(history.truncated)
+      setNextBefore(history.nextBefore)
+      if (taskList !== null) setTasks(taskList)
+      if (scheduleList !== null) setSchedules(scheduleList)
       setLoading(false)
-      if (!result.running) onStreamClear()
+      if (!history.running) onStreamClear()
     }).catch(err => {
       if (abort.signal.aborted || isAbort(err)) return
       setLoading(false)
@@ -211,15 +400,29 @@ export function ConversationPanel(props: ConversationPanelProps) {
   }, [online, available, revision, call, t, onStreamClear])
   useEffect(() => {
     const node = scroller.current
-    if (node !== null) node.scrollTop = node.scrollHeight
-  }, [messages, stream?.text])
+    if (node !== null && stick.current) node.scrollTop = node.scrollHeight
+  }, [messages, tasks, schedules, stream?.text, interactions])
+  const trackScroll = () => {
+    const node = scroller.current
+    if (node !== null) stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96
+  }
   const loadOlder = async () => {
     if (nextBefore === undefined || !online || olderBusy) return
     setOlderBusy(true)
     setError('')
     try {
       const older = await call<ConversationHistory>('conversation.history', { limit: 100, before: nextBefore })
-      setMessages(prev => mergeMessages(older.messages, prev))
+      const seen = new Set<string>()
+      setMessages(previous => {
+        const result: ConversationMessage[] = []
+        for (const message of [...older.messages, ...previous]) {
+          const key = message.seq !== undefined ? `seq:${message.seq}:${message.id}` : `id:${message.id}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          result.push(message)
+        }
+        return result
+      })
       setTruncated(older.truncated)
       setNextBefore(older.nextBefore)
     } catch (err) {
@@ -235,9 +438,10 @@ export function ConversationPanel(props: ConversationPanelProps) {
     setSending(true)
     setError('')
     try {
-      await call('conversation.send', { text, requestId: requestId(), mode })
+      await call('conversation.send', { text, requestId: requestId() })
       setDraft('')
       setRunning(true)
+      stick.current = true
       onStreamClear()
       onRefresh()
     } catch (err) {
@@ -265,59 +469,82 @@ export function ConversationPanel(props: ConversationPanelProps) {
   }
   const onSubmit = (event: FormEvent) => { event.preventDefault(); void send() }
   const ready = online && available
+  const visibleCount = messages.filter(message => message.role !== 'tool' && message.text.trim() !== '').length
+  const empty = visibleCount === 0 && tasks.length === 0 && schedules.length === 0 && stream === null
+  const blocks = buildBlocks(messages, tasks, schedules)
+  const coreInteractions = interactions.filter(item => item.taskId === undefined)
   return (
     <div className="sectary-conversation">
-      <InteractionsPanel embedded interactions={interactions} call={call} t={t} onResolved={onInteractionResolved} onRefresh={onInteractionRefresh} />
-      <div className="sectary-messages" ref={scroller} role="log" aria-live="polite" aria-label={t('nav.conversation')}>
-        {truncated && nextBefore !== undefined && (
-          <button type="button" className="sectary-btn sectary-btn-ghost sectary-load-older" disabled={olderBusy} onClick={() => void loadOlder()}>{olderBusy ? t('conv.loadingOlder') : t('conv.loadOlder')}</button>
-        )}
-        {!online && <p className="sectary-hint">{t('conv.offlineHint')}</p>}
-        {online && !available && <p className="sectary-hint">{t('conv.coreUnavailableHint')}</p>}
-        {loading && messages.length === 0 && <p className="sectary-hint">{t('state.loading')}</p>}
-        {!loading && ready && messages.length === 0 && !stream && (
-          <div className="sectary-empty sectary-conversation-empty"><h2 className="sectary-empty-title">{t('conv.emptyTitle')}</h2><p className="sectary-muted">{t('conv.emptyHint')}</p></div>
-        )}
-        {messages.map(message => {
-          const roleLabel = message.role === 'user' ? t('conv.you') : message.role === 'assistant' ? t('conv.assistant') : t('conv.tool')
-          return (
-            <article key={`${message.id}:${message.seq ?? 'x'}`} className={`sectary-msg sectary-msg-${message.role}${message.state === 'error' ? ' is-error' : ''}`}>
-              <header className="sectary-msg-head">
-                <span className="sectary-msg-role">{roleLabel}</span>
-                {message.role === 'tool' && message.toolName !== undefined && <span className="sectary-msg-toolname">{message.toolName}</span>}
-                {message.role === 'tool' && message.toolStatus !== undefined && <span className={`sectary-tool-status is-${message.toolStatus}`}>{t(`conv.toolStatus.${message.toolStatus}`)}</span>}
-                <time className="sectary-msg-time">{formatTime(message.time)}</time>
-              </header>
-              <div className="sectary-msg-body">{message.text}</div>
-            </article>
-          )
-        })}
-        {stream !== null && stream.text !== '' && (
-          <article className="sectary-msg sectary-msg-assistant sectary-msg-streaming">
-            <header className="sectary-msg-head"><span className="sectary-msg-role">{t('conv.assistant')}</span><span className="sectary-tag">{t('conv.streaming')}</span></header>
-            <div className="sectary-msg-body">{stream.text}</div>
-          </article>
-        )}
+      <div className="sectary-thread" ref={scroller} onScroll={trackScroll} role="log" aria-live="polite" aria-label={t('nav.conversation')}>
+        <div className="sectary-thread-inner">
+          {truncated && nextBefore !== undefined && (
+            <button type="button" className="sectary-btn sectary-btn-ghost sectary-load-older" disabled={olderBusy} onClick={() => void loadOlder()}>{olderBusy ? t('conv.loadingOlder') : t('conv.loadOlder')}</button>
+          )}
+          {!online && <p className="sectary-hint">{t('conv.offlineHint')}</p>}
+          {online && unavailable && <p className="sectary-hint">{t('conv.coreUnavailableHint')}</p>}
+          {loading && messages.length === 0 && tasks.length === 0 && schedules.length === 0 && <p className="sectary-hint">{t('state.loading')}</p>}
+          {!loading && ready && empty && (
+            <div className="sectary-chat-empty">
+              <span className="sectary-chat-empty-mark" aria-hidden="true"><SectaryIcon size={24} /></span>
+              <h2 className="sectary-chat-empty-title">{t('conv.emptyTitle')}</h2>
+              <p className="sectary-chat-empty-hint">{t('conv.emptyHint')}</p>
+            </div>
+          )}
+          {blocks.map(block => (
+            <div key={block.key} className="sectary-turn">
+              {block.messages.map(message => message.role === 'user' ? (
+                <div key={`${message.id}:${message.seq ?? 'x'}`} className="sectary-chat-user-row" aria-label={t('conv.you')}>
+                  <div className="sectary-chat-bubble">{message.text}</div>
+                </div>
+              ) : (
+                <div key={`${message.id}:${message.seq ?? 'x'}`} className={`sectary-chat-assistant${message.state === 'error' ? ' is-error' : ''}`} aria-label={t('conv.assistant')}>
+                  <span className="sectary-chat-avatar" aria-hidden="true"><SectaryIcon size={16} /></span>
+                  <div className="sectary-chat-body"><div className="sectary-chat-text">{message.text}</div></div>
+                </div>
+              ))}
+              {block.tasks.map(task => (
+                <div key={task.id} className="sectary-chat-assistant sectary-chat-cardrow">
+                  <span className="sectary-chat-avatar is-spacer" aria-hidden="true" />
+                  <div className="sectary-chat-body sectary-chat-cardwrap">
+                    <TaskCard task={task} interactions={interactions} call={call} t={t} onResolved={onInteractionResolved} onRefresh={onInteractionRefresh} onOpenWorker={onOpenWorker} />
+                  </div>
+                </div>
+              ))}
+              {block.schedules.map(schedule => (
+                <div key={schedule.id} className="sectary-chat-assistant sectary-chat-cardrow">
+                  <span className="sectary-chat-avatar is-spacer" aria-hidden="true" />
+                  <div className="sectary-chat-body sectary-chat-cardwrap"><ScheduleCard schedule={schedule} t={t} /></div>
+                </div>
+              ))}
+            </div>
+          ))}
+          {stream !== null && stream.text !== '' && (
+            <div className="sectary-chat-assistant sectary-chat-streaming" aria-label={t('conv.assistant')}>
+              <span className="sectary-chat-avatar" aria-hidden="true"><SectaryIcon size={16} /></span>
+              <div className="sectary-chat-body"><div className="sectary-chat-text is-streaming">{stream.text}</div></div>
+            </div>
+          )}
+          {coreInteractions.map(item => <div key={item.id} className="sectary-chat-interaction"><InteractionCard item={item} call={call} t={t} onResolved={onInteractionResolved} onRefresh={onInteractionRefresh} /></div>)}
+        </div>
       </div>
-      <div className="sectary-composer-wrap">
-        {running && <div className="sectary-running"><span className="sectary-dot" aria-hidden="true" />{t('conv.running')}</div>}
-        {error !== '' && <p className="sectary-error" role="alert">{error}</p>}
-        <form className="sectary-composer" onSubmit={onSubmit}>
-          <textarea className="sectary-textarea sectary-composer-input" rows={3} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown}
+      <div className="sectary-chat-composer-wrap">
+        {error !== '' && <p className="sectary-error sectary-composer-error" role="alert">{error}</p>}
+        <form className="sectary-chat-composer" onSubmit={onSubmit}>
+          <textarea className="sectary-chat-input" rows={1} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown}
             placeholder={ready ? t('conv.placeholder') : t('state.placeholder')} disabled={!ready || sending} aria-label={t('conv.placeholder')} />
-          <div className="sectary-composer-bar">
-            <label className="sectary-field-inline"><span className="sectary-muted sectary-small">{t('conv.modeLabel')}</span>
-              <select className="sectary-select sectary-select-small" value={mode} onChange={event => setMode(event.target.value === 'steer' ? 'steer' : 'followup')} disabled={!ready || sending}>
-                <option value="followup">{t('conv.mode.followup')}</option>
-                <option value="steer">{t('conv.mode.steer')}</option>
-              </select>
-            </label>
-            <div className="sectary-actions sectary-actions-end">
-              {running && <button type="button" className="sectary-btn sectary-btn-danger" disabled={!ready || cancelling} onClick={() => void cancel()}>{cancelling ? t('conv.stopping') : t('conv.stop')}</button>}
-              <button type="submit" className="sectary-btn sectary-btn-primary" disabled={!ready || sending || draft.trim() === ''}>{sending ? t('conv.sending') : t('conv.send')}</button>
+          <div className="sectary-chat-composer-row">
+            <span className="sectary-chat-chip"><ShieldGlyph />{t('conv.dispatchOnly')}</span>
+            <div className="sectary-chat-composer-actions">
+              {running && (
+                <button type="button" className="sectary-chat-stop" disabled={!ready || cancelling} onClick={() => void cancel()} aria-label={t('conv.stop')} title={t('conv.stop')}>
+                  {cancelling ? <span className="sectary-chat-stopbusy">…</span> : <StopGlyph />}
+                </button>
+              )}
+              <button type="submit" className="sectary-chat-send" disabled={!ready || sending || draft.trim() === ''} aria-label={t('conv.send')} title={t('conv.send')}><SendGlyph /></button>
             </div>
           </div>
         </form>
+        <p className="sectary-chat-composer-hint">{t('conv.composerHint')}</p>
       </div>
     </div>
   )

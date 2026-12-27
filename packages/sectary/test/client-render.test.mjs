@@ -82,6 +82,18 @@ function captureStyles() {
     optionMark: 'option-mark',
     toast: 'toast',
     toastClose: 'toast-close',
+    chatBubble: 'chat-bubble',
+    chatSend: 'chat-send',
+    chatSendDisabled: 'chat-send-disabled',
+    chatStop: 'chat-stop',
+    chatChip: 'chat-chip',
+    badgeRunning: 'dispatch-badge-running',
+    badgeCompleted: 'dispatch-badge-completed',
+    badgeWaiting: 'dispatch-badge-waiting',
+    badgeFailed: 'dispatch-badge-failed',
+    dispatchMeta: 'dispatch-meta',
+    dispatchLink: 'dispatch-link',
+    scheduleWhen: 'schedule-when',
   }
   const capture = () => {
     const snapshot = {}
@@ -144,6 +156,24 @@ function makeHtml(stylesheet) {
     '<button type="button" class="sectary-option is-active"><span class="sectary-option-mark" id="option-mark">&#10003;</span><span class="sectary-option-label">Allow</span></button>',
     '<div class="sectary-toast sectary-toast-ok" id="toast"><span>Saved</span><button type="button" class="sectary-toast-close" id="toast-close">&times;</button></div>',
     '</div></div>',
+    '<div class="sectary-root sectary-chat"><div class="sectary-thread"><div class="sectary-thread-inner">',
+    '<div class="sectary-chat-user-row"><div class="sectary-chat-bubble" id="chat-bubble">Please arrange this work.</div></div>',
+    '<div class="sectary-chat-assistant"><span class="sectary-chat-avatar">S</span><div class="sectary-chat-body"><div class="sectary-chat-text">I will dispatch a DSH session.</div>',
+    '<section class="sectary-dispatch-card is-running">',
+    '<span class="sectary-dispatch-badge is-running" id="dispatch-badge-running"><span class="sectary-dispatch-badge-dot"></span>Running</span>',
+    '<span class="sectary-dispatch-meta" id="dispatch-meta">Independent DSH session</span>',
+    '<button type="button" class="sectary-dispatch-link" id="dispatch-link">Open session</button>',
+    '</section>',
+    '<span class="sectary-dispatch-badge is-completed" id="dispatch-badge-completed"><span class="sectary-dispatch-badge-dot"></span>Completed</span>',
+    '<span class="sectary-dispatch-badge is-waiting_interaction" id="dispatch-badge-waiting"><span class="sectary-dispatch-badge-dot"></span>Waiting</span>',
+    '<span class="sectary-dispatch-badge is-failed" id="dispatch-badge-failed"><span class="sectary-dispatch-badge-dot"></span>Failed</span>',
+    '<section class="sectary-dispatch-card sectary-schedule-card is-active"><div class="sectary-schedule-body"><div class="sectary-schedule-when" id="schedule-when"><span>Every Monday 09:00</span></div></div></section>',
+    '</div></div>',
+    '<div class="sectary-chat-composer"><span class="sectary-chat-chip" id="chat-chip">Schedules DSH sessions only</span>',
+    '<button type="button" class="sectary-chat-send" id="chat-send"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>',
+    '<button type="button" class="sectary-chat-send" id="chat-send-disabled" disabled><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>',
+    '<button type="button" class="sectary-chat-stop" id="chat-stop" aria-label="Stop"><svg width="12" height="12" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></svg></button>',
+    '</div></div></div></div>',
     '<pre id="result"></pre>',
     `<script>(${captureStyles.toString()})()</script>`,
     '</body>',
@@ -354,5 +384,32 @@ test('compiled client stylesheet renders readable controls and semantic colors i
     assertBackground(snapshot.toast, theme.text, `${themeName} toast background`)
     assertReadable(themeName, 'toast', snapshot.toast)
     assertReadable(themeName, 'toastClose', snapshot.toastClose)
+
+    assertColor(snapshot.chatBubble, theme.text, `${themeName} user bubble foreground`)
+    assertReadable(themeName, 'chatBubble', snapshot.chatBubble)
+    assertColor(snapshot.chatSend, theme.onAccent, `${themeName} send foreground`)
+    assertBackground(snapshot.chatSend, theme.accent, `${themeName} send background`)
+    assertReadable(themeName, 'chatSend', snapshot.chatSend, 10)
+    assertColor(snapshot.chatSendDisabled, theme.muted, `${themeName} disabled send foreground`)
+    assertBackground(snapshot.chatSendDisabled, theme.panel, `${themeName} disabled send background`)
+    assert.equal(snapshot.chatSendDisabled.opacity, 1, `${themeName} disabled send opacity`)
+    assertReadable(themeName, 'chatSendDisabled', snapshot.chatSendDisabled)
+    assertColor(snapshot.chatStop, dangerText, `${themeName} stop foreground`)
+    assertReadable(themeName, 'chatStop', snapshot.chatStop)
+    assertReadable(themeName, 'chatChip', snapshot.chatChip)
+    assertColor(snapshot.badgeRunning, theme.accent, `${themeName} running badge foreground`)
+    assertReadable(themeName, 'badgeRunning', snapshot.badgeRunning)
+    assertColor(snapshot.badgeCompleted, successText, `${themeName} completed worker badge foreground`)
+    assertReadable(themeName, 'badgeCompleted', snapshot.badgeCompleted)
+    assertColor(snapshot.badgeWaiting, warnText, `${themeName} waiting worker badge foreground`)
+    assertReadable(themeName, 'badgeWaiting', snapshot.badgeWaiting)
+    assertColor(snapshot.badgeFailed, dangerText, `${themeName} failed worker badge foreground`)
+    assertReadable(themeName, 'badgeFailed', snapshot.badgeFailed)
+    assertColor(snapshot.dispatchMeta, theme.muted, `${themeName} dispatch meta foreground`)
+    assertReadable(themeName, 'dispatchMeta', snapshot.dispatchMeta)
+    assertColor(snapshot.dispatchLink, theme.accent, `${themeName} dispatch link foreground`)
+    assertReadable(themeName, 'dispatchLink', snapshot.dispatchLink)
+    assertColor(snapshot.scheduleWhen, theme.text, `${themeName} schedule timing foreground`)
+    assertReadable(themeName, 'scheduleWhen', snapshot.scheduleWhen)
   }
 })

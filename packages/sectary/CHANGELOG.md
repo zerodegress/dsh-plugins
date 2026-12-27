@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.0] - 2026-12-27
+
+### Added
+
+- Dispatched DSH sessions, their progress and results, requests for your confirmation, and scheduled arrangements now appear directly in the conversation as cards.
+- Model and API token settings are available under Settings → Sectary.
+
+### Changed
+
+- Sectary now focuses on arranging, supervising, and reporting on work performed by ordinary DSH sessions instead of acting as a chat bot or worker.
+- Results from worker sessions return to the conversation naturally, without appearing as messages sent by you.
+- The composer is dedicated to arranging DSH sessions and checking on running work.
+
+### Removed
+
+- Separate Tasks, Schedules, Interactions, SOUL, Model, and API tabs were removed from the Sectary page.
+
 ## [0.2.1] - 2026-12-27
 
 ### Fixed

@@ -25,6 +25,12 @@ import { SectaryError, errorMessage } from './errors.js'
 import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema, modelSelectSchema } from './protocol.js'
 import { dispatchOperation, handleRpc, mountApiRoute } from './ops.js'
 
+declare module '@deepseek-ai/dsh-llm/types' {
+  interface MessageSourceMap {
+    sectary: { kind: 'sectary'; form: 'notice'; summary: string }
+  }
+}
+
 const taskStatusSchema = z.enum(['pending_dispatch', 'running', 'waiting_interaction', 'completed', 'failed', 'cancelled', 'orphaned'])
 const taskRecordSchema = z.strictObject({
   id: z.string(),
@@ -102,7 +108,6 @@ export class SectaryService extends Service implements SectaryToolsApi {
   private readonly pending = new Map<string, PendingEntry>()
   private readonly workerIndex = new Map<string, string>()
   private readonly workerReplies = new Map<string, string>()
-  private readonly workerWaits = new Map<string, number>()
   private readonly preWaitStatus = new Map<string, TaskStatus>()
   private readonly taskQueues = new Map<string, Promise<void>>()
   private readonly notifyKeys = new Map<string, string>()
@@ -715,6 +720,7 @@ export class SectaryService extends Service implements SectaryToolsApi {
     this.ctx.on('agent/assistant-stream', ({ agent, frame }) => { this.onAssistantStream(agent, frame) })
     this.ctx.on('agent/status', ({ agent, status }) => { this.onAgentStatus(agent, status) })
     this.ctx.on('agent/disposed', ({ agent }) => { this.onAgentDisposed(agent) })
+    this.ctx.on('schedule/changed', () => { this.publishInvalidate(['schedules', 'conversation']) })
     this.ctx.on('user-questions/request', (request, next) => this.answerQuestion(request, next), { prepend: true })
     this.ctx.on('approval/request', (request, next) => this.answerApproval(request, next), { prepend: true })
   }
@@ -743,6 +749,7 @@ export class SectaryService extends Service implements SectaryToolsApi {
         const message = event.data
         if (message.source.kind !== 'user') return false
         const text = textOf(message.content)
+        if (/^\[Sectary task task-[^\]]+\] /u.test(text)) return false
         this.history.set(event.seq, {
           id: String(message.id),
           role: 'user',
@@ -910,7 +917,8 @@ export class SectaryService extends Service implements SectaryToolsApi {
       await table.put(taskId, next)
       this.publishInvalidate(['tasks'])
       if (status !== 'waiting_interaction') {
-        await this.notifyCoreAboutTask(next, `turn:${turn}:${kind}`, `turn ${turn} ${kind}${errorText === undefined ? '' : `: ${errorText}`}`)
+        const label = status === 'completed' ? 'completed the work' : status === 'failed' ? 'failed' : status === 'cancelled' ? 'was cancelled' : status === 'orphaned' ? 'lost contact' : `ended with ${kind}`
+        await this.notifyCoreAboutTask(next, `turn:${turn}:${kind}`, label)
       }
     }).catch(error => this.warn('failed to finalize task turn', error))
   }
@@ -1028,12 +1036,12 @@ export class SectaryService extends Service implements SectaryToolsApi {
     const agent = request.agent
     if (agent === undefined) return next()
     const agentId = String(agent.id)
-    if (this.coreId === undefined || agentId !== String(this.coreId)) {
-      if (!this.workerIndex.has(agentId)) return next()
-      if (request.signal?.aborted === true) return next()
-      return this.observeWorkerInteraction(agentId, 'question', () => next())
+    const taskId = this.isManagedAgent(agentId) ? undefined : this.workerIndex.get(agentId)
+    if (!this.isManagedAgent(agentId) && taskId === undefined) return next()
+    if (request.signal?.aborted === true) {
+      if (taskId !== undefined) return next()
+      throw new Error('aborted')
     }
-    if (request.signal?.aborted === true) throw new Error('aborted')
     const interactionId = randomUUID()
     const questions: PendingQuestion[] = request.questions.map(item => ({
       id: item.id,
@@ -1047,6 +1055,7 @@ export class SectaryService extends Service implements SectaryToolsApi {
     const interaction: PendingInteraction = {
       id: interactionId,
       kind: 'question',
+      ...(taskId === undefined ? {} : { taskId }),
       createdAt: Date.now(),
       toolName: 'ask_user_question',
       ...(first?.question === undefined ? {} : { title: first.question }),
@@ -1059,15 +1068,13 @@ export class SectaryService extends Service implements SectaryToolsApi {
 
   private async answerApproval(request: ApprovalRequestEvent, next: () => Promise<ApprovalOutcome>): Promise<ApprovalOutcome> {
     const agentId = String(request.agent.id)
-    if (this.coreId === undefined || agentId !== String(this.coreId)) {
-      if (!this.workerIndex.has(agentId)) return next()
-      if (request.signal?.aborted === true) return next()
-      return this.observeWorkerInteraction(agentId, 'approval', () => next())
-    }
-    if (request.signal?.aborted === true) return 'cancelled'
+    const taskId = this.isManagedAgent(agentId) ? undefined : this.workerIndex.get(agentId)
+    if (!this.isManagedAgent(agentId) && taskId === undefined) return next()
+    if (request.signal?.aborted === true) return taskId === undefined ? 'cancelled' : next()
     const interaction: PendingInteraction = {
       id: randomUUID(),
       kind: 'approval',
+      ...(taskId === undefined ? {} : { taskId }),
       createdAt: Date.now(),
       toolName: request.toolName,
       title: request.toolName,
@@ -1153,11 +1160,12 @@ export class SectaryService extends Service implements SectaryToolsApi {
         const table = this.requireDomainSync().table('tasks')
         const current = table.get(taskId)
         if (current === undefined) return
+        if (current.status === 'waiting_interaction' || current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned') return
         this.preWaitStatus.set(taskId, current.status)
         const next: TaskRecord = { ...current, status: 'waiting_interaction', updatedAt: new Date().toISOString() }
         await table.put(taskId, next)
         this.publishInvalidate(['tasks'])
-        await this.notifyCoreAboutTask(next, `wait:${entry.interaction.id}`, `is waiting for human interaction (${entry.interaction.kind})`)
+        await this.notifyCoreAboutTask(next, `wait:${entry.interaction.id}`, `is waiting for the user's ${entry.interaction.kind}`)
       })
     } catch (error) { this.warn('failed to mark task waiting', error) }
   }
@@ -1166,38 +1174,6 @@ export class SectaryService extends Service implements SectaryToolsApi {
     const taskId = this.workerIndex.get(entry.agentId)
     if (taskId === undefined) return
     await this.restoreWorkerInteraction(taskId)
-  }
-
-  private async observeWorkerInteraction<T>(agentId: string, kind: string, run: () => Promise<T>): Promise<T> {
-    const taskId = this.workerIndex.get(agentId)
-    if (taskId === undefined) return run()
-    const key = `wait:${randomUUID()}`
-    let marked = false
-    this.addWorkerWait(agentId, 1)
-    try {
-      try {
-        await this.queueTask(taskId, async () => {
-          const table = this.requireDomainSync().table('tasks')
-          const current = table.get(taskId)
-          if (current === undefined) return
-          if (current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned') return
-          if (current.status === 'waiting_interaction') return
-          this.preWaitStatus.set(taskId, current.status)
-          const next: TaskRecord = { ...current, status: 'waiting_interaction', updatedAt: new Date().toISOString() }
-          await table.put(taskId, next)
-          this.publishInvalidate(['tasks'])
-          await this.notifyCoreAboutTask(next, key, `is waiting for human interaction (${kind})`)
-          marked = true
-        })
-      } catch (error) { this.warn('failed to mark worker interaction', error) }
-      try {
-        return await run()
-      } finally {
-        if (marked) await this.restoreWorkerInteraction(taskId).catch(error => this.warn('failed to restore task after interaction', error))
-      }
-    } finally {
-      this.addWorkerWait(agentId, -1)
-    }
   }
 
   private async restoreWorkerInteraction(taskId: string): Promise<void> {
@@ -1210,6 +1186,7 @@ export class SectaryService extends Service implements SectaryToolsApi {
         if (current === undefined) return
         if (current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed' || current.status === 'orphaned') return
         if (current.status !== 'waiting_interaction') return
+        if (this.hasPendingFor(current.workerSessionId)) return
         const agent = this.ctx.agents.get(SessionId(current.workerSessionId))
         const status: TaskStatus = agent?.status === 'running' ? 'running' : (previous && previous !== 'waiting_interaction' ? previous : 'running')
         const next: TaskRecord = { ...current, status, updatedAt: new Date().toISOString() }
@@ -1236,15 +1213,8 @@ export class SectaryService extends Service implements SectaryToolsApi {
   }
 
   private hasPendingFor(agentId: string): boolean {
-    if ((this.workerWaits.get(agentId) ?? 0) > 0) return true
     for (const entry of this.pending.values()) if (entry.agentId === agentId) return true
     return false
-  }
-
-  private addWorkerWait(agentId: string, delta: number): void {
-    const next = (this.workerWaits.get(agentId) ?? 0) + delta
-    if (next <= 0) this.workerWaits.delete(agentId)
-    else this.workerWaits.set(agentId, next)
   }
 
   private async notifyCoreAboutTask(record: TaskRecord, key: string, summary: string): Promise<void> {
@@ -1254,11 +1224,12 @@ export class SectaryService extends Service implements SectaryToolsApi {
     const current = table.get(record.id)
     if (current === undefined || current.notifiedKey === key) return
     await table.put(record.id, { ...current, notifiedKey: key })
-    const reply = current.lastReply === undefined ? '' : `\nLast reply: ${current.lastReply.slice(0, 4_000)}`
+    const reply = current.lastReply === undefined ? '' : `\nLatest worker reply:\n${current.lastReply.slice(0, 4_000)}`
     const error = current.error === undefined ? '' : `\nError: ${current.error}`
-    const text = `[Sectary task ${current.id}] ${current.title}: ${summary}${reply}${error}`
+    const text = `[Sectary worker update ${current.id}] "${current.title}" ${summary}.${reply}${error}\nKeep the user informed in this conversation and decide the next supervision step. You did not perform this work yourself.`
+    const noticeSummary = `Sectary task: ${current.title} ${summary}`.slice(0, 120)
     try {
-      agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+      agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'sectary', form: 'notice', summary: noticeSummary } }))
     } catch (error) { this.warn('failed to notify internal session', error) }
   }
 

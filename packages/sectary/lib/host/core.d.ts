@@ -1,6 +1,15 @@
 import { Service, type Context } from '@deepseek-ai/cordis';
 import { type ConversationHistory, type ConversationSendRequest, type ConversationSendResult, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type ModelCatalog, type ModelSelectRequest, type PendingInteraction, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView } from '../shared.js';
 import { dispatchOperation } from './ops.js';
+declare module '@deepseek-ai/dsh-llm/types' {
+    interface MessageSourceMap {
+        sectary: {
+            kind: 'sectary';
+            form: 'notice';
+            summary: string;
+        };
+    }
+}
 export interface SectaryConfig {
     readonly eventBufferSize?: number;
     readonly maxPollTimeoutMs?: number;
@@ -22,7 +31,6 @@ export declare class SectaryService extends Service implements SectaryToolsApi {
     private readonly pending;
     private readonly workerIndex;
     private readonly workerReplies;
-    private readonly workerWaits;
     private readonly preWaitStatus;
     private readonly taskQueues;
     private readonly notifyKeys;
@@ -113,12 +121,10 @@ export declare class SectaryService extends Service implements SectaryToolsApi {
     private publishResolved;
     private onInteractionOpened;
     private afterInteraction;
-    private observeWorkerInteraction;
     private restoreWorkerInteraction;
     private rejectPendingFor;
     private rejectAllPending;
     private hasPendingFor;
-    private addWorkerWait;
     private notifyCoreAboutTask;
     private scheduleInvolves;
     private scheduleView;
