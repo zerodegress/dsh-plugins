@@ -193,8 +193,8 @@
         "zh": "Sectary 秘书"
       },
       "description": {
-        "en": "A persistent personal secretary agent with its own conversation UI, task orchestration, schedules, editable SOUL.md, and independent API.",
-        "zh": "持久存在的私人秘书 Agent，拥有独立对话界面、任务编排、定时任务、可编辑的 SOUL.md 和独立 API。"
+        "en": "A persistent personal secretary that dispatches and supervises ordinary DSH sessions from one conversation.",
+        "zh": "持久存在的私人秘书，在单一对话中派发并监督普通 DSH 会话完成工作。"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjMzIiBoZWlnaHQ9IjMzIiByeD0iOSIgZmlsbD0iIzFFMjkzQiIvPgogIDxwYXRoIGQ9Ik0yMS41IDguNWw2IDEuNC0yLjEgNy40LTYuNyA5LjNhMiAyIDAgMCAxLTMgLjNsLTIuMi0yLjFhMiAyIDAgMCAxLS4yLTIuOWw1LjEtNy44IDMuMS01LjZ6IiBmaWxsPSIjRjhGQUZDIi8+CiAgPHBhdGggZD0iTTEyLjYgMTdsNi4xIDUuMyIgc3Ryb2tlPSIjMzhCREY4IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMTEuOCIgY3k9IjI1LjQiIHI9IjMuNiIgZmlsbD0iI0Y1OUUwQiIvPgogIDxwYXRoIGQ9Ik0xMC40IDI1LjRoMi44IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==",
       "author": "zerodegress",
@@ -216,6 +216,19 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1798366373,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "093b51976fb35681c4d98e90410a45bcbc89d46f",
+            "path": "packages/sectary"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        },
         {
           "version": "0.2.1",
           "publishTimestamp": 1798359107,
