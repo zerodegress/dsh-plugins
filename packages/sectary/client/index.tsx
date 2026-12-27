@@ -43,6 +43,8 @@ const CONTENT_SECTIONS = new Set(['conversation', 'tasks', 'schedules', 'interac
 
 export const inject = ['slots', 'locale', 'connection', 'uiWorkspace']
 export { SectaryIcon }
+export { Markdown, parseInline, parseMarkdown, safeHref } from './markdown.tsx'
+export { taskMetaItems } from './task-meta.ts'
 
 interface Notice { readonly tone: 'ok' | 'error'; readonly text: string }
 

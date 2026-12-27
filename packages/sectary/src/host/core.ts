@@ -7,22 +7,22 @@ import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-client-connection'
-import type { PromptContentPart, SessionCreateRequest, SessionPromptRequest, SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace'
+import type { PromptContentPart, SessionCreateRequest, SessionPromptRequest, SessionRequestId, SessionSummary } from '@deepseek-ai/dsh-api-session-controller'
+import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import type { ScheduleCatalogEntry } from '@deepseek-ai/dsh-schedule'
 import { ScheduleId, ScheduleInputError } from '@deepseek-ai/dsh-schedule'
 import type { ApprovalOutcome, ApprovalRequestEvent } from '@deepseek-ai/dsh-user-approval/types'
 import type { AskUserQuestionAnswer, AskUserQuestionRequestEvent } from '@deepseek-ai/dsh-user-questions/types'
-import type { SessionEvent, SessionId as SessionIdType } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, SessionId as SessionIdType } from '@deepseek-ai/dsh-session'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { defineDomain, domainTable, type Domain } from '@deepseek-ai/dsh-storage-domain'
 import { dshHomeDisplay, dshPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { createUserMessage, type MessageId, type ReasoningEffortId, type UserMessage } from '@deepseek-ai/dsh-llm'
-import { SECTARY_API_BASE, SECTARY_DOMAIN, SECTARY_PRESET, SECTARY_RPC_CHANNEL, SECTARY_SOUL_MAX_BYTES, SECTARY_VERSION, type ConversationHistory, type ConversationMessage, type ConversationSendRequest, type ConversationSendResult, type CoreState, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type ModelCatalog, type ModelProviderView, type ModelReasoningView, type ModelSelectRequest, type ModelSelectionView, type ModelView, type PendingInteraction, type PendingQuestion, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskStatus, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView, type JsonValue, type Section } from '../shared.js'
+import { SECTARY_API_BASE, SECTARY_DOMAIN, SECTARY_PRESET, SECTARY_RPC_CHANNEL, SECTARY_SOUL_MAX_BYTES, SECTARY_VERSION, type ConversationHistory, type ConversationMessage, type ConversationSendRequest, type ConversationSendResult, type CoreState, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type ModelCatalog, type ModelListView, type ModelProviderView, type ModelReasoningView, type ModelSelectRequest, type ModelSelectionView, type ModelView, type PendingInteraction, type PendingQuestion, type PermissionModeView, type PermissionModesView, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SessionDetailView, type SessionMessageView, type SessionSummaryView, type SessionViewRequest, type SoulReadResult, type TaskMessageRequest, type TaskStatus, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceCreateInput, type WorkspaceView, type JsonValue, type Section } from '../shared.js'
 import { EventHub } from './events.js'
 import { SoulStore } from './soul.js'
 import { SectaryError, errorMessage } from './errors.js'
-import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema, modelSelectSchema } from './protocol.js'
+import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, workspaceCreateSchema, sessionViewSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema, modelSelectSchema } from './protocol.js'
 import { dispatchOperation, handleRpc, mountApiRoute } from './ops.js'
 
 declare module '@deepseek-ai/dsh-llm/types' {
@@ -44,6 +44,11 @@ const taskRecordSchema = z.strictObject({
   workspaceId: z.string().optional(),
   cwd: z.string().optional(),
   agentPreset: z.string().optional(),
+  provider: z.string().optional(),
+  model: z.string().optional(),
+  reasoningEffort: z.string().optional(),
+  agentTeam: z.boolean().optional(),
+  permissionMode: z.string().optional(),
   lastReply: z.string().optional(),
   error: z.string().optional(),
   notifiedKey: z.string().optional(),
@@ -71,6 +76,23 @@ const sectaryDomain = defineDomain({
 
 type TaskRecord = z.infer<typeof taskRecordSchema>
 type TokenRecord = z.infer<typeof tokenRecordSchema>
+interface PermissionPresetOption {
+  readonly value: string
+  readonly name: string
+  readonly description?: string
+}
+interface PermissionPresetCatalog {
+  readonly options: readonly PermissionPresetOption[]
+  readonly defaultPreset?: string
+}
+interface PermissionPresetsService {
+  catalog(): PermissionPresetCatalog
+  set(session: Session, name: string): void
+}
+interface AgentTeamsService {
+  setEnabled(agent: Agent, enabled: boolean, signal?: AbortSignal): Promise<void>
+  isEnabled(agent: Agent): boolean
+}
 type PendingEntry = {
   readonly interaction: PendingInteraction
   readonly agentId: string
@@ -245,6 +267,15 @@ export class SectaryService extends Service implements SectaryToolsApi {
     }
   }
 
+  async listModels(): Promise<ModelListView> {
+    const catalog = await this.modelCatalog()
+    return {
+      ...(catalog.current === undefined ? {} : { current: catalog.current }),
+      ...(catalog.default === undefined ? {} : { default: catalog.default }),
+      providers: catalog.providers,
+    }
+  }
+
   async modelSelect(input: ModelSelectRequest): Promise<ModelCatalog> {
     const parsed = parseRequest(modelSelectSchema, input)
     const handle = await this.requireCore()
@@ -354,6 +385,11 @@ export class SectaryService extends Service implements SectaryToolsApi {
       ...(parsed.workspaceId === undefined ? {} : { workspaceId: parsed.workspaceId }),
       ...(parsed.cwd === undefined ? {} : { cwd: parsed.cwd }),
       ...(parsed.agentPreset === undefined ? {} : { agentPreset: parsed.agentPreset }),
+      ...(parsed.provider === undefined ? {} : { provider: parsed.provider }),
+      ...(parsed.model === undefined ? {} : { model: parsed.model }),
+      ...(parsed.reasoningEffort === undefined ? {} : { reasoningEffort: parsed.reasoningEffort }),
+      ...(parsed.agentTeam === undefined ? {} : { agentTeam: parsed.agentTeam }),
+      ...(parsed.permissionMode === undefined ? {} : { permissionMode: parsed.permissionMode }),
     }
     return this.enqueueDispatch(() => this.doDispatchTask(input))
   }
@@ -434,19 +470,131 @@ export class SectaryService extends Service implements SectaryToolsApi {
   async listWorkspaces(): Promise<WorkspaceView[]> {
     await this.ensureStarted()
     try {
-      const registry = this.ctx.workspaceRegistry
-      return registry.list().map(workspace => {
-        let path: string | undefined
-        try { path = registry.environments.mainDirectory(workspace.defaultEnvironmentId) } catch { path = undefined }
-        return {
-          id: String(workspace.id),
-          title: workspace.title,
-          ...(path === undefined ? {} : { path }),
-        }
-      })
+      return this.ctx.workspaceRegistry.list().map(workspace => this.workspaceView(workspace))
     } catch (error) {
       throw new SectaryError('unavailable', 'workspace registry is unavailable', 503)
     }
+  }
+
+  async createWorkspace(input: WorkspaceCreateInput): Promise<WorkspaceView> {
+    const parsed = parseRequest(workspaceCreateSchema, input)
+    await this.ensureStarted()
+    let registry: Context['workspaceRegistry'] | undefined
+    try { registry = this.ctx.workspaceRegistry } catch { registry = undefined }
+    if (registry === undefined || typeof registry.create !== 'function') {
+      throw new SectaryError('unavailable', 'workspace registry is unavailable', 503, { resource: 'workspaceRegistry' })
+    }
+    try {
+      const workspace = parsed.title === undefined ? await registry.create(parsed.path) : await registry.create(parsed.path, parsed.title)
+      return this.workspaceView(workspace)
+    } catch (error) {
+      if (isWorkspaceInputError(error)) {
+        const detail = errorMessage(error).trim().slice(0, 300)
+        throw new SectaryError('invalid_request', detail.length > 0 ? `invalid request: ${detail}` : 'invalid request: workspace path is not usable', 400)
+      }
+      this.warn('failed to create workspace', error)
+      throw new SectaryError('unavailable', 'workspace registry is unavailable', 503, { resource: 'workspaceRegistry' })
+    }
+  }
+
+  async listPermissionModes(): Promise<PermissionModesView> {
+    await this.ensureStarted()
+    const service = this.permissionPresetsService()
+    if (service === undefined) throw new SectaryError('unavailable', 'permission presets service is unavailable', 503, { resource: 'permissionPresets' })
+    let catalog: PermissionPresetCatalog
+    try {
+      catalog = service.catalog()
+    } catch (error) {
+      this.warn('failed to read permission modes', error)
+      throw new SectaryError('unavailable', 'permission presets service is unavailable', 503, { resource: 'permissionPresets' })
+    }
+    if (catalog === null || typeof catalog !== 'object' || !Array.isArray(catalog.options)) {
+      throw new SectaryError('unavailable', 'permission presets service is unavailable', 503, { resource: 'permissionPresets' })
+    }
+    const defaultPreset = typeof catalog.defaultPreset === 'string' && catalog.defaultPreset.length > 0 ? catalog.defaultPreset : undefined
+    const modes: PermissionModeView[] = []
+    for (const option of catalog.options) {
+      if (option === null || typeof option !== 'object' || typeof option.value !== 'string' || typeof option.name !== 'string') continue
+      modes.push({
+        value: option.value,
+        name: option.name,
+        ...(typeof option.description === 'string' && option.description.length > 0 ? { description: option.description } : {}),
+        ...(defaultPreset !== undefined && option.value === defaultPreset ? { default: true } : {}),
+      })
+    }
+    return { ...(defaultPreset === undefined ? {} : { default: defaultPreset }), modes }
+  }
+
+  async listSessions(): Promise<SessionSummaryView[]> {
+    await this.ensureStarted()
+    try {
+      const page = await this.ctx.sessionController.list({}, new AbortController().signal)
+      const workspaceBySession = new Map<string, { id: string; title: string }>()
+      for (const workspace of this.ctx.workspaceRegistry.list()) {
+        for (const sessionId of workspace.sessionIds) {
+          workspaceBySession.set(String(sessionId), { id: String(workspace.id), title: workspace.title })
+        }
+      }
+      const rows: { updatedAt: number; view: SessionSummaryView }[] = []
+      for (const item of page.items) {
+        if (item.origin === 'subagent' || item.origin === 'side') continue
+        if (this.coreId !== undefined && String(item.sessionId) === String(this.coreId)) continue
+        const workspace = workspaceBySession.get(String(item.sessionId))
+        const title = sessionTitle(item)
+        const cwd = typeof item.cwd === 'string' && item.cwd.length > 0 ? item.cwd : undefined
+        const view: SessionSummaryView = {
+          id: String(item.sessionId),
+          ...(title === undefined ? {} : { title }),
+          ...(workspace === undefined ? {} : { workspaceId: workspace.id, workspaceTitle: workspace.title }),
+          ...(cwd === undefined ? {} : { cwd }),
+          running: item.running === true,
+          blank: item.blank === true,
+          updatedAt: new Date(item.updatedAt).toISOString(),
+        }
+        rows.push({ updatedAt: item.updatedAt, view })
+      }
+      rows.sort((left, right) => right.updatedAt - left.updatedAt)
+      return rows.map(row => row.view)
+    } catch (error) {
+      if (error instanceof SectaryError) throw error
+      this.warn('failed to list sessions', error)
+      throw new SectaryError('unavailable', 'unable to list sessions', 503)
+    }
+  }
+
+  async viewSession(input: SessionViewRequest): Promise<SessionDetailView> {
+    const parsed = parseRequest(sessionViewSchema, input)
+    await this.ensureStarted()
+    const sessions = await this.listSessions()
+    const session = sessions.find(item => item.id === parsed.sessionId)
+    if (session === undefined) throw new SectaryError('not_found', 'session not found', 404)
+    const limit = parsed.limit ?? 30
+    const page = await this.ctx.sessionController.events({
+      address: { kind: 'session', sessionId: SessionId(parsed.sessionId) },
+      maxMessages: Math.min(100, Math.max(1, limit)),
+    }, new AbortController().signal).catch((error: unknown) => {
+      if (isSessionNotFoundError(error)) throw new SectaryError('not_found', 'session not found', 404)
+      this.warn('failed to read session events', error)
+      throw new SectaryError('unavailable', 'unable to read session history', 503)
+    })
+    const messages: SessionMessageView[] = []
+    for (const record of page.records) {
+      if (record.type !== 'event') continue
+      const event = record.event
+      if (event.type === 'user/message') {
+        const data = objectOf(event.data)
+        if (objectOf(data?.source)?.kind !== 'user') continue
+        const text = contentText(data?.content)
+        if (text.trim().length === 0) continue
+        messages.push({ role: 'user', text, ...(typeof event.time === 'number' ? { time: event.time } : {}) })
+      } else if (event.type === 'assistant/message') {
+        const data = objectOf(event.data)
+        const text = contentText(objectOf(data?.message)?.content)
+        if (text.trim().length === 0) continue
+        messages.push({ role: 'assistant', text, ...(typeof event.time === 'number' ? { time: event.time } : {}) })
+      }
+    }
+    return { session, messages, hasMore: page.hasMore === true }
   }
 
   async listSchedules(): Promise<ScheduleView[]> {
@@ -932,6 +1080,49 @@ export class SectaryService extends Service implements SectaryToolsApi {
         if (record.requestId === input.requestId) return this.taskView(record)
       }
     }
+    let permissionPresets: PermissionPresetsService | undefined
+    if (input.permissionMode !== undefined) {
+      permissionPresets = this.permissionPresetsService()
+      if (permissionPresets === undefined) {
+        throw new SectaryError('unavailable', 'permission presets service is unavailable', 503, { resource: 'permissionPresets' })
+      }
+      this.assertPermissionMode(permissionPresets, input.permissionMode)
+    }
+    let agentTeams: AgentTeamsService | undefined
+    if (input.agentTeam === true) {
+      agentTeams = this.agentTeamsService()
+      if (agentTeams === undefined) {
+        throw new SectaryError('unavailable', 'agent team service is unavailable', 503, { resource: 'agentTeams' })
+      }
+    } else if (input.agentTeam === false) {
+      agentTeams = this.agentTeamsService()
+    }
+    let requestedSelection: { provider: string; model: string; reasoningEffort?: string } | undefined
+    if (input.provider !== undefined || input.model !== undefined || input.reasoningEffort !== undefined) {
+      let provider = input.provider
+      let model = input.model
+      if (provider === undefined || model === undefined) {
+        const defaults = this.ctx.agentDefaultModel.currentSelection()
+        if (provider === undefined) provider = defaults.provider
+        if (model === undefined) model = defaults.model
+      }
+      requestedSelection = {
+        provider,
+        model,
+        ...(input.reasoningEffort === undefined ? {} : { reasoningEffort: input.reasoningEffort }),
+      }
+      const validation: ModelSelection = {
+        provider,
+        model,
+        ...(input.reasoningEffort === undefined ? {} : { reasoningEffort: input.reasoningEffort as ReasoningEffortId }),
+      }
+      try {
+        if (!await this.ctx.llm.isModelInCatalog(provider, model)) throw new Error('model is not available')
+        await this.ctx.llm.resolveCallConfig(validation)
+      } catch {
+        throw new SectaryError('invalid_request', 'invalid request: model selection is not available', 400)
+      }
+    }
     const requestedSession = SessionId(randomUUID())
     const createRequest: SessionCreateRequest = {
       sessionId: requestedSession,
@@ -947,7 +1138,7 @@ export class SectaryService extends Service implements SectaryToolsApi {
       throw new SectaryError('unavailable', 'unable to create worker session', 503)
     }
     const now = new Date().toISOString()
-    const record: TaskRecord = {
+    let record: TaskRecord = {
       id: `task-${randomUUID()}`,
       ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
       title: input.title,
@@ -959,10 +1150,56 @@ export class SectaryService extends Service implements SectaryToolsApi {
       ...(input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId }),
       ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
       ...(input.agentPreset === undefined ? {} : { agentPreset: input.agentPreset }),
+      ...(input.agentTeam === undefined ? {} : { agentTeam: input.agentTeam }),
+      ...(input.permissionMode === undefined ? {} : { permissionMode: input.permissionMode }),
     }
     await table.put(record.id, record)
     this.workerIndex.set(record.workerSessionId, record.id)
     this.publishInvalidate(['tasks'])
+    const workerAgent = this.ctx.agents.get(created.sessionId)
+    try {
+      if (requestedSelection !== undefined) {
+        if (workerAgent === undefined) throw new Error('worker agent is unavailable')
+        const selected: ModelSelection = {
+          provider: requestedSelection.provider,
+          model: requestedSelection.model,
+          ...(requestedSelection.reasoningEffort === undefined ? {} : { reasoningEffort: requestedSelection.reasoningEffort as ReasoningEffortId }),
+        }
+        workerAgent.model.select(selected)
+        record = {
+          ...record,
+          provider: selected.provider,
+          model: selected.model,
+          ...(selected.reasoningEffort === undefined ? {} : { reasoningEffort: selected.reasoningEffort }),
+        }
+      }
+      if (input.permissionMode !== undefined) {
+        if (permissionPresets === undefined || workerAgent === undefined || typeof permissionPresets.set !== 'function') {
+          throw new Error('permission presets are unavailable')
+        }
+        permissionPresets.set(workerAgent.session, input.permissionMode)
+      }
+      if (input.agentTeam !== undefined && agentTeams !== undefined) {
+        if (workerAgent === undefined) throw new Error('worker agent is unavailable')
+        await agentTeams.setEnabled(workerAgent, input.agentTeam)
+      }
+    } catch (error) {
+      this.warn('failed to apply worker settings', error)
+      const { error: _previous, ...rest } = record
+      const failed: TaskRecord = {
+        ...rest,
+        status: 'failed',
+        error: 'unable to apply worker settings',
+        updatedAt: new Date().toISOString(),
+      }
+      await table.put(record.id, failed)
+      this.publishInvalidate(['tasks'])
+      return this.taskView(failed)
+    }
+    if (requestedSelection !== undefined) {
+      await table.put(record.id, record)
+      this.publishInvalidate(['tasks'])
+    }
     const prompt: SessionPromptRequest = {
       requestId: randomUUID() as SessionRequestId,
       sessionId: created.sessionId,
@@ -973,7 +1210,8 @@ export class SectaryService extends Service implements SectaryToolsApi {
       await this.ctx.sessionController.prompt(prompt, new AbortController().signal)
     } catch (error) {
       this.warn('failed to prompt worker session', error)
-      const failed: TaskRecord = { ...record, status: 'failed', error: 'unable to start worker session', updatedAt: new Date().toISOString() }
+      const { error: _previous, ...rest } = record
+      const failed: TaskRecord = { ...rest, status: 'failed', error: 'unable to start worker session', updatedAt: new Date().toISOString() }
       await table.put(record.id, failed)
       this.publishInvalidate(['tasks'])
       return this.taskView(failed)
@@ -1011,6 +1249,11 @@ export class SectaryService extends Service implements SectaryToolsApi {
       ...(record.workspaceId === undefined ? {} : { workspaceId: record.workspaceId }),
       ...(record.cwd === undefined ? {} : { cwd: record.cwd }),
       ...(record.agentPreset === undefined ? {} : { agentPreset: record.agentPreset }),
+      ...(record.provider === undefined ? {} : { provider: record.provider }),
+      ...(record.model === undefined ? {} : { model: record.model }),
+      ...(record.reasoningEffort === undefined ? {} : { reasoningEffort: record.reasoningEffort }),
+      ...(record.agentTeam === undefined ? {} : { agentTeam: record.agentTeam }),
+      ...(record.permissionMode === undefined ? {} : { permissionMode: record.permissionMode }),
       ...(lastReply === undefined ? {} : { lastReply }),
       ...(pendingNow || status === 'waiting_interaction' ? { pendingInteraction: true } : {}),
       ...(record.error === undefined ? {} : { error: record.error }),
@@ -1287,6 +1530,53 @@ export class SectaryService extends Service implements SectaryToolsApi {
     return new SectaryError('unavailable', 'schedule service is unavailable', 503, { resource: 'schedule' })
   }
 
+  private workspaceView(workspace: Workspace): WorkspaceView {
+    let path: string | undefined
+    try { path = this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId) } catch { path = undefined }
+    return {
+      id: String(workspace.id),
+      title: workspace.title,
+      ...(path === undefined ? {} : { path }),
+    }
+  }
+
+  private permissionPresetsService(): PermissionPresetsService | undefined {
+    let service: unknown
+    try { service = this.ctx.get('permissionPresets') } catch { return undefined }
+    if (service === undefined || service === null || typeof service !== 'object') return undefined
+    if (typeof (service as PermissionPresetsService).catalog !== 'function') return undefined
+    return service as PermissionPresetsService
+  }
+
+  private agentTeamsService(): AgentTeamsService | undefined {
+    let service: unknown
+    try { service = this.ctx.get('agentTeams') } catch { return undefined }
+    if (service === undefined || service === null || typeof service !== 'object') return undefined
+    if (typeof (service as AgentTeamsService).setEnabled !== 'function') {
+      throw new SectaryError('unavailable', 'agent team service is unavailable', 503, { resource: 'agentTeams' })
+    }
+    return service as AgentTeamsService
+  }
+
+  private assertPermissionMode(service: PermissionPresetsService, name: string): void {
+    let catalog: PermissionPresetCatalog
+    try {
+      catalog = service.catalog()
+    } catch (error) {
+      this.warn('failed to read permission modes', error)
+      throw new SectaryError('unavailable', 'permission presets service is unavailable', 503, { resource: 'permissionPresets' })
+    }
+    if (catalog === null || typeof catalog !== 'object' || !Array.isArray(catalog.options)) {
+      throw new SectaryError('unavailable', 'permission presets service is unavailable', 503, { resource: 'permissionPresets' })
+    }
+    const values = catalog.options
+      .filter(option => option !== null && typeof option === 'object' && typeof option.value === 'string')
+      .map(option => option.value)
+    if (!values.includes(name)) {
+      throw new SectaryError('invalid_request', `invalid request: unknown permissionMode "${name}" (available: ${values.length > 0 ? values.join(', ') : 'none'})`, 400)
+    }
+  }
+
   private requireCoreId(): SessionIdType {
     if (this.coreId === undefined) throw new SectaryError('unavailable', 'core session is unavailable', 503, { resource: 'core' })
     return this.coreId
@@ -1363,6 +1653,43 @@ export class SectaryService extends Service implements SectaryToolsApi {
     const detail = error === undefined ? '' : `: ${errorMessage(error).slice(0, 300)}`
     try { this.ctx.logger.warn(`sectary: ${message}${detail}`) } catch { return }
   }
+}
+
+function objectOf(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+}
+
+function contentText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  const parts: string[] = []
+  for (const block of content) {
+    if (typeof block !== 'object' || block === null) continue
+    const record = block as { type?: unknown; text?: unknown }
+    if (record.type === 'text' && typeof record.text === 'string') parts.push(record.text)
+  }
+  return parts.join('')
+}
+
+function sessionTitle(item: SessionSummary): string | undefined {
+  const values = item.projections?.values as unknown as { readonly title?: unknown } | undefined
+  const title = values?.title
+  return typeof title === 'string' && title.trim().length > 0 ? title : undefined
+}
+
+function isSessionNotFoundError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const code = (error as { code?: unknown }).code
+  return code === 'session/not-found' || code === 'session/not_found' || code === 'SESSION_QUERY_SESSION_NOT_FOUND'
+}
+
+function isWorkspaceInputError(error: unknown): boolean {
+  if (error instanceof TypeError) return true
+  if (typeof error !== 'object' || error === null) return false
+  const code = (error as { code?: unknown }).code
+  if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'EINVAL' || code === 'ELOOP' || code === 'EACCES' || code === 'EPERM') return true
+  const message = (error as { message?: unknown }).message
+  return typeof message === 'string' && message.includes('path is not a directory')
 }
 
 function shallowInbox(agent: Agent): readonly UserMessage[] {

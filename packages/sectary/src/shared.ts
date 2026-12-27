@@ -5,7 +5,7 @@ export const SECTARY_RPC_CHANNEL = '/sectary'
 export const SECTARY_API_BASE = '/sectary/api/v1'
 export const SECTARY_DOMAIN = 'sectary'
 export const SECTARY_SOUL_MAX_BYTES = 65_536
-export const SECTARY_VERSION = '0.3.0'
+export const SECTARY_VERSION = '0.4.0'
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 
@@ -77,6 +77,12 @@ export interface ModelProviderView {
 
 export interface ModelCatalog {
   readonly state: CoreState
+  readonly current?: ModelSelectionView
+  readonly default?: ModelSelectionView
+  readonly providers: readonly ModelProviderView[]
+}
+
+export interface ModelListView {
   readonly current?: ModelSelectionView
   readonly default?: ModelSelectionView
   readonly providers: readonly ModelProviderView[]
@@ -178,6 +184,11 @@ export interface DispatchTaskRequest {
   readonly workspaceId?: string
   readonly cwd?: string
   readonly agentPreset?: string
+  readonly provider?: string
+  readonly model?: string
+  readonly reasoningEffort?: string
+  readonly agentTeam?: boolean
+  readonly permissionMode?: string
 }
 
 export interface TaskView {
@@ -191,6 +202,11 @@ export interface TaskView {
   readonly workspaceId?: string
   readonly cwd?: string
   readonly agentPreset?: string
+  readonly provider?: string
+  readonly model?: string
+  readonly reasoningEffort?: string
+  readonly agentTeam?: boolean
+  readonly permissionMode?: string
   readonly lastReply?: string
   readonly pendingInteraction?: boolean
   readonly error?: string
@@ -200,6 +216,45 @@ export interface TaskMessageRequest { readonly id: string; readonly text: string
 export interface TaskIdRequest { readonly id: string }
 
 export interface WorkspaceView { readonly id: string; readonly title: string; readonly path?: string }
+
+export interface WorkspaceCreateInput { readonly path: string; readonly title?: string }
+
+export interface PermissionModeView {
+  readonly value: string
+  readonly name: string
+  readonly description?: string
+  readonly default?: boolean
+}
+
+export interface PermissionModesView {
+  readonly default?: string
+  readonly modes: readonly PermissionModeView[]
+}
+
+export interface SessionSummaryView {
+  readonly id: string
+  readonly title?: string
+  readonly workspaceId?: string
+  readonly workspaceTitle?: string
+  readonly cwd?: string
+  readonly running: boolean
+  readonly blank: boolean
+  readonly updatedAt: string
+}
+
+export interface SessionMessageView {
+  readonly role: 'user' | 'assistant'
+  readonly text: string
+  readonly time?: number
+}
+
+export interface SessionDetailView {
+  readonly session: SessionSummaryView
+  readonly messages: readonly SessionMessageView[]
+  readonly hasMore: boolean
+}
+
+export interface SessionViewRequest { readonly sessionId: string; readonly limit?: number }
 
 export interface ScheduleView {
   readonly id: string
@@ -263,6 +318,11 @@ export interface SectaryToolsApi {
   messageTask(request: TaskMessageRequest): Promise<{ accepted: true }>
   cancelTask(id: string): Promise<{ cancelled: boolean }>
   listWorkspaces(): Promise<WorkspaceView[]>
+  createWorkspace(input: WorkspaceCreateInput): Promise<WorkspaceView>
+  listModels(): Promise<ModelListView>
+  listPermissionModes(): Promise<PermissionModesView>
+  listSessions(): Promise<SessionSummaryView[]>
+  viewSession(request: SessionViewRequest): Promise<SessionDetailView>
 }
 
 export type SectaryRpcOperation = keyof SectaryRpcMap

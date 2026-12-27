@@ -77,6 +77,19 @@ export declare const dispatchTaskSchema: z.ZodObject<{
     workspaceId: z.ZodOptional<z.ZodString>;
     cwd: z.ZodOptional<z.ZodString>;
     agentPreset: z.ZodOptional<z.ZodString>;
+    provider: z.ZodOptional<z.ZodString>;
+    model: z.ZodOptional<z.ZodString>;
+    reasoningEffort: z.ZodOptional<z.ZodString>;
+    agentTeam: z.ZodOptional<z.ZodBoolean>;
+    permissionMode: z.ZodOptional<z.ZodString>;
+}, z.core.$strict>;
+export declare const workspaceCreateSchema: z.ZodObject<{
+    path: z.ZodString;
+    title: z.ZodOptional<z.ZodString>;
+}, z.core.$strict>;
+export declare const sessionViewSchema: z.ZodObject<{
+    sessionId: z.ZodString;
+    limit: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>;
 export declare const taskMessageSchema: z.ZodObject<{
     id: z.ZodString;

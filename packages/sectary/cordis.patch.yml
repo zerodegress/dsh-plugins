@@ -31,6 +31,26 @@
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-schedule
             name: '@deepseek-ai/dsh-tool-schedule'
+          - id: sectary-tool-registry
+            name: '@deepseek-ai/dsh-tool-registry-native'
+            config:
+              allow:
+                - ask_user_question
+                - schedule_create
+                - schedule_edit
+                - schedule_list
+                - schedule_view
+                - sectary_task_cancel
+                - sectary_task_dispatch
+                - sectary_task_list
+                - sectary_task_message
+                - sectary_task_view
+                - sectary_workspaces
+                - sectary_workspace_create
+                - sectary_models
+                - sectary_permission_modes
+                - sectary_sessions
+                - sectary_session_view
           - id: compaction
             name: cordis:group
             group: true

@@ -8,6 +8,24 @@ const patch = parse(source, { customTags: [{ tag: 'tag:yaml.org,2002:js', resolv
 const rows = patch[0].insert
 const hostRow = rows.find(row => row.id === 'sectary')
 const presetRow = rows.find(row => row.id === 'preset-sectary')
+const SECTARY_TOOL_NAMES = [
+  'ask_user_question',
+  'schedule_create',
+  'schedule_edit',
+  'schedule_list',
+  'schedule_view',
+  'sectary_task_cancel',
+  'sectary_task_dispatch',
+  'sectary_task_list',
+  'sectary_task_message',
+  'sectary_task_view',
+  'sectary_workspaces',
+  'sectary_workspace_create',
+  'sectary_models',
+  'sectary_permission_modes',
+  'sectary_sessions',
+  'sectary_session_view',
+].sort()
 
 function flattenPlugins(plugins) {
   const output = []
@@ -50,6 +68,11 @@ test('bundle patch declares the sectary agent preset with scoped built-in plugin
   assert.equal(byId.get('time-context').name, '@deepseek-ai/dsh-time-context')
   assert.equal(byId.get('tool-ask-user').name, '@deepseek-ai/dsh-tool-ask-user')
   assert.equal(byId.get('tool-schedule').name, '@deepseek-ai/dsh-tool-schedule')
+  const registry = byId.get('sectary-tool-registry')
+  assert.ok(registry, 'missing native root tool registry row')
+  assert.equal(registry.name, '@deepseek-ai/dsh-tool-registry-native')
+  assert.deepEqual([...registry.config.allow].sort(), SECTARY_TOOL_NAMES)
+  assert.equal(new Set(registry.config.allow).size, 16)
   assert.equal(byId.has('tool-todo'), false, 'Sectary must not receive work-planning tools unrelated to orchestration')
   const compaction = byId.get('compaction')
   assert.equal(compaction.name, 'cordis:group')

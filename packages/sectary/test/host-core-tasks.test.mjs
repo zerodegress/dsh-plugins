@@ -26,6 +26,35 @@ async function setup(t, options = {}) {
   return { service, ...harness }
 }
 
+function attachWorkerSettings(ctx, options = {}) {
+  const settings = { permissionSet: [], teamSet: [] }
+  ctx.permissionPresets = {
+    catalog: () => {
+      if (options.permissionCatalogError !== undefined) throw options.permissionCatalogError
+      return options.permissionCatalog ?? {
+        defaultPreset: 'workspace-write',
+        defaultOptions: [],
+        options: [
+          { value: 'workspace-write', name: 'Workspace write', description: 'Write inside the workspace.' },
+          { value: 'read-only', name: 'Read only', description: 'Read only access.' },
+        ],
+      }
+    },
+    set: (session, name) => {
+      settings.permissionSet.push({ session, name })
+      if (options.permissionSetError !== undefined) throw options.permissionSetError
+    },
+  }
+  ctx.agentTeams = {
+    setEnabled: async (agent, enabled) => {
+      settings.teamSet.push({ agent, enabled })
+      if (options.teamSetError !== undefined) throw options.teamSetError
+    },
+    isEnabled: () => false,
+  }
+  return settings
+}
+
 async function dispatch(service, overrides = {}) {
   return service.dispatchTask({
     title: 'Task title',
@@ -389,4 +418,191 @@ test('listWorkspaces maps registry entries and reports registry failures', async
     assert.equal(error.httpStatus, 503)
     return true
   })
+})
+
+test('dispatchTask validates and applies explicit model, permission mode and agent team settings', async t => {
+  const { service, ctx, calls, agentsMap, domain } = await setup(t)
+  const settings = attachWorkerSettings(ctx)
+  const view = await dispatch(service, {
+    provider: ' mock ',
+    model: ' mock-model ',
+    reasoningEffort: ' high ',
+    agentTeam: true,
+    permissionMode: ' read-only ',
+  })
+  const workerSessionId = view.workerSessionId
+  const worker = agentsMap.get(workerSessionId)
+  assert.ok(worker)
+
+  assert.deepEqual(calls.llmIsModelInCatalog.at(-1), { provider: 'mock', model: 'mock-model' })
+  assert.deepEqual(calls.llmResolveCallConfig.at(-1), { provider: 'mock', model: 'mock-model', reasoningEffort: 'high' })
+  assert.deepEqual(worker.selects, [{ provider: 'mock', model: 'mock-model', reasoningEffort: 'high' }])
+  assert.equal(settings.permissionSet.length, 1)
+  assert.equal(settings.permissionSet[0].session, worker.session)
+  assert.equal(settings.permissionSet[0].name, 'read-only')
+  assert.equal(settings.teamSet.length, 1)
+  assert.equal(settings.teamSet[0].agent, worker)
+  assert.equal(settings.teamSet[0].enabled, true)
+
+  assert.equal(view.status, 'running')
+  assert.equal(view.provider, 'mock')
+  assert.equal(view.model, 'mock-model')
+  assert.equal(view.reasoningEffort, 'high')
+  assert.equal(view.agentTeam, true)
+  assert.equal(view.permissionMode, 'read-only')
+  assert.equal(calls.sessionPrompt.length, 1)
+  assert.deepEqual(calls.sessionPrompt[0].prompt.content, [{ type: 'text', text: 'Complete the work.' }])
+  const stored = [...domain.table('tasks').entries()].map(([, record]) => record).find(record => record.id === view.id)
+  assert.equal(stored.provider, 'mock')
+  assert.equal(stored.model, 'mock-model')
+  assert.equal(stored.reasoningEffort, 'high')
+  assert.equal(stored.agentTeam, true)
+  assert.equal(stored.permissionMode, 'read-only')
+  assert.deepEqual(await service.getTask(view.id), view)
+
+  const defaults = await dispatch(service, {})
+  assert.deepEqual(agentsMap.get(defaults.workerSessionId).selects, [], 'missing model fields must not touch the worker or default selection')
+  assert.equal(calls.sessionPrompt.length, 2)
+  for (const key of ['provider', 'model', 'reasoningEffort', 'agentTeam', 'permissionMode']) {
+    assert.equal(Object.hasOwn(defaults, key), false, key)
+  }
+})
+
+test('dispatchTask supports reasoning effort alone and an explicit agentTeam false selection', async t => {
+  const { service, ctx, calls, domain, agentsMap } = await setup(t)
+  const settings = attachWorkerSettings(ctx)
+  const withEffort = await dispatch(service, { reasoningEffort: ' low ' })
+  assert.deepEqual(calls.llmIsModelInCatalog.at(-1), { provider: 'mock', model: 'mock-model' })
+  assert.deepEqual(calls.llmResolveCallConfig.at(-1), { provider: 'mock', model: 'mock-model', reasoningEffort: 'low' })
+  assert.deepEqual(agentsMap.get(withEffort.workerSessionId).selects.at(-1), {
+    provider: 'mock',
+    model: 'mock-model',
+    reasoningEffort: 'low',
+  })
+  assert.equal(withEffort.provider, 'mock')
+  assert.equal(withEffort.model, 'mock-model')
+  assert.equal(withEffort.reasoningEffort, 'low')
+  assert.equal(Object.hasOwn(withEffort, 'agentTeam'), false)
+  assert.equal(Object.hasOwn(withEffort, 'permissionMode'), false)
+
+  const teamOff = await dispatch(service, { agentTeam: false })
+  assert.equal(teamOff.agentTeam, false)
+  assert.equal(settings.teamSet.length, 1)
+  assert.equal(settings.teamSet[0].enabled, false)
+  assert.equal(settings.teamSet[0].agent.id, teamOff.workerSessionId)
+  const stored = [...domain.table('tasks').entries()].map(([, record]) => record).find(record => record.id === teamOff.id)
+  assert.equal(stored.agentTeam, false)
+  assert.equal(Object.hasOwn(stored, 'provider'), false)
+})
+
+test('dispatchTask accepts agentTeam false when the optional service is absent', async t => {
+  const { service, calls } = await setup(t)
+  assert.equal(service.ctx.get('agentTeams'), undefined)
+  const view = await dispatch(service, { agentTeam: false })
+  assert.equal(view.agentTeam, false)
+  assert.equal(view.status, 'running')
+  assert.equal(calls.sessionCreate.length, 1)
+  assert.equal(calls.sessionPrompt.length, 1)
+})
+
+test('dispatchTask rejects invalid model, permission and team settings before creating a session', async t => {
+  const { service, ctx, calls, domain } = await setup(t)
+  assert.equal(calls.sessionCreate.length, 0)
+  const rejected = async (overrides, code, status, messagePattern) => {
+    await assert.rejects(dispatch(service, overrides), error => {
+      assert.ok(error instanceof SectaryError)
+      assert.equal(error.code, code)
+      assert.equal(error.httpStatus, status)
+      if (messagePattern !== undefined) assert.match(error.message, messagePattern)
+      return true
+    })
+    assert.equal(calls.sessionCreate.length, 0)
+    assert.equal(calls.sessionPrompt.length, 0)
+    assert.equal([...domain.table('tasks').entries()].length, 0)
+  }
+
+  await rejected({ provider: 'mock', model: 'missing-model' }, 'invalid_request', 400, /model selection is not available/u)
+  await rejected({ provider: 'mock', model: 'mock-model', reasoningEffort: 'extreme' }, 'invalid_request', 400, /model selection is not available/u)
+  await rejected({ provider: 'mock' }, 'invalid_request', 400)
+  await rejected({ model: 'mock-model' }, 'invalid_request', 400)
+  await rejected({ provider: 'mock', model: 'mock-model', permissionMode: 'read-only' }, 'unavailable', 503, /permission presets/u)
+
+  const settings = attachWorkerSettings(ctx)
+  await rejected({ permissionMode: 'admin' }, 'invalid_request', 400, /unknown permissionMode "admin" \(available: workspace-write, read-only\)/u)
+  assert.equal(settings.permissionSet.length, 0)
+  assert.equal(calls.llmIsModelInCatalog.length >= 2, true)
+
+  delete ctx.agentTeams
+  await rejected({ agentTeam: true }, 'unavailable', 503, /agent team/u)
+
+  ctx.agentTeams = {
+    setEnabled: async () => {},
+    isEnabled: () => false,
+  }
+  ctx.permissionPresets = {
+    catalog: () => { throw new Error('catalog unavailable') },
+    set: () => {},
+  }
+  await rejected({ permissionMode: 'read-only' }, 'unavailable', 503, /permission presets/u)
+})
+
+test('dispatchTask records post-creation settings failures as failed tasks without prompting', async t => {
+  {
+    const { service, ctx, calls, domain, agentsMap } = await setup(t)
+    const settings = attachWorkerSettings(ctx, {
+      permissionSetError: new Error('preset write failed'),
+    })
+    const view = await dispatch(service, {
+      title: 'Settings fail',
+      instruction: 'Do not prompt.',
+      provider: 'mock',
+      model: 'mock-model',
+      reasoningEffort: 'high',
+      permissionMode: 'read-only',
+      agentTeam: true,
+    })
+    assert.equal(view.status, 'failed')
+    assert.equal(view.error, 'unable to apply worker settings')
+    assert.equal(view.provider, 'mock')
+    assert.equal(view.model, 'mock-model')
+    assert.equal(view.reasoningEffort, 'high')
+    assert.equal(view.permissionMode, 'read-only')
+    assert.equal(view.agentTeam, true)
+    assert.equal(calls.sessionCreate.length, 1)
+    assert.equal(calls.sessionPrompt.length, 0)
+    assert.ok(agentsMap.get(view.workerSessionId))
+    const stored = [...domain.table('tasks').entries()].map(([, record]) => record).find(record => record.id === view.id)
+    assert.equal(stored.status, 'failed')
+    assert.equal(stored.error, 'unable to apply worker settings')
+    assert.equal(stored.provider, 'mock')
+    assert.deepEqual(await service.getTask(view.id), view)
+    assert.equal(settings.permissionSet.length, 1)
+    assert.equal(settings.teamSet.length, 0)
+    assert.deepEqual(agentsMap.get(view.workerSessionId).selects, [{ provider: 'mock', model: 'mock-model', reasoningEffort: 'high' }])
+  }
+  {
+    const { service, ctx, calls } = await setup(t)
+    attachWorkerSettings(ctx, { teamSetError: new Error('team write failed') })
+    const view = await dispatch(service, { title: 'Team fail', instruction: 'Do not prompt.', agentTeam: true })
+    assert.equal(view.status, 'failed')
+    assert.equal(view.error, 'unable to apply worker settings')
+    assert.equal(view.agentTeam, true)
+    assert.equal(calls.sessionPrompt.length, 0)
+  }
+  {
+    const { service, calls } = await setup(t, {
+      sessionCreateHandler: (request, agentsMap) => {
+        const sessionId = String(request.sessionId)
+        const agent = makeFakeAgent({ id: sessionId })
+        agent.model.select = () => { throw new Error('selection rejected') }
+        agentsMap.set(sessionId, agent)
+        return { sessionId }
+      },
+    })
+    const view = await dispatch(service, { title: 'Model fail', instruction: 'Do not prompt.', provider: 'mock', model: 'mock-model' })
+    assert.equal(view.status, 'failed')
+    assert.equal(view.error, 'unable to apply worker settings')
+    assert.equal(Object.hasOwn(view, 'provider'), false)
+    assert.equal(calls.sessionPrompt.length, 0)
+  }
 })

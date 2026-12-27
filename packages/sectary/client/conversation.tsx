@@ -4,6 +4,8 @@ import type { ConversationHistory, ConversationMessage, InteractionAnswer, Pendi
 import { errorText, formatTime, isAbort, requestId } from './common.tsx'
 import type { Call } from './common.tsx'
 import { SectaryIcon } from './icon.tsx'
+import { Markdown } from './markdown.tsx'
+import { taskMetaItems } from './task-meta.ts'
 import type { StreamingReply, Translate } from './types.ts'
 
 interface InteractionCardProps {
@@ -126,6 +128,10 @@ function InteractionCard({ item, call, t, onResolved, onRefresh }: InteractionCa
 
 function TaskGlyph() {
   return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m7 9 3 3-3 3M13 15h4" /></svg>
+}
+
+function TeamGlyph() {
+  return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14c2.8 0 4.5 1.8 4.5 4.5" /></svg>
 }
 
 function CalendarGlyph({ size = 15 }: { size?: number }) {
@@ -279,6 +285,7 @@ function TaskCard({ task, interactions, call, t, onResolved, onRefresh, onOpenWo
   const pending = interactions.filter(item => item.taskId === task.id)
   const latest = task.lastReply?.trim() ?? ''
   const running = task.status === 'running' || task.status === 'pending_dispatch' || task.status === 'waiting_interaction'
+  const settings = taskMetaItems(task, t)
   return (
     <section className={`sectary-dispatch-card is-${task.status}`} aria-label={t('conv.workerCard')}>
       <header className="sectary-dispatch-head">
@@ -293,12 +300,16 @@ function TaskCard({ task, interactions, call, t, onResolved, onRefresh, onOpenWo
             <span>{latest !== '' ? clipText(latest, 800) : t(`conv.taskProgress.${task.status}`)}</span>
           </div>
         )}
-        {task.status === 'waiting_interaction' && latest !== '' && <div className="sectary-dispatch-result">{clipText(latest, 1200)}</div>}
+        {task.status === 'waiting_interaction' && latest !== '' && <Markdown className="sectary-dispatch-result" text={clipText(latest, 1200)} />}
         {task.status === 'completed' && (
-          <div className="sectary-dispatch-result">{latest !== '' ? clipText(latest, 4000) : t('conv.taskNoReply')}</div>
+          latest !== ''
+            ? <Markdown className="sectary-dispatch-result" text={clipText(latest, 4000)} />
+            : <div className="sectary-dispatch-result">{t('conv.taskNoReply')}</div>
         )}
         {task.status === 'failed' && (
-          <div className="sectary-dispatch-result is-error">{latest !== '' ? clipText(latest, 1200) : task.error ?? t('conv.taskFailed')}</div>
+          latest !== ''
+            ? <Markdown className="sectary-dispatch-result is-error" text={clipText(latest, 1200)} />
+            : <div className="sectary-dispatch-result is-error">{task.error ?? t('conv.taskFailed')}</div>
         )}
         {task.status === 'cancelled' && <div className="sectary-dispatch-result">{t('conv.taskCancelled')}</div>}
         {task.status === 'orphaned' && <div className="sectary-dispatch-result">{t('conv.taskOrphaned')}</div>}
@@ -306,7 +317,20 @@ function TaskCard({ task, interactions, call, t, onResolved, onRefresh, onOpenWo
         {pending.map(item => <div key={item.id} className="sectary-task-interaction"><InteractionCard item={item} call={call} t={t} onResolved={onResolved} onRefresh={onRefresh} /></div>)}
       </div>
       <footer className="sectary-dispatch-footer">
-        <span className="sectary-dispatch-meta">{task.agentPreset === undefined ? t('conv.workerLabel') : `${t('conv.workerLabel')} · ${task.agentPreset}`}</span>
+        <div className="sectary-dispatch-metas">
+          <span className="sectary-dispatch-meta">{task.agentPreset === undefined ? t('conv.workerLabel') : `${t('conv.workerLabel')} · ${task.agentPreset}`}</span>
+          {settings.length > 0 && (
+            <span className="sectary-dispatch-chips">
+              {settings.map(item => (
+                <span key={item.kind} className={`sectary-dispatch-chip is-${item.kind}`}
+                  title={item.kind === 'model' ? t('conv.task.model') : item.kind === 'team' ? t('conv.task.agentTeam') : t('conv.task.permissionMode')}>
+                  {item.kind === 'team' && <TeamGlyph />}
+                  {item.text}
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
         <button type="button" className="sectary-dispatch-link" onClick={() => onOpenWorker(task.workerSessionId)}>{t('conv.openSession')}<ExternalGlyph /></button>
       </footer>
     </section>
@@ -499,7 +523,7 @@ export function ConversationPanel(props: ConversationPanelProps) {
               ) : (
                 <div key={`${message.id}:${message.seq ?? 'x'}`} className={`sectary-chat-assistant${message.state === 'error' ? ' is-error' : ''}`} aria-label={t('conv.assistant')}>
                   <span className="sectary-chat-avatar" aria-hidden="true"><SectaryIcon size={16} /></span>
-                  <div className="sectary-chat-body"><div className="sectary-chat-text">{message.text}</div></div>
+                  <div className="sectary-chat-body"><Markdown className="sectary-chat-text" text={message.text} /></div>
                 </div>
               ))}
               {block.tasks.map(task => (
@@ -521,7 +545,7 @@ export function ConversationPanel(props: ConversationPanelProps) {
           {stream !== null && stream.text !== '' && (
             <div className="sectary-chat-assistant sectary-chat-streaming" aria-label={t('conv.assistant')}>
               <span className="sectary-chat-avatar" aria-hidden="true"><SectaryIcon size={16} /></span>
-              <div className="sectary-chat-body"><div className="sectary-chat-text is-streaming">{stream.text}</div></div>
+              <div className="sectary-chat-body"><Markdown className="sectary-chat-text is-streaming" text={stream.text} streaming /></div>
             </div>
           )}
           {coreInteractions.map(item => <div key={item.id} className="sectary-chat-interaction"><InteractionCard item={item} call={call} t={t} onResolved={onInteractionResolved} onRefresh={onInteractionRefresh} /></div>)}

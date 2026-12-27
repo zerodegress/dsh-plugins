@@ -117,6 +117,7 @@ export async function startMockLlmProvider(options = {}) {
         lastUserText: userTexts.at(-1) ?? '',
         userTexts,
         lastToolText: messages.filter(message => message?.role === 'tool').map(messageText).at(-1) ?? '',
+        systemTexts: messages.filter(message => message?.role === 'system' || message?.role === 'developer').map(messageText),
         authorized: typeof req.headers.authorization === 'string' && req.headers.authorization.length > 0,
         toolCount: Array.isArray(body.tools) ? body.tools.length : 0,
         toolNames,

@@ -37,10 +37,26 @@ export const dispatchTaskSchema = z.strictObject({
     workspaceId: z.string().min(1).max(200).optional(),
     cwd: z.string().min(1).max(4_096).optional(),
     agentPreset: z.string().min(1).max(120).optional(),
+    provider: z.string().trim().min(1).max(200).optional(),
+    model: z.string().trim().min(1).max(300).optional(),
+    reasoningEffort: z.string().trim().min(1).max(200).optional(),
+    agentTeam: z.boolean().optional(),
+    permissionMode: z.string().trim().min(1).max(200).optional(),
 }).superRefine((value, ctx) => {
     if (value.workspaceId !== undefined && value.cwd !== undefined) {
         ctx.addIssue({ code: 'custom', path: ['cwd'], message: 'workspaceId and cwd are mutually exclusive' });
     }
+    if ((value.provider === undefined) !== (value.model === undefined)) {
+        ctx.addIssue({ code: 'custom', path: [value.provider === undefined ? 'provider' : 'model'], message: 'provider and model must be provided together' });
+    }
+});
+export const workspaceCreateSchema = z.strictObject({
+    path: z.string().trim().min(1).max(4_096),
+    title: z.string().trim().min(1).max(120).optional(),
+});
+export const sessionViewSchema = z.strictObject({
+    sessionId: z.string().trim().min(1).max(200),
+    limit: z.number().int().min(1).max(100).optional(),
 });
 export const taskMessageSchema = z.strictObject({
     id: z.string().min(1).max(200),

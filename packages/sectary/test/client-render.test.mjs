@@ -94,6 +94,37 @@ function captureStyles() {
     dispatchMeta: 'dispatch-meta',
     dispatchLink: 'dispatch-link',
     scheduleWhen: 'schedule-when',
+    markdownRoot: 'md-root',
+    mdH1: 'md-h1',
+    mdH2: 'md-h2',
+    mdH3: 'md-h3',
+    mdH4: 'md-h4',
+    mdH5: 'md-h5',
+    mdH6: 'md-h6',
+    mdP: 'md-p',
+    mdStrong: 'md-strong',
+    mdEm: 'md-em',
+    mdDel: 'md-del',
+    mdCode: 'md-code',
+    mdPre: 'md-pre',
+    mdPreCode: 'md-pre-code',
+    mdLang: 'md-lang',
+    mdBlockquote: 'md-blockquote',
+    mdUl: 'md-ul',
+    mdOl: 'md-ol',
+    mdLi: 'md-li',
+    mdTableWrap: 'md-table-wrap',
+    mdTable: 'md-table',
+    mdTh: 'md-th',
+    mdTd: 'md-td',
+    mdLink: 'md-link',
+    mdHr: 'md-hr',
+    dispatchFooter: 'dispatch-footer',
+    dispatchMetas: 'dispatch-metas',
+    dispatchChips: 'dispatch-chips',
+    dispatchChipModel: 'dispatch-chip-model',
+    dispatchChipTeam: 'dispatch-chip-team',
+    dispatchChipPermission: 'dispatch-chip-permission',
   }
   const capture = () => {
     const snapshot = {}
@@ -107,7 +138,27 @@ function captureStyles() {
       let opacity = 1
       for (let node = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity || '1')
       if (pseudo) opacity *= Number(cs.opacity || '1')
-      snapshot[key] = { color: cs.color, backgroundColor: cs.backgroundColor, opacity, layers }
+      snapshot[key] = {
+        color: cs.color,
+        backgroundColor: cs.backgroundColor,
+        opacity,
+        layers,
+        display: cs.display,
+        fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight,
+        fontStyle: cs.fontStyle,
+        whiteSpace: cs.whiteSpace,
+        overflowX: cs.overflowX,
+        overflowWrap: cs.overflowWrap,
+        borderRadius: cs.borderRadius,
+        paddingLeft: cs.paddingLeft,
+        marginTop: cs.marginTop,
+        borderTopWidth: cs.borderTopWidth,
+        textDecorationLine: cs.textDecorationLine,
+        flexWrap: cs.flexWrap,
+        minWidth: cs.minWidth,
+        maxWidth: cs.maxWidth,
+      }
     }
     return snapshot
   }
@@ -168,12 +219,36 @@ function makeHtml(stylesheet) {
     '<span class="sectary-dispatch-badge is-waiting_interaction" id="dispatch-badge-waiting"><span class="sectary-dispatch-badge-dot"></span>Waiting</span>',
     '<span class="sectary-dispatch-badge is-failed" id="dispatch-badge-failed"><span class="sectary-dispatch-badge-dot"></span>Failed</span>',
     '<section class="sectary-dispatch-card sectary-schedule-card is-active"><div class="sectary-schedule-body"><div class="sectary-schedule-when" id="schedule-when"><span>Every Monday 09:00</span></div></div></section>',
+    '<section class="sectary-dispatch-card is-completed"><footer class="sectary-dispatch-footer" id="dispatch-footer">',
+    '<div class="sectary-dispatch-metas" id="dispatch-metas"><span class="sectary-dispatch-meta">Independent DSH session · researcher</span>',
+    '<span class="sectary-dispatch-chips" id="dispatch-chips"><span class="sectary-dispatch-chip is-model" id="dispatch-chip-model">acme/alpha · high</span>',
+    '<span class="sectary-dispatch-chip is-team" id="dispatch-chip-team"><svg width="12" height="12" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/></svg>Agent team</span>',
+    '<span class="sectary-dispatch-chip is-permission" id="dispatch-chip-permission">Permissions: workspace-write</span></span></div>',
+    '<button type="button" class="sectary-dispatch-link">Open session</button>',
+    '</footer></section>',
     '</div></div>',
     '<div class="sectary-chat-composer"><span class="sectary-chat-chip" id="chat-chip">Schedules DSH sessions only</span>',
     '<button type="button" class="sectary-chat-send" id="chat-send"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>',
     '<button type="button" class="sectary-chat-send" id="chat-send-disabled" disabled><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>',
     '<button type="button" class="sectary-chat-stop" id="chat-stop" aria-label="Stop"><svg width="12" height="12" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></svg></button>',
     '</div></div></div></div>',
+    '<div class="sectary-root sectary-chat"><div class="sectary-thread"><div class="sectary-thread-inner">',
+    '<div class="sectary-chat-assistant"><span class="sectary-chat-avatar">S</span><div class="sectary-chat-body">',
+    '<div class="sectary-md sectary-chat-text is-streaming" id="md-root">',
+    '<h1 id="md-h1">Heading one</h1>',
+    '<h2 id="md-h2">Heading two</h2>',
+    '<h3 id="md-h3">Heading three</h3>',
+    '<h4 id="md-h4">Heading four</h4>',
+    '<h5 id="md-h5">Heading five</h5>',
+    '<h6 id="md-h6">Heading six</h6>',
+    '<p id="md-p">Paragraph with <strong id="md-strong">bold</strong>, <em id="md-em">italic</em>, <del id="md-del">deleted</del>, <code id="md-code">inline</code> and <a id="md-link" class="sectary-md-link" href="https://example.com" target="_blank" rel="noopener noreferrer">a safe link</a>.</p>',
+    '<div class="sectary-md-codeblock"><span class="sectary-md-lang" id="md-lang">ts</span><pre id="md-pre"><code id="md-pre-code">const answer = 42</code></pre></div>',
+    '<blockquote id="md-blockquote"><p>Quoted text</p></blockquote>',
+    '<ul id="md-ul"><li id="md-li">First item</li><li>Second item</li></ul>',
+    '<ol id="md-ol"><li>First step</li><li>Second step</li></ol>',
+    '<div class="sectary-md-table-wrap" id="md-table-wrap"><table id="md-table"><thead><tr><th id="md-th">Column</th><th>Other</th></tr></thead><tbody><tr><td id="md-td">Cell</td><td>Value</td></tr></tbody></table></div>',
+    '<hr id="md-hr" />',
+    '</div></div></div></div></div></div>',
     '<pre id="result"></pre>',
     `<script>(${captureStyles.toString()})()</script>`,
     '</body>',
@@ -411,5 +486,48 @@ test('compiled client stylesheet renders readable controls and semantic colors i
     assertReadable(themeName, 'dispatchLink', snapshot.dispatchLink)
     assertColor(snapshot.scheduleWhen, theme.text, `${themeName} schedule timing foreground`)
     assertReadable(themeName, 'scheduleWhen', snapshot.scheduleWhen)
+    const markdownTextKeys = [
+      'mdH1', 'mdH2', 'mdH3', 'mdH4', 'mdH5', 'mdH6', 'mdP', 'mdStrong', 'mdEm', 'mdDel',
+      'mdCode', 'mdPreCode', 'mdLang', 'mdBlockquote', 'mdLi', 'mdTh', 'mdTd', 'mdLink',
+    ]
+    for (const key of markdownTextKeys) assertReadable(themeName, key, snapshot[key])
+    for (const key of ['mdH1', 'mdH2', 'mdH6', 'mdP', 'mdStrong', 'mdEm', 'mdDel', 'mdLi', 'mdTh', 'mdTd']) {
+      assertColor(snapshot[key], theme.text, `${themeName} ${key} foreground`)
+    }
+    const headingSizes = ['mdH1', 'mdH2', 'mdH3', 'mdH4', 'mdH5', 'mdH6'].map(key => parseFloat(snapshot[key].fontSize))
+    for (let index = 1; index < headingSizes.length; index += 1) {
+      assert.ok(headingSizes[index - 1] > headingSizes[index], `${themeName} heading hierarchy must shrink from h1 to h6: ${headingSizes.join(', ')}`)
+    }
+    assert.ok(parseFloat(snapshot.mdH1.fontWeight) >= 600, `${themeName} headings must be bold`)
+    assert.ok(parseFloat(snapshot.mdStrong.fontWeight) >= 600, `${themeName} strong must be bold`)
+    assert.equal(snapshot.mdEm.fontStyle, 'italic', `${themeName} emphasis must be italic`)
+    assert.ok(snapshot.mdDel.textDecorationLine.includes('line-through'), `${themeName} strikethrough must be visible`)
+    assert.ok(snapshot.mdLink.textDecorationLine.includes('underline'), `${themeName} links must be underlined`)
+    assert.ok(parseFloat(snapshot.mdH2.marginTop) > 0, `${themeName} heading spacing`)
+    assert.ok(parseFloat(snapshot.mdP.marginTop) > 0, `${themeName} paragraph spacing`)
+    assert.ok(parseFloat(snapshot.mdUl.paddingLeft) > 0, `${themeName} unordered list indentation`)
+    assert.ok(parseFloat(snapshot.mdOl.paddingLeft) > 0, `${themeName} ordered list indentation`)
+    assert.ok(parseFloat(snapshot.mdTh.paddingLeft) > 0 && parseFloat(snapshot.mdTd.paddingLeft) > 0, `${themeName} table cell padding`)
+    assert.equal(snapshot.markdownRoot.whiteSpace, 'normal', `${themeName} markdown must override chat pre-wrap` )
+    assert.equal(snapshot.markdownRoot.overflowWrap, 'anywhere', `${themeName} markdown must break long words`)
+    assert.equal(snapshot.mdPre.overflowX, 'auto', `${themeName} code blocks must scroll horizontally`)
+    assert.ok(parseFloat(snapshot.mdPre.borderRadius) > 0, `${themeName} code blocks must be rounded`)
+    const preBackground = parseColor(snapshot.mdPre.backgroundColor)
+    assert.equal(preBackground.a, 1, `${themeName} code block background must be opaque`)
+    const preLayer = effectiveBackground(snapshot.mdPre.layers)
+    const rootLayer = effectiveBackground(snapshot.markdownRoot.layers)
+    assert.ok(Math.abs(luminance(preLayer) - luminance(rootLayer)) > 0.005, `${themeName} code block background must stand out`)
+    assert.equal(snapshot.mdTableWrap.overflowX, 'auto', `${themeName} tables must scroll horizontally`)
+    assert.equal(snapshot.mdTable.display, 'table', `${themeName} markdown tables must use table layout`)
+    assert.ok(parseFloat(snapshot.mdHr.borderTopWidth) > 0, `${themeName} horizontal rules must be visible`)
+    for (const key of ['dispatchChipModel', 'dispatchChipTeam', 'dispatchChipPermission']) {
+      assertReadable(themeName, key, snapshot[key])
+      assertColor(snapshot[key], theme.text, `${themeName} ${key} foreground`)
+      assert.equal(snapshot[key].whiteSpace, 'normal', `${themeName} ${key} must wrap`)
+    }
+    assert.match(snapshot.dispatchChipModel.display, /^(?:inline-)?flex$/u, `${themeName} model chip layout`)
+    assert.equal(snapshot.dispatchChips.display, 'flex', `${themeName} chips container layout`)
+    assert.equal(snapshot.dispatchChips.flexWrap, 'wrap', `${themeName} chips must wrap on narrow screens`)
+    assert.equal(snapshot.dispatchFooter.flexWrap, 'wrap', `${themeName} task footer must wrap`)
   }
 })

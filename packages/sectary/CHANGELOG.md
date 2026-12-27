@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.0] - 2026-12-27
+
+### Added
+
+- Read existing DSH sessions and inspect their conversation history from the Sectary conversation.
+- Register existing directories as DSH workspaces and discover available models, reasoning efforts, and permission modes through Sectary tools.
+- Choose a provider, model, and reasoning effort, enable or disable Agent Teams collaboration, and select a permission mode for each dispatched DSH session.
+- Conversation replies and task results now render Markdown, including headings, lists, tables, links, and code blocks, in light and dark themes.
+- Task cards show the model, reasoning effort, collaboration setting, and permission mode used for the work.
+
+### Fixed
+
+- Sectary now exposes only its own orchestration tools and prompt sections. Tools, instructions, and runtime context from unrelated host plugins no longer enter the secretary's model requests or appear as capabilities it can use.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

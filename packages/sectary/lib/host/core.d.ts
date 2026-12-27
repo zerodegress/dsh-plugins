@@ -1,5 +1,5 @@
 import { Service, type Context } from '@deepseek-ai/cordis';
-import { type ConversationHistory, type ConversationSendRequest, type ConversationSendResult, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type ModelCatalog, type ModelSelectRequest, type PendingInteraction, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView } from '../shared.js';
+import { type ConversationHistory, type ConversationSendRequest, type ConversationSendResult, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type ModelCatalog, type ModelListView, type ModelSelectRequest, type PendingInteraction, type PermissionModesView, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SessionDetailView, type SessionSummaryView, type SessionViewRequest, type SoulReadResult, type TaskMessageRequest, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceCreateInput, type WorkspaceView } from '../shared.js';
 import { dispatchOperation } from './ops.js';
 declare module '@deepseek-ai/dsh-llm/types' {
     interface MessageSourceMap {
@@ -55,6 +55,7 @@ export declare class SectaryService extends Service implements SectaryToolsApi {
     }): Promise<SoulReadResult>;
     soulReset(): Promise<SoulReadResult>;
     modelCatalog(): Promise<ModelCatalog>;
+    listModels(): Promise<ModelListView>;
     modelSelect(input: ModelSelectRequest): Promise<ModelCatalog>;
     eventsPoll(request: EventsPollRequest, signal?: AbortSignal): Promise<EventsPollResult>;
     conversationHistory(input: {
@@ -79,6 +80,10 @@ export declare class SectaryService extends Service implements SectaryToolsApi {
         cancelled: boolean;
     }>;
     listWorkspaces(): Promise<WorkspaceView[]>;
+    createWorkspace(input: WorkspaceCreateInput): Promise<WorkspaceView>;
+    listPermissionModes(): Promise<PermissionModesView>;
+    listSessions(): Promise<SessionSummaryView[]>;
+    viewSession(input: SessionViewRequest): Promise<SessionDetailView>;
     listSchedules(): Promise<ScheduleView[]>;
     createSchedule(input: ScheduleCreateInput): Promise<ScheduleView>;
     updateSchedule(input: ScheduleUpdateInput): Promise<ScheduleView>;
@@ -131,6 +136,10 @@ export declare class SectaryService extends Service implements SectaryToolsApi {
     private assertScheduleAccessible;
     private scheduleResult;
     private scheduleFailure;
+    private workspaceView;
+    private permissionPresetsService;
+    private agentTeamsService;
+    private assertPermissionMode;
     private requireCoreId;
     private agentOptions;
     private agentSetup;

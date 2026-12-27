@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Sectary",
-    "description": "A persistent personal secretary that dispatches and supervises ordinary DSH sessions from one conversation."
+    "description": "A persistent personal secretary that arranges ordinary DSH sessions from one conversation, with native session, workspace, model, and permission controls."
   }
 }

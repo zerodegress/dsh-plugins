@@ -1,7 +1,7 @@
 {
   "name": "@zerodegress/dsh-sectary",
-  "version": "0.3.0",
-  "description": "A persistent personal secretary that arranges work through ordinary DeepSeek Harness sessions in one conversation.",
+  "version": "0.4.0",
+  "description": "A persistent personal secretary that arranges work through ordinary DeepSeek Harness sessions in one conversation, with native session, workspace, model, and permission controls.",
   "type": "module",
   "author": "zerodegress",
   "license": "MIT",
@@ -67,8 +67,8 @@
         "zh": "Sectary 秘书"
       },
       "description": {
-        "en": "A persistent personal secretary that dispatches and supervises ordinary DSH sessions from one conversation.",
-        "zh": "持久存在的私人秘书，在单一对话中派发并监督普通 DSH 会话完成工作。"
+        "en": "A persistent personal secretary that arranges ordinary DSH sessions from one conversation, with native session, workspace, model, and permission controls.",
+        "zh": "持久存在的私人秘书，在单一对话中安排普通 DSH 会话，并像用户一样使用会话、工作区、模型、协作与权限能力。"
       },
       "categories": [
         "ui"
