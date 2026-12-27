@@ -217,6 +217,19 @@
       },
       "versions": [
         {
+          "version": "0.2.1",
+          "publishTimestamp": 1798359107,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "5dd83ddef0b73ee65ec1ab0c2f39decea219f13a",
+            "path": "packages/sectary"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        },
+        {
           "version": "0.2.0",
           "publishTimestamp": 1798356132,
           "source": {
