@@ -2,7 +2,7 @@
 
 中文 | [English](README_EN.md)
 
-DeepSeek Harness（DSH）的持久私人秘书 Agent。它在左侧栏提供独占的 Sectary 页面，可对话、派发并监督普通 DSH 会话执行任务、管理定时任务、编辑 SOUL.md，并通过独立 API 供外部调用。
+DeepSeek Harness（DSH）的持久私人秘书 Agent。它在左侧栏提供唯一的 Sectary 对话入口，用来派发、监督并汇报普通 DSH 会话完成工作、安排定时工作，并通过独立 API 供外部调用。Sectary 自身只负责调度，不执行终端、文件或网络操作。
 
 需要 DSH `0.4.0-rc.1` 或更新的兼容版本，以及 Web GUI（Web 或 Desktop 的 Web 界面）。DSH Host 不在运行时，Sectary 的对话与定时任务也不会运行。
 
@@ -13,12 +13,11 @@ DeepSeek Harness（DSH）的持久私人秘书 Agent。它在左侧栏提供独�
 
 ## 用法
 
-打开左侧栏的 **Sectary** 图标进入独立页面。初始化和数据保存在 DSH home 中，内部会话不会出现在普通会话列表。
+打开左侧栏的 **Sectary** 图标进入对话。初始化和数据保存在 DSH home 中，内部会话不会出现在普通会话列表。
 
-- **对话**：直接在 Sectary 页面输入消息；任务创建后会出现在普通 DSH 会话中，可打开、续发、取消并在原生界面处理人工审批。
-- **SOUL**：默认位于 `$DSH_HOME/config/sectary/SOUL.md`，可在页面、API 或直接编辑文件中修改，下一次请求生效。
-- **模型**：在 Sectary 页面的「模型」页签选择提供方、模型和推理强度（或跟随提供方默认）。设置只作用于 Sectary 的内部会话，不修改工作区默认模型，并在下一次模型请求时生效。
-- **API**：在 Sectary 页面的 API 页签创建令牌；使用 `Authorization: Bearer <token>` 调用 `/sectary/api/v1`。令牌明文只显示一次。
+- **对话**：发送消息安排工作；任务进度、结果、工作会话的确认和定时安排都呈现在这段对话中，确认可直接在卡片内回答。点击「在 DSH 中打开」可用 DSH 原生对话界面查看同一段历史。
+- **模型与 API**：打开 DSH 设置，在左侧选择 **Sectary**。模型设置只作用于 Sectary 的内部会话，不修改工作区默认模型，并在下一次模型请求时生效。API 令牌明文只显示一次，使用 `Authorization: Bearer <token>` 调用 `/sectary/api/v1`。
+- **SOUL**：默认位于 `$DSH_HOME/config/sectary/SOUL.md`，可直接编辑文件，下一次请求生效。SOUL 定制秘书的风格，不改变只调度 DSH 会话的固定边界。
 
 ## 限制
 
