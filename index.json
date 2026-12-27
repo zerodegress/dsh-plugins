@@ -187,6 +187,51 @@
       ]
     },
     {
+      "name": "@zerodegress/dsh-sectary",
+      "title": {
+        "en": "Sectary",
+        "zh": "Sectary 秘书"
+      },
+      "description": {
+        "en": "A persistent personal secretary agent with its own conversation UI, task orchestration, schedules, editable SOUL.md, and independent API.",
+        "zh": "持久存在的私人秘书 Agent，拥有独立对话界面、任务编排、定时任务、可编辑的 SOUL.md 和独立 API。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSIxLjUiIHk9IjEuNSIgd2lkdGg9IjMzIiBoZWlnaHQ9IjMzIiByeD0iOSIgZmlsbD0iIzFFMjkzQiIvPgogIDxwYXRoIGQ9Ik0yMS41IDguNWw2IDEuNC0yLjEgNy40LTYuNyA5LjNhMiAyIDAgMCAxLTMgLjNsLTIuMi0yLjFhMiAyIDAgMCAxLS4yLTIuOWw1LjEtNy44IDMuMS01LjZ6IiBmaWxsPSIjRjhGQUZDIi8+CiAgPHBhdGggZD0iTTEyLjYgMTdsNi4xIDUuMyIgc3Ryb2tlPSIjMzhCREY4IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMTEuOCIgY3k9IjI1LjQiIHI9IjMuNiIgZmlsbD0iI0Y1OUUwQiIvPgogIDxwYXRoIGQ9Ik0xMC40IDI1LjRoMi44IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/sectary#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/sectary"
+      },
+      "metadata": {
+        "category": "ui",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "sectary",
+          "secretary",
+          "agent",
+          "orchestration"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798347913,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "31055670f086796457ac7ee4320c1a448cba9187",
+            "path": "packages/sectary"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
       "name": "@zerodegress/dsh-select-options-theme",
       "title": {
         "en": "Native select option theme",
