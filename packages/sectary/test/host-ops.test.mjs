@@ -13,12 +13,12 @@ import {
 
 const READ_OPERATIONS = [
   'status.get', 'events.poll', 'conversation.history', 'interactions.list', 'tasks.list', 'tasks.get',
-  'workspaces.list', 'schedules.list', 'soul.read', 'tokens.list',
+  'workspaces.list', 'schedules.list', 'soul.read', 'model.catalog', 'tokens.list',
 ]
 const WRITE_OPERATIONS = [
   'core.reset', 'conversation.send', 'conversation.cancel', 'conversation.answerInteraction',
   'tasks.dispatch', 'tasks.message', 'tasks.cancel', 'schedules.create', 'schedules.update',
-  'schedules.run', 'schedules.delete', 'soul.write', 'soul.reset', 'tokens.create', 'tokens.revoke',
+  'schedules.run', 'schedules.delete', 'soul.write', 'soul.reset', 'model.select', 'tokens.create', 'tokens.revoke',
 ]
 
 function makeService() {
@@ -31,7 +31,7 @@ function makeService() {
     'status', 'resetCore', 'eventsPoll', 'conversationHistory', 'conversationSend', 'conversationCancel',
     'answerInteraction', 'listInteractions', 'dispatchTask', 'listTasks', 'getTask', 'messageTask',
     'cancelTask', 'listWorkspaces', 'listSchedules', 'createSchedule', 'updateSchedule', 'runSchedule',
-    'deleteSchedule', 'soulRead', 'soulWrite', 'soulReset', 'listTokens', 'createToken', 'revokeToken',
+    'deleteSchedule', 'soulRead', 'soulWrite', 'soulReset', 'modelCatalog', 'modelSelect', 'listTokens', 'createToken', 'revokeToken',
   ]
   const service = {}
   for (const method of methods) service[method] = handler(method)
@@ -45,7 +45,7 @@ function isBoundaryFailure(error) {
 
 test('RPC operation catalog separates read and write scopes', () => {
   const expected = new Set([...READ_OPERATIONS, ...WRITE_OPERATIONS])
-  assert.equal(expected.size, 25)
+  assert.equal(expected.size, 27)
   for (const operation of READ_OPERATIONS) {
     assert.equal(isRpcOperation(operation), true)
     assert.equal(operationScope(operation), 'read')
@@ -84,6 +84,8 @@ test('dispatchOperation routes every RPC operation to its service method', async
     ['soul.read', {}, 'soulRead', []],
     ['soul.write', { content: 'Be kind.' }, 'soulWrite', [{ content: 'Be kind.' }]],
     ['soul.reset', {}, 'soulReset', []],
+    ['model.catalog', {}, 'modelCatalog', []],
+    ['model.select', { provider: 'mock', model: 'mock-model', reasoningEffort: 'high' }, 'modelSelect', [{ provider: 'mock', model: 'mock-model', reasoningEffort: 'high' }]],
     ['tokens.list', {}, 'listTokens', []],
     ['tokens.create', { label: ' CI ', scopes: ['read'] }, 'createToken', [{ label: 'CI', scopes: ['read'] }]],
     ['tokens.revoke', { id: 'token-1' }, 'revokeToken', [{ id: 'token-1' }]],
@@ -108,6 +110,7 @@ test('dispatchOperation rejects invalid inputs before invoking the service', asy
     ['tokens.create', { label: 'CI', scopes: ['admin'] }],
     ['tokens.revoke', {}],
     ['events.poll', { timeoutMs: 600_001 }],
+    ['model.select', { provider: '', model: 'mock-model' }],
   ]
   for (const [operation, input] of invalidCases) {
     const { calls, service } = makeService()

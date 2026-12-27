@@ -29,7 +29,11 @@ test('SectaryService creates a hidden side-origin core session and mounts RPC an
   const { ctx, calls, domain, agentsMap } = makeFakeContext({ coreSessionId: 'core-1' })
   const service = await startService(t, ctx)
 
-  assert.deepEqual(calls.agentsCreate, [{ meta: { cwd: path.join(home, 'data', 'sectary'), agentPreset: SECTARY_PRESET, origin: 'side' } }])
+  assert.deepEqual(calls.agentsCreate, [{
+    meta: { cwd: path.join(home, 'data', 'sectary'), agentPreset: SECTARY_PRESET, origin: 'side' },
+    agentOptions: { provider: 'mock', model: 'mock-model' },
+    setup: true,
+  }])
   assert.deepEqual(calls.agentsResume, [])
   assert.equal(domain.state.global().coreSessionId, 'core-1')
   assert.ok(agentsMap.get('core-1'))
@@ -79,7 +83,7 @@ test('SectaryService resumes the persisted core session and rebuilds conversatio
   const service = await startService(t, ctx)
 
   assert.deepEqual(calls.agentsCreate, [])
-  assert.deepEqual(calls.agentsResume, [{ resumeSessionId: 'core-old' }])
+  assert.deepEqual(calls.agentsResume, [{ resumeSessionId: 'core-old', agentOptions: { provider: 'mock', model: 'mock-model' }, setup: true }])
   const status = await service.status()
   assert.equal(status.state, 'ready')
   assert.equal(status.sessionId, 'core-old')

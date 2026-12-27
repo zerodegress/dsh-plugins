@@ -17,6 +17,7 @@ DeepSeek Harness（DSH）的持久私人秘书 Agent。它在左侧栏提供独�
 
 - **对话**：直接在 Sectary 页面输入消息；任务创建后会出现在普通 DSH 会话中，可打开、续发、取消并在原生界面处理人工审批。
 - **SOUL**：默认位于 `$DSH_HOME/config/sectary/SOUL.md`，可在页面、API 或直接编辑文件中修改，下一次请求生效。
+- **模型**：在 Sectary 页面的「模型」页签选择提供方、模型和推理强度（或跟随提供方默认）。设置只作用于 Sectary 的内部会话，不修改工作区默认模型，并在下一次模型请求时生效。
 - **API**：在 Sectary 页面的 API 页签创建令牌；使用 `Authorization: Bearer <token>` 调用 `/sectary/api/v1`。令牌明文只显示一次。
 
 ## 限制

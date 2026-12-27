@@ -430,7 +430,6 @@ export function SoulPanel({ call, t, online, revision, onNotice, onRefresh }: So
       <section className="sectary-card sectary-soul">
         <div className="sectary-section-head"><h2 className="sectary-section-title">{t('soul.title')}</h2>
           {soul !== null && (<>
-            <span className={`sectary-badge ${soul.state.exists ? 'is-completed' : 'is-failed'}`}>{soul.state.exists ? t('soul.exists') : t('soul.missing')}</span>
             <span className={`sectary-bytes${overLimit ? ' is-over' : ''}`}>{overLimit ? t('soul.bytesOver', { bytes, max: SECTARY_SOUL_MAX_BYTES }) : t('soul.bytes', { bytes, max: SECTARY_SOUL_MAX_BYTES })}</span>
           </>)}
         </div>

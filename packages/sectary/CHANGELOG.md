@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.0] - 2026-12-27
+
+### Added
+
+- Choose Sectary's model provider, model, and reasoning effort from the new Model tab without changing the workspace default.
+
+### Fixed
+
+- Primary buttons, user messages, and the Sectary header icon now remain legible in dark theme.
+- Removed the redundant file-present badge from the SOUL editor.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

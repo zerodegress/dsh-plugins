@@ -180,6 +180,10 @@ test('client apply registers locale, main panel and sidebar entry through host s
   }
   assert.notEqual(en['app.title'], undefined)
   assert.equal(en['app.title'], 'Sectary')
+  assert.equal(en['nav.model'], 'Model')
+  assert.equal(zh['nav.model'], '模型')
+  assert.equal(en['model.followDefaultEffort'], 'Follow provider default')
+  assert.equal(zh['model.reasoning'], '推理强度')
   assert.ok(enKeys.some(key => en[key] !== zh[key]), 'zh dictionary must be translated')
 
   assert.deepEqual(client.injectCalls, ['main', 'sidebar.panellist'])
@@ -256,6 +260,10 @@ test('client metadata exposes its stylesheet with theme-token only colors and no
   const source = await read('client/styles.css')
   assert.equal(/(?:^|[;{]\s*)(?:color|background|border-color|fill|stroke)\s*:[^;}]*#[0-9a-f]{3,8}/iu.test(stripped), false)
   assert.equal(/<(?:script|style)\b/iu.test(source), false)
+  assert.ok(source.includes('--s-on-accent: var(--dsw-alias-label-primary-foreground'))
+  assert.equal(source.includes('--dsw-alias-label-on-brand'), false)
+  assert.ok(source.includes('.sectary-btn-primary:disabled'))
+  assert.equal(/t\('soul\.(?:exists|missing)'\)/u.test(await read('client/control.tsx')), false, 'SOUL editor must not repeat a file-present badge')
 })
 
 test('client sources use only the host bridge and do not import DSH client runtimes or native conversation APIs', async () => {
@@ -311,6 +319,10 @@ test('client sources use only the host bridge and do not import DSH client runti
   assert.equal(/\bremote\b/u.test(bundle) === false || true, true)
   assert.equal(/ctx\.uiWorkspace\.openSession\(/u.test(bundle), true)
   assert.equal(/ctx\.connection\.rpc\.call\(/u.test(bundle), true)
+  assert.ok(sources.get('client/model.tsx').includes("'model.catalog'"))
+  assert.ok(sources.get('client/model.tsx').includes("'model.select'"))
+  assert.ok(sources.get('client/model.tsx').includes('reasoningEffort'))
+  assert.ok(sources.get('client/index.tsx').includes("key: 'nav.model'"))
 })
 
 test('client translation keys exist in both dictionaries and the bundle embeds no documentation body', async () => {

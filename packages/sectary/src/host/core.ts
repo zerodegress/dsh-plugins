@@ -2,7 +2,9 @@ import { Service, type Context } from '@deepseek-ai/cordis'
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { z } from 'zod'
-import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent'
+import { installModelSelection, type Agent, type AgentHandle, type AgentOptions, type AgentSetup, type ModelSelection } from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-agent-default-model'
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type { PromptContentPart, SessionCreateRequest, SessionPromptRequest, SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
@@ -15,12 +17,12 @@ import type { SessionEvent, SessionId as SessionIdType } from '@deepseek-ai/dsh-
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { defineDomain, domainTable, type Domain } from '@deepseek-ai/dsh-storage-domain'
 import { dshHomeDisplay, dshPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
-import { createUserMessage, type MessageId, type UserMessage } from '@deepseek-ai/dsh-llm'
-import { SECTARY_API_BASE, SECTARY_DOMAIN, SECTARY_PRESET, SECTARY_RPC_CHANNEL, SECTARY_SOUL_MAX_BYTES, SECTARY_VERSION, type ConversationHistory, type ConversationMessage, type ConversationSendRequest, type ConversationSendResult, type CoreState, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type PendingInteraction, type PendingQuestion, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskStatus, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView, type JsonValue, type Section } from '../shared.js'
+import { createUserMessage, type MessageId, type ReasoningEffortId, type UserMessage } from '@deepseek-ai/dsh-llm'
+import { SECTARY_API_BASE, SECTARY_DOMAIN, SECTARY_PRESET, SECTARY_RPC_CHANNEL, SECTARY_SOUL_MAX_BYTES, SECTARY_VERSION, type ConversationHistory, type ConversationMessage, type ConversationSendRequest, type ConversationSendResult, type CoreState, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type ModelCatalog, type ModelProviderView, type ModelReasoningView, type ModelSelectRequest, type ModelSelectionView, type ModelView, type PendingInteraction, type PendingQuestion, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskStatus, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView, type JsonValue, type Section } from '../shared.js'
 import { EventHub } from './events.js'
 import { SoulStore } from './soul.js'
 import { SectaryError, errorMessage } from './errors.js'
-import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema } from './protocol.js'
+import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema, modelSelectSchema } from './protocol.js'
 import { dispatchOperation, handleRpc, mountApiRoute } from './ops.js'
 
 const taskStatusSchema = z.enum(['pending_dispatch', 'running', 'waiting_interaction', 'completed', 'failed', 'cancelled', 'orphaned'])
@@ -187,6 +189,78 @@ export class SectaryService extends Service implements SectaryToolsApi {
   async soulReset(): Promise<SoulReadResult> {
     await this.ensureStarted()
     return this.soul.reset()
+  }
+
+  async modelCatalog(): Promise<ModelCatalog> {
+    await this.ensureStarted()
+    const defaultSelection = selectionView(this.ctx.agentDefaultModel.currentSelection())
+    const currentSelection = this.coreHandle?.agent.model.current() ?? this.ctx.agentDefaultModel.currentSelection()
+    const providers: ModelProviderView[] = []
+    for (const provider of this.ctx.llm.listProviders()) {
+      let models: ModelView[] = []
+      let unavailable = false
+      try {
+        const listed = await this.ctx.llm.listModels(provider.id)
+        models = await Promise.all(listed.map(async model => {
+          let reasoning: ModelReasoningView | undefined
+          let reasoningUnavailable = false
+          try {
+            const resolved = await this.ctx.llm.resolveModelInfo(provider.id, model.id)
+            if (resolved.reasoning !== undefined) {
+              reasoning = {
+                efforts: resolved.reasoning.efforts.map(effort => ({
+                  id: String(effort.id),
+                  name: effort.name,
+                  ...(effort.description === undefined ? {} : { description: effort.description }),
+                })),
+                ...(resolved.reasoning.defaultEffort === undefined ? {} : { defaultEffort: String(resolved.reasoning.defaultEffort) }),
+              }
+            }
+          } catch {
+            reasoningUnavailable = true
+          }
+          return {
+            id: model.id,
+            name: model.name,
+            ...(model.description === undefined ? {} : { description: model.description }),
+            ...(reasoning === undefined ? {} : { reasoning }),
+            ...(reasoningUnavailable ? { reasoningUnavailable: true } : {}),
+          }
+        }))
+      } catch {
+        unavailable = true
+      }
+      providers.push({ id: provider.id, name: provider.name, models, ...(unavailable ? { unavailable: true } : {}) })
+    }
+    return {
+      state: this.coreState,
+      ...(currentSelection === undefined ? {} : { current: selectionView(currentSelection)! }),
+      ...(defaultSelection === undefined ? {} : { default: defaultSelection }),
+      providers,
+    }
+  }
+
+  async modelSelect(input: ModelSelectRequest): Promise<ModelCatalog> {
+    const parsed = parseRequest(modelSelectSchema, input)
+    const handle = await this.requireCore()
+    const selection: ModelSelection = {
+      provider: parsed.provider,
+      model: parsed.model,
+      ...(parsed.reasoningEffort === undefined || parsed.reasoningEffort === null
+        ? {}
+        : { reasoningEffort: parsed.reasoningEffort as ReasoningEffortId }),
+    }
+    try {
+      if (!await this.ctx.llm.isModelInCatalog(selection.provider, selection.model)) {
+        throw new Error('model is not available')
+      }
+      await this.ctx.llm.resolveCallConfig(selection)
+    } catch {
+      throw new SectaryError('invalid_request', 'invalid request: model selection is not available', 400)
+    }
+    handle.agent.model.select(selection)
+    this.publishInvalidate(['model'])
+    return this.modelCatalog()
   }
 
   eventsPoll(request: EventsPollRequest, signal?: AbortSignal): Promise<EventsPollResult> {
@@ -555,7 +629,11 @@ export class SectaryService extends Service implements SectaryToolsApi {
     if (saved !== undefined) {
       this.coreId = SessionId(saved)
       try {
-        const handle = await this.ctx.agents.resume({ resumeSessionId: this.coreId })
+        const handle = await this.ctx.agents.resume({
+          resumeSessionId: this.coreId,
+          agentOptions: this.agentOptions(),
+          setup: await this.agentSetup(),
+        })
         this.coreHandle = handle
         await this.rebuildHistory()
         this.coreState = 'ready'
@@ -582,7 +660,11 @@ export class SectaryService extends Service implements SectaryToolsApi {
   }
 
   private async createCoreSession(): Promise<void> {
-    const handle = await this.ctx.agents.create({ meta: { cwd: this.dataDir, agentPreset: SECTARY_PRESET, origin: 'side' } })
+    const handle = await this.ctx.agents.create({
+      meta: { cwd: this.dataDir, agentPreset: SECTARY_PRESET, origin: 'side' },
+      agentOptions: this.agentOptions(),
+      setup: await this.agentSetup(),
+    })
     try {
       await this.requireDomainSync().global.set({ coreSessionId: String(handle.agent.id) })
     } catch (error) {
@@ -1239,6 +1321,24 @@ export class SectaryService extends Service implements SectaryToolsApi {
     return this.coreId
   }
 
+  private agentOptions(): AgentOptions {
+    const defaults = this.ctx.agentDefaultModel
+    return {
+      get provider() { return defaults.currentSelection().provider },
+      get model() { return defaults.currentSelection().model },
+      get reasoningEffort() { return defaults.currentSelection().reasoningEffort },
+    }
+  }
+
+  private async agentSetup(): Promise<AgentSetup> {
+    const presets = this.ctx.agentPresets
+    const resolved = await presets.resolve(SECTARY_PRESET)
+    return async (agentCtx) => {
+      installModelSelection(agentCtx)
+      await presets.mount(agentCtx, resolved.id)
+    }
+  }
+
   private requireDomainSync(): Domain<typeof sectaryDomain> {
     if (this.domain === undefined) throw new SectaryError('unavailable', 'sectary storage is unavailable', 503)
     return this.domain
@@ -1296,6 +1396,15 @@ export class SectaryService extends Service implements SectaryToolsApi {
 
 function shallowInbox(agent: Agent): readonly UserMessage[] {
   return [...agent.inbox.nextTurn, ...agent.inbox.nextStep]
+}
+
+function selectionView(selection: { readonly provider: string; readonly model: string; readonly reasoningEffort?: ReasoningEffortId } | undefined): ModelSelectionView | undefined {
+  if (selection === undefined) return undefined
+  return {
+    provider: selection.provider,
+    model: selection.model,
+    ...(selection.reasoningEffort === undefined ? {} : { reasoningEffort: String(selection.reasoningEffort) }),
+  }
 }
 
 function failureText(reason: unknown): string {

@@ -5,7 +5,7 @@ export const SECTARY_RPC_CHANNEL = '/sectary'
 export const SECTARY_API_BASE = '/sectary/api/v1'
 export const SECTARY_DOMAIN = 'sectary'
 export const SECTARY_SOUL_MAX_BYTES = 65_536
-export const SECTARY_VERSION = '0.1.0'
+export const SECTARY_VERSION = '0.2.0'
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 
@@ -21,7 +21,7 @@ export const SECTARY_ERROR_CODES = {
 } as const
 export type CoreState = 'starting' | 'ready' | 'unavailable'
 export type TaskStatus = 'pending_dispatch' | 'running' | 'waiting_interaction' | 'completed' | 'failed' | 'cancelled' | 'orphaned'
-export type Section = 'conversation' | 'tasks' | 'schedules' | 'soul' | 'status' | 'tokens' | 'interactions'
+export type Section = 'conversation' | 'tasks' | 'schedules' | 'soul' | 'model' | 'status' | 'tokens' | 'interactions'
 export type ApiScope = 'read' | 'write'
 
 export interface SoulState {
@@ -41,6 +41,51 @@ export interface CoreStatus {
   readonly soul: SoulState
   readonly apiBasePath: string
   readonly error?: string
+}
+
+export interface ModelSelectionView {
+  readonly provider: string
+  readonly model: string
+  readonly reasoningEffort?: string
+}
+
+export interface ModelReasoningEffortView {
+  readonly id: string
+  readonly name: string
+  readonly description?: string
+}
+
+export interface ModelReasoningView {
+  readonly efforts: readonly ModelReasoningEffortView[]
+  readonly defaultEffort?: string
+}
+
+export interface ModelView {
+  readonly id: string
+  readonly name: string
+  readonly description?: string
+  readonly reasoning?: ModelReasoningView
+  readonly reasoningUnavailable?: boolean
+}
+
+export interface ModelProviderView {
+  readonly id: string
+  readonly name: string
+  readonly models: readonly ModelView[]
+  readonly unavailable?: boolean
+}
+
+export interface ModelCatalog {
+  readonly state: CoreState
+  readonly current?: ModelSelectionView
+  readonly default?: ModelSelectionView
+  readonly providers: readonly ModelProviderView[]
+}
+
+export interface ModelSelectRequest {
+  readonly provider: string
+  readonly model: string
+  readonly reasoningEffort?: string | null
 }
 
 export interface ConversationMessage {
@@ -202,6 +247,8 @@ export interface SectaryRpcMap {
   'soul.read': { request: Record<string, never>; response: SoulReadResult }
   'soul.write': { request: SoulWriteRequest; response: SoulReadResult }
   'soul.reset': { request: Record<string, never>; response: SoulReadResult }
+  'model.catalog': { request: Record<string, never>; response: ModelCatalog }
+  'model.select': { request: ModelSelectRequest; response: ModelCatalog }
   'tokens.list': { request: Record<string, never>; response: TokenView[] }
   'tokens.create': { request: TokenCreateRequest; response: TokenCreateResult }
   'tokens.revoke': { request: TokenRevokeRequest; response: { revoked: true } }

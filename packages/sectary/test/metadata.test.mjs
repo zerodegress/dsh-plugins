@@ -19,7 +19,7 @@ describe('package metadata', () => {
   it('declares the bundle, client, agent entry, market metadata and exported resources', async () => {
     const pkg = await readJson('package.json')
     assert.equal(pkg.name, PACKAGE_NAME)
-    assert.equal(pkg.version, '0.1.0')
+    assert.equal(pkg.version, '0.2.0')
     assert.equal(pkg.type, 'module')
     assert.equal(pkg.author, 'zerodegress')
     assert.equal(pkg.license, 'MIT')
@@ -75,10 +75,13 @@ describe('package metadata', () => {
     assert.match(license, /Copyright \(c\) 2026 zerodegress/u)
   })
 
-  it('documents the initial feature set in the changelog', async () => {
+  it('documents the current release and its fixes in the changelog', async () => {
     const changelog = await read('CHANGELOG.md')
+    assert.match(changelog, /^## \[0\.2\.0\] - 2026-12-27$/mu)
     assert.match(changelog, /^## \[0\.1\.0\] - 2026-12-27$/mu)
     assert.match(changelog, /^### Added$/mu)
-    assert.ok(!/^### (?:Removed|Fixed)$/mu.test(changelog))
+    assert.match(changelog, /^### Fixed$/mu)
+    assert.ok(!/^### Removed$/mu.test(changelog))
+    assert.ok(!/\[0\.1\.1\]/u.test(changelog))
   })
 })

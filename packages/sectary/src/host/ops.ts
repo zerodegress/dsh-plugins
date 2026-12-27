@@ -1,19 +1,19 @@
 import type { Context } from '@deepseek-ai/cordis'
-import { SECTARY_API_BASE, SECTARY_ERROR_CODES, type ConversationSendRequest, type DispatchTaskRequest, type EventsPollRequest, type InteractionAnswer, type ScheduleCreateInput, type ScheduleUpdateInput, type SectaryRpcOperation, type SectaryRpcRequest, type SectaryRpcResponse, type TaskMessageRequest } from '../shared.js'
+import { SECTARY_API_BASE, SECTARY_ERROR_CODES, type ConversationSendRequest, type DispatchTaskRequest, type EventsPollRequest, type InteractionAnswer, type ModelSelectRequest, type ScheduleCreateInput, type ScheduleUpdateInput, type SectaryRpcOperation, type SectaryRpcRequest, type SectaryRpcResponse, type TaskMessageRequest } from '../shared.js'
 import { SectaryError, toSectaryError } from './errors.js'
-import { conversationAnswerSchema, conversationHistorySchema, conversationSendSchema, dispatchTaskSchema, emptyRequestSchema, eventsPollSchema, parseRequest, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, taskIdSchema, taskMessageSchema, tokenCreateSchema, tokenRevokeSchema } from './protocol.js'
+import { conversationAnswerSchema, conversationHistorySchema, conversationSendSchema, dispatchTaskSchema, emptyRequestSchema, eventsPollSchema, modelSelectSchema, parseRequest, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, taskIdSchema, taskMessageSchema, tokenCreateSchema, tokenRevokeSchema } from './protocol.js'
 import type { SectaryService } from './core.js'
 
 const RPC_OPERATIONS: readonly SectaryRpcOperation[] = [
   'status.get', 'core.reset', 'events.poll', 'conversation.history', 'conversation.send', 'conversation.cancel',
   'conversation.answerInteraction', 'interactions.list', 'tasks.dispatch', 'tasks.list', 'tasks.get', 'tasks.message',
   'tasks.cancel', 'workspaces.list', 'schedules.list', 'schedules.create', 'schedules.update', 'schedules.run',
-  'schedules.delete', 'soul.read', 'soul.write', 'soul.reset', 'tokens.list', 'tokens.create', 'tokens.revoke',
+  'schedules.delete', 'soul.read', 'soul.write', 'soul.reset', 'model.catalog', 'model.select', 'tokens.list', 'tokens.create', 'tokens.revoke',
 ]
 const RPC_OPERATION_SET = new Set<string>(RPC_OPERATIONS)
 const READ_OPERATIONS = new Set<string>([
   'status.get', 'events.poll', 'conversation.history', 'interactions.list', 'tasks.list', 'tasks.get',
-  'workspaces.list', 'schedules.list', 'soul.read', 'tokens.list',
+  'workspaces.list', 'schedules.list', 'soul.read', 'model.catalog', 'tokens.list',
 ])
 
 export interface RpcPeer { readonly principal: { readonly kind: string } }
@@ -115,6 +115,14 @@ export async function dispatchOperation(service: SectaryService, operation: Sect
     case 'soul.reset': {
       parseRequest(emptyRequestSchema, input)
       return service.soulReset()
+    }
+    case 'model.catalog': {
+      parseRequest(emptyRequestSchema, input)
+      return service.modelCatalog()
+    }
+    case 'model.select': {
+      const request = parseRequest(modelSelectSchema, input)
+      return service.modelSelect(request as ModelSelectRequest)
     }
     case 'tokens.list': {
       parseRequest(emptyRequestSchema, input)
@@ -335,6 +343,12 @@ function resolveApiRoute(method: string, segments: string[], url: URL): ApiRoute
     if (segments.length === 2 && segments[1] === 'write' && (method === 'PUT' || method === 'POST')) return { operation: 'soul.write', params: {} }
     if (segments.length === 2 && segments[1] === 'reset' && method === 'POST') return { operation: 'soul.reset', params: {} }
   }
+  if (first === 'model') {
+    if (segments.length === 1 && method === 'GET') return { operation: 'model.catalog', params: {} }
+    if (segments.length === 1 && (method === 'POST' || method === 'PUT')) return { operation: 'model.select', params: {} }
+    if (segments.length === 2 && segments[1] === 'catalog' && method === 'GET') return { operation: 'model.catalog', params: {} }
+    if (segments.length === 2 && segments[1] === 'select' && (method === 'POST' || method === 'PUT')) return { operation: 'model.select', params: {} }
+  }
   if (first === 'tokens') {
     if (segments.length === 1 && method === 'GET') return { operation: 'tokens.list', params: {} }
     if (segments.length === 1 && method === 'POST') return { operation: 'tokens.create', params: {} }
@@ -408,6 +422,8 @@ function buildApiInput(operation: SectaryRpcOperation, params: Readonly<Record<s
     case 'soul.read':
     case 'soul.write':
     case 'soul.reset':
+    case 'model.catalog':
+    case 'model.select':
     case 'tokens.list':
     case 'tokens.create':
     case 'tokens.revoke':

@@ -21,7 +21,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     eventBufferSize: z<number, number, "defined">;
     maxPollTimeoutMs: z<number, number, "defined">;
 }>>, "plain">;
-export declare function apply(ctx: Context, config?: Config): Promise<void>;
+export declare function apply(ctx: Context, config?: Config): void;
 declare module '@deepseek-ai/cordis' {
     interface Context {
         sectary: SectaryService;

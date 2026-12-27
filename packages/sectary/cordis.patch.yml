@@ -10,6 +10,9 @@
         - sessionController
         - schedule
         - workspaceRegistry
+        - llm
+        - agentDefaultModel
+        - agentPresets
     - id: preset-sectary
       name: '@deepseek-ai/dsh-agent-preset'
       config:

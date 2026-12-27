@@ -1,5 +1,5 @@
 import { Service, type Context } from '@deepseek-ai/cordis';
-import { type ConversationHistory, type ConversationSendRequest, type ConversationSendResult, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type PendingInteraction, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView } from '../shared.js';
+import { type ConversationHistory, type ConversationSendRequest, type ConversationSendResult, type CoreStatus, type DispatchTaskRequest, type EventsPollRequest, type EventsPollResult, type InteractionAnswer, type ModelCatalog, type ModelSelectRequest, type PendingInteraction, type ScheduleCreateInput, type ScheduleUpdateInput, type ScheduleView, type SectaryToolsApi, type SoulReadResult, type TaskMessageRequest, type TaskView, type TokenCreateRequest, type TokenCreateResult, type TokenView, type WorkspaceView } from '../shared.js';
 import { dispatchOperation } from './ops.js';
 export interface SectaryConfig {
     readonly eventBufferSize?: number;
@@ -46,6 +46,8 @@ export declare class SectaryService extends Service implements SectaryToolsApi {
         content: string;
     }): Promise<SoulReadResult>;
     soulReset(): Promise<SoulReadResult>;
+    modelCatalog(): Promise<ModelCatalog>;
+    modelSelect(input: ModelSelectRequest): Promise<ModelCatalog>;
     eventsPoll(request: EventsPollRequest, signal?: AbortSignal): Promise<EventsPollResult>;
     conversationHistory(input: {
         limit?: number;
@@ -124,6 +126,8 @@ export declare class SectaryService extends Service implements SectaryToolsApi {
     private scheduleResult;
     private scheduleFailure;
     private requireCoreId;
+    private agentOptions;
+    private agentSetup;
     private requireDomainSync;
     private requireCore;
     private ensureStarted;

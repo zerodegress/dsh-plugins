@@ -17,6 +17,7 @@ Open the **Sectary** icon in the left sidebar. Its data lives in the DSH home, a
 
 - **Conversation**: Type in the Sectary page. Dispatched tasks appear as ordinary DSH sessions that can be opened, messaged, cancelled, and handled in the native UI for human approvals.
 - **SOUL**: Stored by default at `$DSH_HOME/config/sectary/SOUL.md`; edit it in the page, API, or directly on disk. Changes apply to the next request.
+- **Model**: Choose the provider, model, and reasoning effort (or follow the provider default) under the Sectary **Model** tab. The choice applies only to Sectary's internal conversation, leaves the workspace default unchanged, and takes effect on the next model request.
 - **API**: Create a token under the API tab; call `/sectary/api/v1` with `Authorization: Bearer <token>`. The token is shown only once.
 
 ## Limitations

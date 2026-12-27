@@ -3,6 +3,7 @@ import type { CoreStatus, EventsPollResult, PendingInteraction } from '../src/sh
 import { SECTARY_ID, SECTARY_RPC_CHANNEL, SECTARY_SOUL_MAX_BYTES } from '../src/shared.ts'
 import { ConversationPanel, InteractionsPanel } from './conversation.tsx'
 import { ApiPanel, SchedulesPanel, SoulPanel, TasksPanel } from './control.tsx'
+import { ModelPanel } from './model.tsx'
 import { errorText, isAbort, RpcCallError } from './common.tsx'
 import type { Call } from './common.tsx'
 import { NS, en, zh } from './locales.ts'
@@ -38,16 +39,17 @@ interface ClientContext {
   uiWorkspace: { openSession(sessionId: string): void }
 }
 
-type Tab = 'conversation' | 'interactions' | 'tasks' | 'schedules' | 'soul' | 'api'
+type Tab = 'conversation' | 'interactions' | 'tasks' | 'schedules' | 'soul' | 'model' | 'api'
 const TABS: readonly { id: Tab; key: string }[] = [
   { id: 'conversation', key: 'nav.conversation' },
   { id: 'interactions', key: 'nav.interactions' },
   { id: 'tasks', key: 'nav.tasks' },
   { id: 'schedules', key: 'nav.schedules' },
   { id: 'soul', key: 'nav.soul' },
+  { id: 'model', key: 'nav.model' },
   { id: 'api', key: 'nav.api' },
 ]
-const SECTION_KEYS = ['status', 'conversation', 'interactions', 'tasks', 'schedules', 'soul', 'tokens'] as const
+const SECTION_KEYS = ['status', 'conversation', 'interactions', 'tasks', 'schedules', 'soul', 'model', 'tokens'] as const
 
 export const inject = ['slots', 'locale', 'connection', 'uiWorkspace']
 
@@ -66,7 +68,7 @@ interface Notice { readonly tone: 'ok' | 'error'; readonly text: string }
 export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge }) {
   const [phase, setPhase] = useState<ConnectionPhase | undefined>(() => bridge.getConnectionState())
   const [tab, setTab] = useState<Tab>('conversation')
-  const [rev, setRev] = useState<Record<string, number>>({ status: 0, conversation: 0, interactions: 0, tasks: 0, schedules: 0, soul: 0, tokens: 0 })
+  const [rev, setRev] = useState<Record<string, number>>({ status: 0, conversation: 0, interactions: 0, tasks: 0, schedules: 0, soul: 0, model: 0, tokens: 0 })
   const [status, setStatus] = useState<CoreStatus | null>(null)
   const [statusLoading, setStatusLoading] = useState(true)
   const [statusError, setStatusError] = useState('')
@@ -183,6 +185,7 @@ export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge
   const refreshTasks = useCallback(() => bump(['tasks']), [bump])
   const refreshSchedules = useCallback(() => bump(['schedules']), [bump])
   const refreshSoul = useCallback(() => bump(['soul', 'status']), [bump])
+  const refreshModel = useCallback(() => bump(['model', 'status']), [bump])
   const refreshTokens = useCallback(() => bump(['tokens']), [bump])
   const clearStream = useCallback(() => setStream(null), [])
   const handleResolved = useCallback((id: string) => setInteractions(previous => previous.filter(item => item.id !== id)), [])
@@ -268,6 +271,9 @@ export function SectaryPage({ t, bridge }: { t: Translate; bridge: SectaryBridge
         )}
         {tab === 'soul' && (
           <SoulPanel call={call} t={t} online={online} revision={rev.soul ?? 0} onNotice={showNotice} onRefresh={refreshSoul} />
+        )}
+        {tab === 'model' && (
+          <ModelPanel call={call} t={t} online={online} available={ready} revision={rev.model ?? 0} onNotice={showNotice} onRefresh={refreshModel} />
         )}
         {tab === 'api' && (
           <ApiPanel call={call} t={t} online={online} revision={rev.tokens ?? 0} onNotice={showNotice} onRefresh={refreshTokens} />

@@ -31,7 +31,7 @@ __export(index_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(index_exports);
-var import_react3 = require("react");
+var import_react4 = require("react");
 
 // src/shared.ts
 var SECTARY_ID = "sectary";
@@ -947,10 +947,7 @@ function SoulPanel({ call, t, online, revision, onNotice, onRefresh }) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "sectary-card sectary-soul", children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-section-head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "sectary-section-title", children: t("soul.title") }),
-      soul !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `sectary-badge ${soul.state.exists ? "is-completed" : "is-failed"}`, children: soul.state.exists ? t("soul.exists") : t("soul.missing") }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `sectary-bytes${overLimit ? " is-over" : ""}`, children: overLimit ? t("soul.bytesOver", { bytes, max: SECTARY_SOUL_MAX_BYTES }) : t("soul.bytes", { bytes, max: SECTARY_SOUL_MAX_BYTES }) })
-      ] })
+      soul !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `sectary-bytes${overLimit ? " is-over" : ""}`, children: overLimit ? t("soul.bytesOver", { bytes, max: SECTARY_SOUL_MAX_BYTES }) : t("soul.bytes", { bytes, max: SECTARY_SOUL_MAX_BYTES }) }) })
     ] }),
     soul !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "sectary-kv", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "sectary-muted", children: t("soul.path") }),
@@ -1147,6 +1144,168 @@ function ApiPanel({ call, t, online, revision, onNotice, onRefresh }) {
   ] });
 }
 
+// client/model.tsx
+var import_react3 = require("react");
+var import_jsx_runtime3 = require("react/jsx-runtime");
+function selectionLabel(t, selection) {
+  if (selection === void 0) return t("model.currentNone");
+  const effort = selection.reasoningEffort === void 0 ? t("model.followDefaultEffort") : selection.reasoningEffort;
+  return `${selection.provider}/${selection.model} · ${t("model.reasoning")}: ${effort}`;
+}
+function draftFromCatalog(value) {
+  const current = value.current;
+  const provider = value.providers.find((item) => item.id === current?.provider && item.models.length > 0) ?? value.providers.find((item) => item.models.length > 0);
+  const model = provider?.models.find((item) => item.id === current?.model) ?? provider?.models[0];
+  const matchesCurrent = provider?.id === current?.provider && model?.id === current?.model;
+  return {
+    providerId: provider?.id ?? current?.provider ?? "",
+    modelId: model?.id ?? current?.model ?? "",
+    effort: matchesCurrent ? current?.reasoningEffort ?? "" : ""
+  };
+}
+function ModelPanel({ call, t, online, available, revision, onNotice, onRefresh }) {
+  const [catalog, setCatalog] = (0, import_react3.useState)(null);
+  const [providerId, setProviderId] = (0, import_react3.useState)("");
+  const [modelId, setModelId] = (0, import_react3.useState)("");
+  const [effort, setEffort] = (0, import_react3.useState)("");
+  const [loading, setLoading] = (0, import_react3.useState)(true);
+  const [saving, setSaving] = (0, import_react3.useState)(false);
+  const [error, setError] = (0, import_react3.useState)("");
+  (0, import_react3.useEffect)(() => {
+    if (!online) {
+      setLoading(false);
+      return;
+    }
+    const abort = new AbortController();
+    setLoading(true);
+    setError("");
+    call("model.catalog", {}, abort.signal).then((value) => {
+      if (abort.signal.aborted) return;
+      const draft = draftFromCatalog(value);
+      setCatalog(value);
+      setProviderId(draft.providerId);
+      setModelId(draft.modelId);
+      setEffort(draft.effort);
+      setLoading(false);
+    }).catch((err) => {
+      if (abort.signal.aborted || isAbort(err)) return;
+      setLoading(false);
+      setError(errorText(err, t));
+    });
+    return () => abort.abort();
+  }, [online, revision, call, t]);
+  const providers = catalog?.providers ?? [];
+  const selectedProvider = providers.find((item) => item.id === providerId);
+  const selectedModel = selectedProvider?.models.find((item) => item.id === modelId);
+  const reasoning = selectedModel?.reasoning;
+  const efforts = reasoning?.efforts ?? [];
+  const editable = online && available && catalog !== null && !loading && !saving;
+  const hasSelection = providerId !== "" && modelId !== "" && selectedModel !== void 0;
+  const current = catalog?.current;
+  const dirty = current === void 0 ? hasSelection : current.provider !== providerId || current.model !== modelId || (current.reasoningEffort ?? "") !== effort;
+  const defaultEffortLabel = reasoning?.defaultEffort === void 0 ? void 0 : efforts.find((item) => item.id === reasoning.defaultEffort)?.name ?? reasoning.defaultEffort;
+  const changeProvider = (nextId) => {
+    setProviderId(nextId);
+    const nextProvider = providers.find((item) => item.id === nextId);
+    setModelId(nextProvider?.models[0]?.id ?? "");
+    setEffort("");
+  };
+  const changeModel = (nextId) => {
+    setModelId(nextId);
+    setEffort("");
+  };
+  const reload = () => {
+    if (!online || loading || saving) return;
+    setError("");
+    onRefresh();
+  };
+  const save = async (event) => {
+    event.preventDefault();
+    if (!editable) return;
+    if (!hasSelection) {
+      setError(t("model.selectRequired"));
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const value = await call("model.select", { provider: providerId, model: modelId, reasoningEffort: effort === "" ? null : effort });
+      const draft = draftFromCatalog(value);
+      setCatalog(value);
+      setProviderId(draft.providerId);
+      setModelId(draft.modelId);
+      setEffort(draft.effort);
+      onNotice(t("model.saved"));
+      onRefresh();
+    } catch (err) {
+      setError(errorText(err, t));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "sectary-card sectary-model", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "sectary-section-title", children: t("model.title") }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.intro") }),
+    !available && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-warning", children: t("model.unavailableHint") }),
+    loading && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.loading") }),
+    error !== "" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-error", role: "alert", children: error }),
+    catalog !== null && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-muted", children: t("model.current") }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-mono", children: selectionLabel(t, catalog.current) })
+      ] }),
+      catalog.default !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-muted", children: t("model.defaultLabel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-mono", children: selectionLabel(t, catalog.default) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.globalHint") }),
+      providers.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.noProviders") }),
+      providers.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { className: "sectary-form", onSubmit: (event) => void save(event), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-grid-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.provider") }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.provider"), value: providerId, onChange: (event) => changeProvider(event.target.value), disabled: !editable, children: [
+              providerId !== "" && !providers.some((item) => item.id === providerId) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: providerId, children: providerId }),
+              providers.map((provider) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: provider.id, children: provider.name }, provider.id))
+            ] }),
+            selectedProvider?.unavailable === true && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-warning", children: t("model.providerUnavailable") })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.model") }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.model"), value: modelId, onChange: (event) => changeModel(event.target.value), disabled: !editable || selectedProvider === void 0 || selectedProvider.models.length === 0, children: [
+              modelId !== "" && selectedModel === void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: modelId, children: modelId }),
+              selectedProvider?.models.map((model) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: model.id, children: model.name === model.id ? model.name : `${model.name} (${model.id})` }, model.id))
+            ] })
+          ] })
+        ] }),
+        selectedProvider !== void 0 && selectedProvider.models.length === 0 && selectedProvider.unavailable !== true && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: t("model.noModels") }),
+        selectedModel?.description !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: selectedModel.description }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-field", children: [
+          reasoning !== void 0 && efforts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "sectary-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.reasoning") }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "sectary-select sectary-model-select", "aria-label": t("model.reasoning"), value: effort, onChange: (event) => setEffort(event.target.value), disabled: !editable, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: t("model.followDefaultEffort") }),
+              effort !== "" && !efforts.some((item) => item.id === effort) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: effort, children: effort }),
+              efforts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: item.id, children: item.name }, item.id))
+            ] })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-label", children: t("model.reasoning") }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-hint", children: selectedModel?.reasoningUnavailable === true ? t("model.reasoningUnavailable") : t("model.noReasoning") })
+          ] }),
+          reasoning !== void 0 && defaultEffortLabel !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-hint", children: t("model.defaultEffort", { effort: defaultEffortLabel }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-row sectary-row-between sectary-row-wrap", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-muted sectary-small", children: dirty ? t("model.unsaved") : t("model.clean") }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost", onClick: reload, disabled: !online || loading || saving, children: t("model.reload") }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "submit", className: "sectary-btn sectary-btn-primary", disabled: !editable || !hasSelection || !dirty, children: saving ? t("model.saving") : t("model.save") })
+          ] })
+        ] })
+      ] })
+    ] })
+  ] }) });
+}
+
 // client/locales.ts
 var NS = "sectary";
 var en = {
@@ -1157,6 +1316,7 @@ var en = {
   "nav.tasks": "Tasks",
   "nav.schedules": "Schedules",
   "nav.soul": "SOUL",
+  "nav.model": "Model",
   "nav.api": "API",
   "nav.status": "Status",
   "conn.connected": "Connected",
@@ -1412,7 +1572,32 @@ var en = {
   "tokens.revokeConfirmAction": "Confirm revoke",
   "tokens.revoking": "Revoking…",
   "tokens.revoked": "Token revoked.",
-  "tokens.copyFailed": "Unable to copy automatically. Select and copy the token manually."
+  "tokens.copyFailed": "Unable to copy automatically. Select and copy the token manually.",
+  "model.title": "Model & reasoning",
+  "model.intro": "Choose the provider, model, and reasoning effort Sectary uses for its replies.",
+  "model.current": "Current selection",
+  "model.currentNone": "No model selected",
+  "model.defaultLabel": "Workspace default",
+  "model.provider": "Provider",
+  "model.model": "Model",
+  "model.reasoning": "Reasoning effort",
+  "model.followDefaultEffort": "Follow provider default",
+  "model.defaultEffort": "Provider default: {effort}",
+  "model.noReasoning": "This model does not expose selectable reasoning efforts.",
+  "model.reasoningUnavailable": "Unable to read the reasoning capabilities for this model. You can still save a choice without an explicit reasoning effort.",
+  "model.unavailableHint": "Sectary is not ready. Model settings are read-only until its internal session is available.",
+  "model.loading": "Loading models…",
+  "model.noProviders": "No model providers are registered in this deployment.",
+  "model.noModels": "This provider lists no selectable models.",
+  "model.providerUnavailable": "The model catalog for this provider is temporarily unavailable.",
+  "model.selectRequired": "Choose a provider and a model first.",
+  "model.saved": "Model settings saved.",
+  "model.globalHint": "Settings apply only to Sectary’s internal session and do not change the workspace default model.",
+  "model.reload": "Reload",
+  "model.save": "Save model settings",
+  "model.saving": "Saving…",
+  "model.unsaved": "Unsaved changes",
+  "model.clean": "Matches the current selection"
 };
 var zh = {
   "app.title": "Sectary",
@@ -1422,6 +1607,7 @@ var zh = {
   "nav.tasks": "任务",
   "nav.schedules": "计划",
   "nav.soul": "SOUL",
+  "nav.model": "模型",
   "nav.api": "API",
   "nav.status": "状态",
   "conn.connected": "已连接",
@@ -1677,23 +1863,49 @@ var zh = {
   "tokens.revokeConfirmAction": "确认撤销",
   "tokens.revoking": "撤销中…",
   "tokens.revoked": "令牌已撤销。",
-  "tokens.copyFailed": "无法自动复制，请手动选择并复制令牌。"
+  "tokens.copyFailed": "无法自动复制，请手动选择并复制令牌。",
+  "model.title": "模型与推理强度",
+  "model.intro": "选择 Sectary 回复时使用的提供方、模型和推理强度。",
+  "model.current": "当前选择",
+  "model.currentNone": "尚未选择模型",
+  "model.defaultLabel": "工作区默认",
+  "model.provider": "提供方",
+  "model.model": "模型",
+  "model.reasoning": "推理强度",
+  "model.followDefaultEffort": "跟随提供方默认",
+  "model.defaultEffort": "提供方默认：{effort}",
+  "model.noReasoning": "该模型没有可选的推理强度。",
+  "model.reasoningUnavailable": "无法读取该模型的推理能力，仍可保存不带显式推理强度的选择。",
+  "model.unavailableHint": "Sectary 尚未就绪，内部会话可用前无法保存模型设置。",
+  "model.loading": "正在加载模型…",
+  "model.noProviders": "当前部署没有注册模型提供方。",
+  "model.noModels": "该提供方未列出可选模型。",
+  "model.providerUnavailable": "暂时无法读取该提供方的模型目录。",
+  "model.selectRequired": "请先选择提供方和模型。",
+  "model.saved": "模型设置已保存。",
+  "model.globalHint": "此处只影响 Sectary 的内部会话，不会修改工作区默认模型。",
+  "model.reload": "重新加载",
+  "model.save": "保存模型设置",
+  "model.saving": "正在保存…",
+  "model.unsaved": "有未保存的更改",
+  "model.clean": "已与当前选择同步"
 };
 
 // client/index.tsx
-var import_jsx_runtime3 = require("react/jsx-runtime");
+var import_jsx_runtime4 = require("react/jsx-runtime");
 var TABS = [
   { id: "conversation", key: "nav.conversation" },
   { id: "interactions", key: "nav.interactions" },
   { id: "tasks", key: "nav.tasks" },
   { id: "schedules", key: "nav.schedules" },
   { id: "soul", key: "nav.soul" },
+  { id: "model", key: "nav.model" },
   { id: "api", key: "nav.api" }
 ];
-var SECTION_KEYS = ["status", "conversation", "interactions", "tasks", "schedules", "soul", "tokens"];
+var SECTION_KEYS = ["status", "conversation", "interactions", "tasks", "schedules", "soul", "model", "tokens"];
 var inject = ["slots", "locale", "connection", "uiWorkspace"];
 function SectaryIcon({ size = 18 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
     "svg",
     {
       width: size,
@@ -1708,38 +1920,38 @@ function SectaryIcon({ size = 18 }) {
       focusable: "false",
       style: { display: "block" },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M5 5.5A2.5 2.5 0 0 1 7.5 3H18a2 2 0 0 1 2 2v13a3 3 0 0 1-3 3H7.5A2.5 2.5 0 0 1 5 18.5v-13Z" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M8.5 7.5h7M8.5 11h7M8.5 14.5h4.5" })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d: "M5 5.5A2.5 2.5 0 0 1 7.5 3H18a2 2 0 0 1 2 2v13a3 3 0 0 1-3 3H7.5A2.5 2.5 0 0 1 5 18.5v-13Z" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d: "M8.5 7.5h7M8.5 11h7M8.5 14.5h4.5" })
       ]
     }
   );
 }
 function SectaryPage({ t, bridge }) {
-  const [phase, setPhase] = (0, import_react3.useState)(() => bridge.getConnectionState());
-  const [tab, setTab] = (0, import_react3.useState)("conversation");
-  const [rev, setRev] = (0, import_react3.useState)({ status: 0, conversation: 0, interactions: 0, tasks: 0, schedules: 0, soul: 0, tokens: 0 });
-  const [status, setStatus] = (0, import_react3.useState)(null);
-  const [statusLoading, setStatusLoading] = (0, import_react3.useState)(true);
-  const [statusError, setStatusError] = (0, import_react3.useState)("");
-  const [resetting, setResetting] = (0, import_react3.useState)(false);
-  const [interactions, setInteractions] = (0, import_react3.useState)([]);
-  const [stream, setStream] = (0, import_react3.useState)(null);
-  const [notice, setNotice] = (0, import_react3.useState)(null);
-  const cursorRef = (0, import_react3.useRef)(void 0);
+  const [phase, setPhase] = (0, import_react4.useState)(() => bridge.getConnectionState());
+  const [tab, setTab] = (0, import_react4.useState)("conversation");
+  const [rev, setRev] = (0, import_react4.useState)({ status: 0, conversation: 0, interactions: 0, tasks: 0, schedules: 0, soul: 0, model: 0, tokens: 0 });
+  const [status, setStatus] = (0, import_react4.useState)(null);
+  const [statusLoading, setStatusLoading] = (0, import_react4.useState)(true);
+  const [statusError, setStatusError] = (0, import_react4.useState)("");
+  const [resetting, setResetting] = (0, import_react4.useState)(false);
+  const [interactions, setInteractions] = (0, import_react4.useState)([]);
+  const [stream, setStream] = (0, import_react4.useState)(null);
+  const [notice, setNotice] = (0, import_react4.useState)(null);
+  const cursorRef = (0, import_react4.useRef)(void 0);
   const online = phase !== "disconnected" && phase !== "connecting";
   const shownPhase = phase ?? "connecting";
-  (0, import_react3.useEffect)(() => bridge.subscribeConnectionState(() => setPhase(bridge.getConnectionState())), [bridge]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => bridge.subscribeConnectionState(() => setPhase(bridge.getConnectionState())), [bridge]);
+  (0, import_react4.useEffect)(() => {
     if (notice === null) return;
     const timer = window.setTimeout(() => setNotice(null), 5500);
     return () => window.clearTimeout(timer);
   }, [notice]);
-  const call = (0, import_react3.useCallback)(async (operation, payload, signal) => {
+  const call = (0, import_react4.useCallback)(async (operation, payload, signal) => {
     const result = await bridge.rpcCall(operation, payload, signal);
     if (!result.ok) throw new RpcCallError(result.error.code, result.error.message);
     return result.value;
   }, [bridge]);
-  const bump = (0, import_react3.useCallback)((sections) => {
+  const bump = (0, import_react4.useCallback)((sections) => {
     setRev((prev) => {
       const next = { ...prev };
       const targets = sections.length === 0 ? SECTION_KEYS : sections;
@@ -1753,7 +1965,7 @@ function SectaryPage({ t, bridge }) {
       return changed ? next : prev;
     });
   }, []);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!online) return;
     const abort = new AbortController();
     setStatusLoading(true);
@@ -1769,7 +1981,7 @@ function SectaryPage({ t, bridge }) {
     });
     return () => abort.abort();
   }, [online, rev.status, call, t]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!online) return;
     const abort = new AbortController();
     call("interactions.list", {}, abort.signal).then((list) => {
@@ -1777,7 +1989,7 @@ function SectaryPage({ t, bridge }) {
     }).catch(() => void 0);
     return () => abort.abort();
   }, [online, rev.interactions, call]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!online) return;
     const abort = new AbortController();
     let stopped = false;
@@ -1828,17 +2040,18 @@ function SectaryPage({ t, bridge }) {
       if (retryTimer !== void 0) window.clearTimeout(retryTimer);
     };
   }, [online, call, bump]);
-  const refreshStatus = (0, import_react3.useCallback)(() => bump(["status"]), [bump]);
-  const refreshConversation = (0, import_react3.useCallback)(() => bump(["conversation"]), [bump]);
-  const refreshInteractions = (0, import_react3.useCallback)(() => bump(["interactions", "conversation", "tasks"]), [bump]);
-  const refreshTasks = (0, import_react3.useCallback)(() => bump(["tasks"]), [bump]);
-  const refreshSchedules = (0, import_react3.useCallback)(() => bump(["schedules"]), [bump]);
-  const refreshSoul = (0, import_react3.useCallback)(() => bump(["soul", "status"]), [bump]);
-  const refreshTokens = (0, import_react3.useCallback)(() => bump(["tokens"]), [bump]);
-  const clearStream = (0, import_react3.useCallback)(() => setStream(null), []);
-  const handleResolved = (0, import_react3.useCallback)((id) => setInteractions((previous) => previous.filter((item) => item.id !== id)), []);
-  const openWorker = (0, import_react3.useCallback)((sessionId) => bridge.openWorkerSession(sessionId), [bridge]);
-  const showNotice = (0, import_react3.useCallback)((text) => setNotice({ tone: "ok", text }), []);
+  const refreshStatus = (0, import_react4.useCallback)(() => bump(["status"]), [bump]);
+  const refreshConversation = (0, import_react4.useCallback)(() => bump(["conversation"]), [bump]);
+  const refreshInteractions = (0, import_react4.useCallback)(() => bump(["interactions", "conversation", "tasks"]), [bump]);
+  const refreshTasks = (0, import_react4.useCallback)(() => bump(["tasks"]), [bump]);
+  const refreshSchedules = (0, import_react4.useCallback)(() => bump(["schedules"]), [bump]);
+  const refreshSoul = (0, import_react4.useCallback)(() => bump(["soul", "status"]), [bump]);
+  const refreshModel = (0, import_react4.useCallback)(() => bump(["model", "status"]), [bump]);
+  const refreshTokens = (0, import_react4.useCallback)(() => bump(["tokens"]), [bump]);
+  const clearStream = (0, import_react4.useCallback)(() => setStream(null), []);
+  const handleResolved = (0, import_react4.useCallback)((id) => setInteractions((previous) => previous.filter((item) => item.id !== id)), []);
+  const openWorker = (0, import_react4.useCallback)((sessionId) => bridge.openWorkerSession(sessionId), [bridge]);
+  const showNotice = (0, import_react4.useCallback)((text) => setNotice({ tone: "ok", text }), []);
   const resetCore = async () => {
     if (resetting || !online) return;
     if (!window.confirm(`${t("status.resetConfirmTitle")}
@@ -1863,80 +2076,80 @@ ${t("status.resetConfirmText")}`)) return;
   const ready = status?.state === "ready";
   const stateName = status?.state ?? "starting";
   const stateLabel = t(`status.state.${stateName}`);
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "sectary-root", "aria-label": t("app.title"), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: "sectary-header", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-brand", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-logo", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SectaryIcon, { size: 20 }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "sectary-title", children: t("app.title") }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "sectary-subtitle", children: t("app.subtitle") })
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "sectary-root", "aria-label": t("app.title"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { className: "sectary-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-brand", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-logo", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SectaryIcon, { size: 20 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { className: "sectary-title", children: t("app.title") }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "sectary-subtitle", children: t("app.subtitle") })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-header-meta", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: `sectary-pill sectary-pill-state is-${stateName}`, title: t("status.core"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-dot", "aria-hidden": "true" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-header-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: `sectary-pill sectary-pill-state is-${stateName}`, title: t("status.core"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-dot", "aria-hidden": "true" }),
           stateLabel
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `sectary-pill is-conn-${shownPhase}`, title: t("status.connection"), children: t(`conn.${shownPhase}`) }),
-        status !== null && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "sectary-version", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `sectary-pill is-conn-${shownPhase}`, title: t("status.connection"), children: t(`conn.${shownPhase}`) }),
+        status !== null && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "sectary-version", children: [
           "v",
           status.version
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => void resetCore(), disabled: !online || resetting, title: t("status.reset"), children: resetting ? t("status.resetting") : t("status.reset") })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: () => void resetCore(), disabled: !online || resetting, title: t("status.reset"), children: resetting ? t("status.resetting") : t("status.reset") })
       ] })
     ] }),
-    !online && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-banner sectary-banner-warn", role: "status", children: t("notice.offline") }),
-    online && statusLoading && status === null && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-banner", role: "status", children: t("state.loading") }),
-    online && statusError !== "" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "sectary-banner sectary-banner-error", role: "alert", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+    !online && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-banner sectary-banner-warn", role: "status", children: t("notice.offline") }),
+    online && statusLoading && status === null && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-banner", role: "status", children: t("state.loading") }),
+    online && statusError !== "" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "sectary-banner sectary-banner-error", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
         t("status.loadError"),
         ": ",
         statusError
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: refreshStatus, children: t("common.retry") })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-ghost sectary-btn-small", onClick: refreshStatus, children: t("common.retry") })
     ] }),
-    status?.state === "unavailable" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "sectary-banner sectary-banner-error sectary-unavailable", role: "alert", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: t("status.unavailableTitle") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+    status?.state === "unavailable" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "sectary-banner sectary-banner-error sectary-unavailable", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: t("status.unavailableTitle") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
           t("status.unavailableHint"),
           status.error !== void 0 ? ` ${status.error}.` : ""
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", onClick: () => void resetCore(), disabled: !online || resetting, children: resetting ? t("status.resetting") : t("status.resetConfirmAction") })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-btn sectary-btn-danger", onClick: () => void resetCore(), disabled: !online || resetting, children: resetting ? t("status.resetting") : t("status.resetConfirmAction") })
     ] }),
-    status !== null && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "sectary-details", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: t("status.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "sectary-dl", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: t("status.version") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: status.version }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: t("status.preset") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: status.preset }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: t("status.core") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
+    status !== null && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { className: "sectary-details", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("summary", { children: t("status.title") }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dl", { className: "sectary-dl", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.version") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: status.version }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.preset") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: status.preset }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.core") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dd", { children: [
           stateLabel,
           status.sessionId !== void 0 ? ` · ${status.sessionId}` : ""
         ] }),
-        status.cwd !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: t("status.cwd") }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "sectary-code", children: status.cwd }) })
+        status.cwd !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.cwd") }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { className: "sectary-code", children: status.cwd }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: t("status.apiBase") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "sectary-code", children: status.apiBasePath }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: t("status.soul") }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.apiBase") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { className: "sectary-code", children: status.apiBasePath }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: t("status.soul") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dd", { children: [
           status.soul.exists ? t("soul.exists") : t("soul.missing"),
           " · ",
           t("soul.bytes", { bytes: status.soul.bytes, max: SECTARY_SOUL_MAX_BYTES })
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("nav", { className: "sectary-tabs", role: "tablist", "aria-label": t("app.title"), children: TABS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { type: "button", role: "tab", "aria-selected": tab === item.id, className: `sectary-tab${tab === item.id ? " is-active" : ""}`, onClick: () => setTab(item.id), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("nav", { className: "sectary-tabs", role: "tablist", "aria-label": t("app.title"), children: TABS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", role: "tab", "aria-selected": tab === item.id, className: `sectary-tab${tab === item.id ? " is-active" : ""}`, onClick: () => setTab(item.id), children: [
       t(item.key),
-      item.id === "interactions" && interactions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "sectary-tab-count", children: interactions.length })
+      item.id === "interactions" && interactions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "sectary-tab-count", children: interactions.length })
     ] }, item.id)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("main", { className: "sectary-content", role: "tabpanel", children: [
-      tab === "conversation" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("main", { className: "sectary-content", role: "tabpanel", children: [
+      tab === "conversation" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
         ConversationPanel,
         {
           call,
@@ -1952,15 +2165,16 @@ ${t("status.resetConfirmText")}`)) return;
           onInteractionRefresh: refreshInteractions
         }
       ),
-      tab === "interactions" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(InteractionsPanel, { interactions, call, t, onResolved: handleResolved, onRefresh: refreshInteractions }) }),
-      tab === "tasks" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TasksPanel, { call, t, online, revision: rev.tasks ?? 0, onNotice: showNotice, onRefresh: refreshTasks, onOpenWorker: openWorker }),
-      tab === "schedules" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SchedulesPanel, { call, t, online, available: ready, revision: rev.schedules ?? 0, onNotice: showNotice, onRefresh: refreshSchedules }),
-      tab === "soul" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SoulPanel, { call, t, online, revision: rev.soul ?? 0, onNotice: showNotice, onRefresh: refreshSoul }),
-      tab === "api" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ApiPanel, { call, t, online, revision: rev.tokens ?? 0, onNotice: showNotice, onRefresh: refreshTokens })
+      tab === "interactions" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "sectary-panel", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(InteractionsPanel, { interactions, call, t, onResolved: handleResolved, onRefresh: refreshInteractions }) }),
+      tab === "tasks" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(TasksPanel, { call, t, online, revision: rev.tasks ?? 0, onNotice: showNotice, onRefresh: refreshTasks, onOpenWorker: openWorker }),
+      tab === "schedules" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SchedulesPanel, { call, t, online, available: ready, revision: rev.schedules ?? 0, onNotice: showNotice, onRefresh: refreshSchedules }),
+      tab === "soul" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SoulPanel, { call, t, online, revision: rev.soul ?? 0, onNotice: showNotice, onRefresh: refreshSoul }),
+      tab === "model" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ModelPanel, { call, t, online, available: ready, revision: rev.model ?? 0, onNotice: showNotice, onRefresh: refreshModel }),
+      tab === "api" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ApiPanel, { call, t, online, revision: rev.tokens ?? 0, onNotice: showNotice, onRefresh: refreshTokens })
     ] }),
-    notice !== null && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `sectary-toast sectary-toast-${notice.tone}`, role: "status", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: notice.text }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "sectary-toast-close", "aria-label": t("common.dismiss"), onClick: () => setNotice(null), children: "×" })
+    notice !== null && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `sectary-toast sectary-toast-${notice.tone}`, role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: notice.text }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "sectary-toast-close", "aria-label": t("common.dismiss"), onClick: () => setNotice(null), children: "×" })
     ] })
   ] });
 }
@@ -1992,7 +2206,7 @@ function apply(ctx) {
   },
   meta: () => ({
     stylesheets: {
-      'client/styles.css': { text: () => ".sectary-root {\n  --s-bg: var(--dsw-alias-bg-base, #ffffff);\n  --s-panel: var(--dsw-alias-bg-layer-1, #f8fafc);\n  --s-text: var(--dsw-alias-label-primary, #0f172a);\n  --s-muted: var(--dsw-alias-label-secondary, #64748b);\n  --s-border: var(--dsw-alias-border-l2, rgba(148, 163, 184, 0.3));\n  --s-accent: var(--dsw-alias-brand-primary, #2563eb);\n  --s-accent-soft: color-mix(in srgb, var(--s-accent) 12%, transparent);\n  --s-on-accent: var(--dsw-alias-label-on-brand, #ffffff);\n  --s-danger: var(--dsw-alias-state-danger-primary, #dc2626);\n  --s-success: var(--dsw-alias-state-success-primary, #16a34a);\n  --s-warn: var(--dsw-alias-state-warning-primary, #d97706);\n  position: relative;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-height: 0;\n  padding: 0 24px 20px;\n  overflow: hidden;\n  background: var(--s-bg);\n  color: var(--s-text);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.5;\n}\n.sectary-root *, .sectary-root *::before, .sectary-root *::after { box-sizing: border-box; }\n.sectary-root button, .sectary-root input, .sectary-root textarea, .sectary-root select { font: inherit; color: inherit; }\n.sectary-root button { cursor: pointer; }\n.sectary-root button:disabled { cursor: not-allowed; }\n.sectary-root :focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }\n.sectary-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 18px 0 10px; flex-shrink: 0; }\n.sectary-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }\n.sectary-logo { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: var(--s-accent); color: var(--s-on-accent); flex-shrink: 0; }\n.sectary-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: 0.01em; line-height: 1.25; }\n.sectary-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-version { font-size: 12px; color: var(--s-muted); }\n.sectary-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--s-border); background: var(--s-panel); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }\n.sectary-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--s-muted); flex-shrink: 0; }\n.sectary-pill-state.is-ready .sectary-dot, .sectary-pill.is-conn-connected .sectary-dot, .sectary-pill.is-ready .sectary-dot { background: var(--s-success); }\n.sectary-pill-state.is-starting .sectary-dot, .sectary-pill.is-conn-connecting .sectary-dot { background: var(--s-warn); }\n.sectary-pill-state.is-unavailable .sectary-dot, .sectary-pill.is-conn-disconnected .sectary-dot { background: var(--s-danger); }\n.sectary-details { flex-shrink: 0; margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-details summary { width: fit-content; cursor: pointer; padding: 2px 4px; border-radius: 5px; }\n.sectary-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); }\n.sectary-dl dt { font-weight: 500; }\n.sectary-dl dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }\n.sectary-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; flex-shrink: 0; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-banner p { margin: 4px 0 0; color: var(--s-muted); font-size: 12px; }\n.sectary-banner strong { font-weight: 600; }\n.sectary-banner-warn { border-color: color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 8%, var(--s-panel)); }\n.sectary-banner-error { border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 8%, var(--s-panel)); }\n.sectary-unavailable { align-items: flex-start; }\n.sectary-tabs { display: flex; gap: 2px; flex-shrink: 0; margin-top: 10px; border-bottom: 1px solid var(--s-border); overflow-x: auto; scrollbar-width: thin; }\n.sectary-tab { display: inline-flex; align-items: center; gap: 4px; padding: 9px 14px; border: none; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--s-muted); font-size: 13px; font-weight: 500; white-space: nowrap; }\n.sectary-tab:hover { color: var(--s-text); background: var(--s-panel); }\n.sectary-tab.is-active { color: var(--s-text); border-bottom-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--s-warn); color: var(--s-on-accent); font-size: 11px; font-weight: 600; line-height: 1; }\n.sectary-content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 14px; overflow: hidden; }\n.sectary-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 12px 2px; }\n.sectary-conversation { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }\n.sectary-interactions { display: flex; flex-direction: column; gap: 12px; }\n.sectary-interactions-inline { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; max-height: 44%; overflow-y: auto; padding: 2px 4px 2px 2px; }\n.sectary-interactions-inline .sectary-card { flex-shrink: 0; }\n.sectary-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }\n.sectary-section-title { margin: 0 auto 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }\n.sectary-card .sectary-section-head .sectary-section-title, .sectary-card .sectary-section-title { margin-right: auto; }\n.sectary-card-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }\n.sectary-row { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.sectary-row-wrap { flex-wrap: wrap; }\n.sectary-row-between { justify-content: space-between; }\n.sectary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-actions-end { margin-left: auto; }\n.sectary-card { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; padding: 14px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-card-accent { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-task.is-open { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-form { display: flex; flex-direction: column; gap: 10px; }\n.sectary-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.sectary-label { font-size: 12px; font-weight: 500; color: var(--s-muted); }\n.sectary-fieldset { margin: 0; padding: 0; border: none; min-width: 0; display: flex; flex-direction: column; gap: 4px; }\n.sectary-fieldset legend { padding: 0; }\n.sectary-field-inline { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }\n.sectary-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }\n.sectary-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }\n.sectary-check input { width: 15px; height: 15px; accent-color: var(--s-accent); }\n.sectary-input, .sectary-textarea, .sectary-select { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); outline: none; transition: border-color 0.12s ease, box-shadow 0.12s ease; }\n.sectary-input:hover:not(:disabled), .sectary-textarea:hover:not(:disabled), .sectary-select:hover:not(:disabled) { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-input:focus, .sectary-textarea:focus, .sectary-select:focus { border-color: var(--s-accent); box-shadow: 0 0 0 2px var(--s-accent-soft); }\n.sectary-input:disabled, .sectary-textarea:disabled, .sectary-select:disabled { opacity: 0.55; }\n.sectary-input::placeholder, .sectary-textarea::placeholder { color: var(--s-muted); opacity: 0.8; }\n.sectary-textarea { resize: vertical; min-height: 72px; line-height: 1.55; }\n.sectary-select { width: auto; max-width: 100%; }\n.sectary-select-small { width: auto; padding: 3px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-composer-input { resize: none; min-height: 72px; }\n.sectary-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }\n.sectary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; transition: border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease; }\n.sectary-btn:hover:not(:disabled) { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-btn:disabled { opacity: 0.5; }\n.sectary-btn-primary { background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-btn-primary:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--s-accent) 88%, var(--s-text)); }\n.sectary-btn-danger { color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 35%, var(--s-border)); background: transparent; }\n.sectary-btn-danger:hover:not(:disabled) { border-color: var(--s-danger); background: color-mix(in srgb, var(--s-danger) 10%, transparent); }\n.sectary-btn-ghost { background: transparent; border-color: transparent; color: var(--s-muted); }\n.sectary-btn-ghost:hover:not(:disabled) { color: var(--s-text); background: var(--s-panel); border-color: var(--s-border); }\n.sectary-btn-small { padding: 4px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-badge { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--s-border); border-radius: 999px; background: var(--s-bg); font-size: 11px; font-weight: 500; line-height: 1.45; white-space: nowrap; color: var(--s-muted); }\n.sectary-badge.is-running, .sectary-badge.is-pending_dispatch { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); background: var(--s-accent-soft); }\n.sectary-badge.is-completed, .sectary-badge.is-active { color: var(--s-success); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-success) 9%, transparent); }\n.sectary-badge.is-failed { color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 9%, transparent); }\n.sectary-badge.is-waiting_interaction, .sectary-badge.is-paused, .sectary-badge.is-orphaned { color: var(--s-warn); border-color: color-mix(in srgb, var(--s-warn) 45%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 10%, transparent); }\n.sectary-badge.is-cancelled, .sectary-badge.is-ended { color: var(--s-muted); }\n.sectary-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--s-accent-soft); color: var(--s-accent); font-size: 11px; font-weight: 600; white-space: nowrap; }\n.sectary-count { font-size: 12px; color: var(--s-muted); }\n.sectary-muted { color: var(--s-muted); }\n.sectary-small { font-size: 12px; }\n.sectary-hint { margin: 0; padding: 6px 2px; color: var(--s-muted); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-empty { margin: 0; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--s-muted); background: var(--s-panel); border: 1px dashed var(--s-border); border-radius: 12px; font-size: 13px; }\n.sectary-empty-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--s-text); }\n.sectary-conversation-empty { margin: auto; width: min(440px, 100%); }\n.sectary-error { margin: 0; color: var(--s-danger); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-warning { margin: 0; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); border-radius: 8px; background: color-mix(in srgb, var(--s-warn) 8%, transparent); color: var(--s-warn); font-size: 12px; overflow-wrap: anywhere; }\n.sectary-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }\n.sectary-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; padding: 1px 5px; border: 1px solid var(--s-border); border-radius: 5px; background: var(--s-bg); overflow-wrap: anywhere; }\n.sectary-kv { display: flex; flex-direction: column; gap: 3px; min-width: 0; }\n.sectary-kv > .sectary-muted { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }\n.sectary-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 8px 2px; scrollbar-width: thin; }\n.sectary-load-older { align-self: center; flex-shrink: 0; }\n.sectary-msg { flex-shrink: 0; max-width: 90%; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-msg-user { align-self: flex-end; max-width: 80%; background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-msg-assistant { align-self: flex-start; }\n.sectary-msg-tool { align-self: stretch; max-width: 100%; border-style: dashed; background: transparent; }\n.sectary-msg-streaming { border-color: var(--s-accent); }\n.sectary-msg.is-error { border-color: color-mix(in srgb, var(--s-danger) 55%, var(--s-border)); }\n.sectary-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 5px; font-size: 11px; color: var(--s-muted); }\n.sectary-msg-user .sectary-msg-head { color: color-mix(in srgb, var(--s-on-accent) 82%, transparent); }\n.sectary-msg-role { font-weight: 600; letter-spacing: 0.02em; }\n.sectary-msg-time { margin-left: auto; opacity: 0.8; white-space: nowrap; }\n.sectary-msg-toolname { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--s-text); overflow-wrap: anywhere; }\n.sectary-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 14px; }\n.sectary-tool-status { padding: 0 5px; border-radius: 4px; border: 1px solid var(--s-border); font-size: 10px; }\n.sectary-tool-status.is-done { color: var(--s-success); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); }\n.sectary-tool-status.is-error { color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); }\n.sectary-tool-status.is-running { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); }\n.sectary-composer-wrap { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-composer { display: flex; flex-direction: column; gap: 8px; }\n.sectary-composer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }\n.sectary-running { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--s-accent); }\n.sectary-running .sectary-dot { background: var(--s-accent); animation: sectary-pulse 1.2s ease-in-out infinite; }\n.sectary-interaction { gap: 8px; border-color: color-mix(in srgb, var(--s-warn) 38%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 5%, var(--s-panel)); }\n.sectary-interaction-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }\n.sectary-interaction-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-interaction-text { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-question { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-question-header { font-size: 11px; font-weight: 600; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.04em; }\n.sectary-question-text { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-options { display: flex; flex-direction: column; gap: 6px; }\n.sectary-option { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); text-align: left; font-size: 13px; }\n.sectary-option:hover:not(:disabled) { border-color: var(--s-accent); }\n.sectary-option.is-active { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-option:disabled { opacity: 0.55; }\n.sectary-option-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; border: 1px solid var(--s-border); border-radius: 4px; background: var(--s-panel); color: var(--s-on-accent); font-size: 11px; line-height: 1; }\n.sectary-option.is-active .sectary-option-mark { border-color: transparent; background: var(--s-accent); }\n.sectary-option-label { display: block; overflow-wrap: anywhere; }\n.sectary-option-desc { display: block; margin-top: 2px; font-size: 12px; color: var(--s-muted); overflow-wrap: anywhere; }\n.sectary-task-detail { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-followup { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--s-border); }\n.sectary-advanced-toggle { align-self: flex-start; padding-left: 0; }\n.sectary-soul-editor { min-height: 280px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; }\n.sectary-bytes { margin-left: auto; font-size: 12px; color: var(--s-muted); white-space: nowrap; }\n.sectary-bytes.is-over { color: var(--s-danger); font-weight: 600; }\n.sectary-soul-bar { padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-token-ready { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-token-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-token-value { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; user-select: all; }\n.sectary-token-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }\n.sectary-toast { position: absolute; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: flex-start; gap: 10px; max-width: min(440px, calc(100% - 48px)); padding: 10px 12px 10px 14px; border-radius: 10px; background: var(--s-text); color: var(--s-bg); box-shadow: 0 10px 28px color-mix(in srgb, var(--s-text) 22%, transparent); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-toast-ok { border-left: 4px solid var(--s-success); }\n.sectary-toast-error { border-left: 4px solid var(--s-danger); }\n.sectary-toast-close { flex-shrink: 0; padding: 0 2px; border: none; background: transparent; color: inherit; font-size: 17px; line-height: 1.2; opacity: 0.75; }\n.sectary-toast-close:hover { opacity: 1; }\n@keyframes sectary-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (max-width: 720px) {\n  .sectary-root { padding: 0 12px 12px; }\n  .sectary-header { padding-top: 12px; }\n  .sectary-grid-2 { grid-template-columns: minmax(0, 1fr); }\n  .sectary-msg, .sectary-msg-user { max-width: 100%; }\n  .sectary-toast { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }\n  .sectary-interactions-inline { max-height: 50%; }\n}\n@media (max-width: 480px) {\n  .sectary-title { font-size: 16px; }\n  .sectary-tab { padding: 8px 10px; }\n  .sectary-card { padding: 12px; }\n  .sectary-btn { padding: 6px 10px; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sectary-root * { transition: none !important; animation: none !important; }\n}\n" },
+      'client/styles.css': { text: () => ".sectary-root {\n  --s-bg: var(--dsw-alias-bg-base, #ffffff);\n  --s-panel: var(--dsw-alias-bg-layer-1, #f8fafc);\n  --s-text: var(--dsw-alias-label-primary, #0f172a);\n  --s-muted: var(--dsw-alias-label-secondary, #64748b);\n  --s-border: var(--dsw-alias-border-l2, rgba(148, 163, 184, 0.3));\n  --s-accent: var(--dsw-alias-brand-primary, #2563eb);\n  --s-accent-soft: color-mix(in srgb, var(--s-accent) 12%, transparent);\n  --s-on-accent: var(--dsw-alias-label-primary-foreground, #ffffff);\n  --s-danger: var(--dsw-alias-state-danger-primary, #dc2626);\n  --s-success: var(--dsw-alias-state-success-primary, #16a34a);\n  --s-warn: var(--dsw-alias-state-warning-primary, #d97706);\n  position: relative;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-height: 0;\n  padding: 0 24px 20px;\n  overflow: hidden;\n  background: var(--s-bg);\n  color: var(--s-text);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.5;\n}\n.sectary-root *, .sectary-root *::before, .sectary-root *::after { box-sizing: border-box; }\n.sectary-root button, .sectary-root input, .sectary-root textarea, .sectary-root select { font: inherit; color: inherit; }\n.sectary-root button { cursor: pointer; }\n.sectary-root button:disabled { cursor: not-allowed; }\n.sectary-root :focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }\n.sectary-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 18px 0 10px; flex-shrink: 0; }\n.sectary-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }\n.sectary-logo { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: var(--s-accent); color: var(--s-on-accent); flex-shrink: 0; }\n.sectary-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: 0.01em; line-height: 1.25; }\n.sectary-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-version { font-size: 12px; color: var(--s-muted); }\n.sectary-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--s-border); background: var(--s-panel); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }\n.sectary-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--s-muted); flex-shrink: 0; }\n.sectary-pill-state.is-ready .sectary-dot, .sectary-pill.is-conn-connected .sectary-dot, .sectary-pill.is-ready .sectary-dot { background: var(--s-success); }\n.sectary-pill-state.is-starting .sectary-dot, .sectary-pill.is-conn-connecting .sectary-dot { background: var(--s-warn); }\n.sectary-pill-state.is-unavailable .sectary-dot, .sectary-pill.is-conn-disconnected .sectary-dot { background: var(--s-danger); }\n.sectary-details { flex-shrink: 0; margin: 2px 0 0; font-size: 12px; color: var(--s-muted); }\n.sectary-details summary { width: fit-content; cursor: pointer; padding: 2px 4px; border-radius: 5px; }\n.sectary-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); }\n.sectary-dl dt { font-weight: 500; }\n.sectary-dl dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }\n.sectary-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; flex-shrink: 0; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--s-border); border-radius: 10px; background: var(--s-panel); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-banner p { margin: 4px 0 0; color: var(--s-muted); font-size: 12px; }\n.sectary-banner strong { font-weight: 600; }\n.sectary-banner-warn { border-color: color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 8%, var(--s-panel)); }\n.sectary-banner-error { border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 8%, var(--s-panel)); }\n.sectary-unavailable { align-items: flex-start; }\n.sectary-tabs { display: flex; gap: 2px; flex-shrink: 0; margin-top: 10px; border-bottom: 1px solid var(--s-border); overflow-x: auto; scrollbar-width: thin; }\n.sectary-tab { display: inline-flex; align-items: center; gap: 4px; padding: 9px 14px; border: none; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--s-muted); font-size: 13px; font-weight: 500; white-space: nowrap; }\n.sectary-tab:hover { color: var(--s-text); background: var(--s-panel); }\n.sectary-tab.is-active { color: var(--s-text); border-bottom-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--s-warn) 35%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 14%, var(--s-panel)); color: var(--s-warn); font-size: 11px; font-weight: 600; line-height: 1; }\n.sectary-content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 14px; overflow: hidden; }\n.sectary-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 12px 2px; }\n.sectary-conversation { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }\n.sectary-interactions { display: flex; flex-direction: column; gap: 12px; }\n.sectary-interactions-inline { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; max-height: 44%; overflow-y: auto; padding: 2px 4px 2px 2px; }\n.sectary-interactions-inline .sectary-card { flex-shrink: 0; }\n.sectary-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }\n.sectary-section-title { margin: 0 auto 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }\n.sectary-card .sectary-section-head .sectary-section-title, .sectary-card .sectary-section-title { margin-right: auto; }\n.sectary-card-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }\n.sectary-row { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.sectary-row-wrap { flex-wrap: wrap; }\n.sectary-row-between { justify-content: space-between; }\n.sectary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-actions-end { margin-left: auto; }\n.sectary-card { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; padding: 14px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-card-accent { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-task.is-open { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-form { display: flex; flex-direction: column; gap: 10px; }\n.sectary-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.sectary-label { font-size: 12px; font-weight: 500; color: var(--s-muted); }\n.sectary-fieldset { margin: 0; padding: 0; border: none; min-width: 0; display: flex; flex-direction: column; gap: 4px; }\n.sectary-fieldset legend { padding: 0; }\n.sectary-field-inline { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }\n.sectary-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }\n.sectary-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }\n.sectary-check input { width: 15px; height: 15px; accent-color: var(--s-accent); }\n.sectary-input, .sectary-textarea, .sectary-select { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); outline: none; transition: border-color 0.12s ease, box-shadow 0.12s ease; }\n.sectary-input:hover:not(:disabled), .sectary-textarea:hover:not(:disabled), .sectary-select:hover:not(:disabled) { border-color: color-mix(in srgb, var(--s-accent) 45%, var(--s-border)); }\n.sectary-input:focus, .sectary-textarea:focus, .sectary-select:focus { border-color: var(--s-accent); box-shadow: 0 0 0 2px var(--s-accent-soft); }\n.sectary-input:disabled, .sectary-textarea:disabled, .sectary-select:disabled { opacity: 0.55; }\n.sectary-input::placeholder, .sectary-textarea::placeholder { color: var(--s-muted); opacity: 0.8; }\n.sectary-textarea { resize: vertical; min-height: 72px; line-height: 1.55; }\n.sectary-select { width: auto; max-width: 100%; }\n.sectary-select-small { width: auto; padding: 3px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-model-select { width: 100%; }\n.sectary-model .sectary-warning { display: block; }\n.sectary-composer-input { resize: none; min-height: 72px; }\n.sectary-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }\n.sectary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; transition: border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease; }\n.sectary-btn:hover:not(:disabled) { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-btn:disabled { opacity: 0.5; }\n.sectary-btn-primary { background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-btn-primary:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--s-accent) 88%, var(--s-text)); }\n.sectary-btn-primary:disabled { opacity: 1; background: var(--s-panel); color: var(--s-muted); border-color: var(--s-border); }\n.sectary-btn-danger { color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 35%, var(--s-border)); background: transparent; }\n.sectary-btn-danger:hover:not(:disabled) { border-color: var(--s-danger); background: color-mix(in srgb, var(--s-danger) 10%, transparent); }\n.sectary-btn-ghost { background: transparent; border-color: transparent; color: var(--s-muted); }\n.sectary-btn-ghost:hover:not(:disabled) { color: var(--s-text); background: var(--s-panel); border-color: var(--s-border); }\n.sectary-btn-small { padding: 4px 8px; border-radius: 6px; font-size: 12px; }\n.sectary-badge { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--s-border); border-radius: 999px; background: var(--s-bg); font-size: 11px; font-weight: 500; line-height: 1.45; white-space: nowrap; color: var(--s-muted); }\n.sectary-badge.is-running, .sectary-badge.is-pending_dispatch { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); background: var(--s-accent-soft); }\n.sectary-badge.is-completed, .sectary-badge.is-active { color: var(--s-success); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-success) 9%, transparent); }\n.sectary-badge.is-failed { color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); background: color-mix(in srgb, var(--s-danger) 9%, transparent); }\n.sectary-badge.is-waiting_interaction, .sectary-badge.is-paused, .sectary-badge.is-orphaned { color: var(--s-warn); border-color: color-mix(in srgb, var(--s-warn) 45%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 10%, transparent); }\n.sectary-badge.is-cancelled, .sectary-badge.is-ended { color: var(--s-muted); }\n.sectary-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--s-accent-soft); color: var(--s-accent); font-size: 11px; font-weight: 600; white-space: nowrap; }\n.sectary-count { font-size: 12px; color: var(--s-muted); }\n.sectary-muted { color: var(--s-muted); }\n.sectary-small { font-size: 12px; }\n.sectary-hint { margin: 0; padding: 6px 2px; color: var(--s-muted); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-empty { margin: 0; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--s-muted); background: var(--s-panel); border: 1px dashed var(--s-border); border-radius: 12px; font-size: 13px; }\n.sectary-empty-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--s-text); }\n.sectary-conversation-empty { margin: auto; width: min(440px, 100%); }\n.sectary-error { margin: 0; color: var(--s-danger); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-warning { margin: 0; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--s-warn) 40%, var(--s-border)); border-radius: 8px; background: color-mix(in srgb, var(--s-warn) 8%, transparent); color: var(--s-warn); font-size: 12px; overflow-wrap: anywhere; }\n.sectary-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }\n.sectary-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; padding: 1px 5px; border: 1px solid var(--s-border); border-radius: 5px; background: var(--s-bg); overflow-wrap: anywhere; }\n.sectary-kv { display: flex; flex-direction: column; gap: 3px; min-width: 0; }\n.sectary-kv > .sectary-muted { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }\n.sectary-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 2px 4px 8px 2px; scrollbar-width: thin; }\n.sectary-load-older { align-self: center; flex-shrink: 0; }\n.sectary-msg { flex-shrink: 0; max-width: 90%; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 12px; background: var(--s-panel); min-width: 0; }\n.sectary-msg-user { align-self: flex-end; max-width: 80%; background: var(--s-accent); border-color: transparent; color: var(--s-on-accent); }\n.sectary-msg-assistant { align-self: flex-start; }\n.sectary-msg-tool { align-self: stretch; max-width: 100%; border-style: dashed; background: transparent; }\n.sectary-msg-streaming { border-color: var(--s-accent); }\n.sectary-msg.is-error { border-color: color-mix(in srgb, var(--s-danger) 55%, var(--s-border)); }\n.sectary-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 5px; font-size: 11px; color: var(--s-muted); }\n.sectary-msg-user .sectary-msg-head { color: color-mix(in srgb, var(--s-on-accent) 82%, transparent); }\n.sectary-msg-role { font-weight: 600; letter-spacing: 0.02em; }\n.sectary-msg-time { margin-left: auto; opacity: 0.8; white-space: nowrap; }\n.sectary-msg-toolname { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--s-text); overflow-wrap: anywhere; }\n.sectary-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 14px; }\n.sectary-tool-status { padding: 0 5px; border-radius: 4px; border: 1px solid var(--s-border); font-size: 10px; }\n.sectary-tool-status.is-done { color: var(--s-success); border-color: color-mix(in srgb, var(--s-success) 40%, var(--s-border)); }\n.sectary-tool-status.is-error { color: var(--s-danger); border-color: color-mix(in srgb, var(--s-danger) 40%, var(--s-border)); }\n.sectary-tool-status.is-running { color: var(--s-accent); border-color: color-mix(in srgb, var(--s-accent) 40%, var(--s-border)); }\n.sectary-composer-wrap { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-composer { display: flex; flex-direction: column; gap: 8px; }\n.sectary-composer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }\n.sectary-running { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--s-accent); }\n.sectary-running .sectary-dot { background: var(--s-accent); animation: sectary-pulse 1.2s ease-in-out infinite; }\n.sectary-interaction { gap: 8px; border-color: color-mix(in srgb, var(--s-warn) 38%, var(--s-border)); background: color-mix(in srgb, var(--s-warn) 5%, var(--s-panel)); }\n.sectary-interaction-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }\n.sectary-interaction-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-interaction-text { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }\n.sectary-question { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-question-header { font-size: 11px; font-weight: 600; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.04em; }\n.sectary-question-text { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }\n.sectary-options { display: flex; flex-direction: column; gap: 6px; }\n.sectary-option { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); color: var(--s-text); text-align: left; font-size: 13px; }\n.sectary-option:hover:not(:disabled) { border-color: var(--s-accent); }\n.sectary-option.is-active { border-color: var(--s-accent); background: var(--s-accent-soft); }\n.sectary-option:disabled { opacity: 0.55; }\n.sectary-option-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; border: 1px solid var(--s-border); border-radius: 4px; background: var(--s-panel); color: var(--s-on-accent); font-size: 11px; line-height: 1; }\n.sectary-option.is-active .sectary-option-mark { border-color: transparent; background: var(--s-accent); }\n.sectary-option-label { display: block; overflow-wrap: anywhere; }\n.sectary-option-desc { display: block; margin-top: 2px; font-size: 12px; color: var(--s-muted); overflow-wrap: anywhere; }\n.sectary-task-detail { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--s-border); }\n.sectary-followup { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--s-border); }\n.sectary-advanced-toggle { align-self: flex-start; padding-left: 0; }\n.sectary-soul-editor { min-height: 280px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; }\n.sectary-bytes { margin-left: auto; font-size: 12px; color: var(--s-muted); white-space: nowrap; }\n.sectary-bytes.is-over { color: var(--s-danger); font-weight: 600; }\n.sectary-soul-bar { padding-top: 8px; border-top: 1px solid var(--s-border); }\n.sectary-token-ready { border-color: color-mix(in srgb, var(--s-accent) 55%, var(--s-border)); }\n.sectary-token-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.sectary-token-value { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--s-border); border-radius: 8px; background: var(--s-bg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; user-select: all; }\n.sectary-token-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }\n.sectary-toast { position: absolute; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: flex-start; gap: 10px; max-width: min(440px, calc(100% - 48px)); padding: 10px 12px 10px 14px; border-radius: 10px; background: var(--s-text); color: var(--s-bg); box-shadow: 0 10px 28px color-mix(in srgb, var(--s-text) 22%, transparent); font-size: 13px; overflow-wrap: anywhere; }\n.sectary-toast-ok { border-left: 4px solid var(--s-success); }\n.sectary-toast-error { border-left: 4px solid var(--s-danger); }\n.sectary-toast-close { flex-shrink: 0; padding: 0 2px; border: none; background: transparent; color: inherit; font-size: 17px; line-height: 1.2; opacity: 0.75; }\n.sectary-toast-close:hover { opacity: 1; }\n@keyframes sectary-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (max-width: 720px) {\n  .sectary-root { padding: 0 12px 12px; }\n  .sectary-header { padding-top: 12px; }\n  .sectary-grid-2 { grid-template-columns: minmax(0, 1fr); }\n  .sectary-msg, .sectary-msg-user { max-width: 100%; }\n  .sectary-toast { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }\n  .sectary-interactions-inline { max-height: 50%; }\n}\n@media (max-width: 480px) {\n  .sectary-title { font-size: 16px; }\n  .sectary-tab { padding: 8px 10px; }\n  .sectary-card { padding: 12px; }\n  .sectary-btn { padding: 6px 10px; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sectary-root * { transition: none !important; animation: none !important; }\n}\n" },
     },
   }),
 })

@@ -1,16 +1,16 @@
 import { SECTARY_API_BASE, SECTARY_ERROR_CODES } from '../shared.js';
 import { SectaryError, toSectaryError } from './errors.js';
-import { conversationAnswerSchema, conversationHistorySchema, conversationSendSchema, dispatchTaskSchema, emptyRequestSchema, eventsPollSchema, parseRequest, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, taskIdSchema, taskMessageSchema, tokenCreateSchema, tokenRevokeSchema } from './protocol.js';
+import { conversationAnswerSchema, conversationHistorySchema, conversationSendSchema, dispatchTaskSchema, emptyRequestSchema, eventsPollSchema, modelSelectSchema, parseRequest, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, taskIdSchema, taskMessageSchema, tokenCreateSchema, tokenRevokeSchema } from './protocol.js';
 const RPC_OPERATIONS = [
     'status.get', 'core.reset', 'events.poll', 'conversation.history', 'conversation.send', 'conversation.cancel',
     'conversation.answerInteraction', 'interactions.list', 'tasks.dispatch', 'tasks.list', 'tasks.get', 'tasks.message',
     'tasks.cancel', 'workspaces.list', 'schedules.list', 'schedules.create', 'schedules.update', 'schedules.run',
-    'schedules.delete', 'soul.read', 'soul.write', 'soul.reset', 'tokens.list', 'tokens.create', 'tokens.revoke',
+    'schedules.delete', 'soul.read', 'soul.write', 'soul.reset', 'model.catalog', 'model.select', 'tokens.list', 'tokens.create', 'tokens.revoke',
 ];
 const RPC_OPERATION_SET = new Set(RPC_OPERATIONS);
 const READ_OPERATIONS = new Set([
     'status.get', 'events.poll', 'conversation.history', 'interactions.list', 'tasks.list', 'tasks.get',
-    'workspaces.list', 'schedules.list', 'soul.read', 'tokens.list',
+    'workspaces.list', 'schedules.list', 'soul.read', 'model.catalog', 'tokens.list',
 ]);
 export function isRpcOperation(value) {
     return RPC_OPERATION_SET.has(value);
@@ -107,6 +107,14 @@ export async function dispatchOperation(service, operation, input, signal) {
         case 'soul.reset': {
             parseRequest(emptyRequestSchema, input);
             return service.soulReset();
+        }
+        case 'model.catalog': {
+            parseRequest(emptyRequestSchema, input);
+            return service.modelCatalog();
+        }
+        case 'model.select': {
+            const request = parseRequest(modelSelectSchema, input);
+            return service.modelSelect(request);
         }
         case 'tokens.list': {
             parseRequest(emptyRequestSchema, input);
@@ -343,6 +351,16 @@ function resolveApiRoute(method, segments, url) {
         if (segments.length === 2 && segments[1] === 'reset' && method === 'POST')
             return { operation: 'soul.reset', params: {} };
     }
+    if (first === 'model') {
+        if (segments.length === 1 && method === 'GET')
+            return { operation: 'model.catalog', params: {} };
+        if (segments.length === 1 && (method === 'POST' || method === 'PUT'))
+            return { operation: 'model.select', params: {} };
+        if (segments.length === 2 && segments[1] === 'catalog' && method === 'GET')
+            return { operation: 'model.catalog', params: {} };
+        if (segments.length === 2 && segments[1] === 'select' && (method === 'POST' || method === 'PUT'))
+            return { operation: 'model.select', params: {} };
+    }
     if (first === 'tokens') {
         if (segments.length === 1 && method === 'GET')
             return { operation: 'tokens.list', params: {} };
@@ -428,6 +446,8 @@ function buildApiInput(operation, params, url, body) {
         case 'soul.read':
         case 'soul.write':
         case 'soul.reset':
+        case 'model.catalog':
+        case 'model.select':
         case 'tokens.list':
         case 'tokens.create':
         case 'tokens.revoke':

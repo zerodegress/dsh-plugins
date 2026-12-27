@@ -23,6 +23,7 @@ test('bundle patch inserts the sectary host plugin with its required injections'
   assert.equal(hostRow.name, '@zerodegress/dsh-sectary')
   assert.deepEqual(hostRow.inject, [
     'agents', 'sessions', 'storageDomain', 'webServer', 'connection', 'sessionController', 'schedule', 'workspaceRegistry',
+    'llm', 'agentDefaultModel', 'agentPresets',
   ])
   assert.equal(hostRow.config, undefined)
   assert.equal(hostRow.disabled, undefined)

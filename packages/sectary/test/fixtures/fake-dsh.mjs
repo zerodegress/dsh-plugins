@@ -4,6 +4,24 @@ import path from 'node:path'
 
 const clone = value => structuredClone(value)
 
+function selectionValues(options) {
+  if (options === undefined) return undefined
+  return {
+    provider: options.provider,
+    model: options.model,
+    ...(options.reasoningEffort === undefined ? {} : { reasoningEffort: String(options.reasoningEffort) }),
+  }
+}
+
+function requestSnapshot(request) {
+  return {
+    ...(request.resumeSessionId === undefined ? {} : { resumeSessionId: String(request.resumeSessionId) }),
+    ...(request.meta === undefined ? {} : { meta: clone(request.meta) }),
+    ...(request.agentOptions === undefined ? {} : { agentOptions: selectionValues(request.agentOptions) }),
+    setup: request.setup !== undefined,
+  }
+}
+
 export async function useFakeDshHome(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-sectary-core-'))
   const previous = process.env.DSH_HOME
@@ -18,6 +36,7 @@ export async function useFakeDshHome(t) {
 
 export function makeFakeAgent({ id, status = 'idle', events = [] } = {}) {
   const inbox = { nextTurn: [], nextStep: [] }
+  let recordedSelection
   const agent = {
     id,
     status,
@@ -40,6 +59,15 @@ export function makeFakeAgent({ id, status = 'idle', events = [] } = {}) {
     session: {
       id,
       readEvents: async () => clone(agent.events),
+    },
+    agentOptions: undefined,
+    selects: [],
+    model: {
+      current() { return clone(recordedSelection ?? selectionValues(agent.agentOptions)) },
+      select(selection) {
+        agent.selects.push(clone(selection))
+        recordedSelection = clone(selection)
+      },
     },
   }
   return agent
@@ -106,9 +134,49 @@ export function makeFakeContext(options = {}) {
     disposedAgents: [],
     disposedRoutes: [],
     disposedRpc: [],
+    llmListProviders: 0,
+    llmListModels: [],
+    llmResolveModelInfo: [],
+    llmIsModelInCatalog: [],
+    llmResolveCallConfig: [],
+    defaultModelSaves: [],
+    presetResolves: [],
+    presetMounts: [],
   }
   const listeners = new Map()
   let nextCoreId = 1
+  let defaultSelection = clone(options.defaultSelection ?? { provider: 'mock', model: 'mock-model' })
+  const providerCatalog = options.providers ?? [{
+    id: 'mock',
+    name: 'Mock provider',
+    models: [{
+      id: 'mock-model',
+      name: 'Mock model',
+      description: 'Deterministic model for Sectary tests',
+      reasoning: {
+        efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }],
+        defaultEffort: 'medium',
+      },
+    }],
+  }]
+  const findProvider = id => providerCatalog.find(provider => provider.id === id)
+  const findModel = (providerId, modelId) => findProvider(providerId)?.models.find(model => model.id === modelId)
+
+  async function prepareAgent(agent, request) {
+    agent.agentOptions = request.agentOptions
+    if (request.setup === undefined) return
+    const eventListeners = new Map()
+    const agentCtx = {
+      listeners: eventListeners,
+      on(event, listener) {
+        if (!eventListeners.has(event)) eventListeners.set(event, new Set())
+        eventListeners.get(event).add(listener)
+        return () => eventListeners.get(event).delete(listener)
+      },
+    }
+    await request.setup(agentCtx, agent)
+    agent.agentCtx = agentCtx
+  }
 
   function handleFor(agent) {
     return {
@@ -160,20 +228,96 @@ export function makeFakeContext(options = {}) {
     },
     agents: {
       async create(request) {
-        calls.agentsCreate.push(clone(request))
+        calls.agentsCreate.push(requestSnapshot(request))
         if (options.createError !== undefined) throw options.createError
-        return defaultCreate()
+        const handle = defaultCreate()
+        try {
+          await prepareAgent(handle.agent, request)
+        } catch (error) {
+          await handle.dispose()
+          throw error
+        }
+        return handle
       },
       async resume(request) {
-        calls.agentsResume.push(clone(request))
+        calls.agentsResume.push(requestSnapshot(request))
         if (options.resumeError !== undefined) throw options.resumeError
         if (options.resumeHandler !== undefined) return options.resumeHandler(request)
         const agent = agentsMap.get(String(request.resumeSessionId))
         if (agent === undefined) throw new Error('resume target not found')
+        await prepareAgent(agent, request)
         return handleFor(agent)
       },
       get(id) {
         return agentsMap.get(String(id))
+      },
+    },
+    llm: {
+      listProviders() {
+        calls.llmListProviders += 1
+        if (options.listProvidersError !== undefined) throw options.listProvidersError
+        return providerCatalog.map(provider => ({ id: provider.id, name: provider.name }))
+      },
+      async listModels(providerId) {
+        calls.llmListModels.push(providerId)
+        const provider = findProvider(providerId)
+        if (provider === undefined) throw new Error('provider not found')
+        if (provider.listError !== undefined) throw provider.listError
+        return provider.models.map(model => ({
+          provider: providerId,
+          id: model.id,
+          name: model.name,
+          ...(model.description === undefined ? {} : { description: model.description }),
+        }))
+      },
+      async resolveModelInfo(providerId, modelId) {
+        calls.llmResolveModelInfo.push({ provider: providerId, model: modelId })
+        const model = findModel(providerId, modelId)
+        if (model === undefined) throw new Error('model not found')
+        if (model.resolveError !== undefined) throw model.resolveError
+        return {
+          provider: providerId,
+          id: model.id,
+          name: model.name,
+          ...(model.description === undefined ? {} : { description: model.description }),
+          ...(model.reasoning === undefined ? {} : { reasoning: clone(model.reasoning) }),
+        }
+      },
+      async isModelInCatalog(providerId, modelId) {
+        calls.llmIsModelInCatalog.push({ provider: providerId, model: modelId })
+        if (options.isModelInCatalog !== undefined) return options.isModelInCatalog(providerId, modelId)
+        return findModel(providerId, modelId) !== undefined
+      },
+      async resolveCallConfig(config) {
+        calls.llmResolveCallConfig.push(clone(config))
+        if (options.resolveCallConfig !== undefined) return options.resolveCallConfig(config)
+        const model = findModel(config.provider, config.model)
+        if (model === undefined) throw new Error('model is not available')
+        const requested = config.reasoningEffort
+        if (requested !== undefined && !(model.reasoning?.efforts ?? []).some(effort => effort.id === requested)) {
+          throw new Error('unsupported reasoning effort')
+        }
+        const effective = requested ?? model.reasoning?.defaultEffort
+        return { ...config, ...(effective === undefined ? {} : { reasoningEffort: effective }) }
+      },
+    },
+    agentDefaultModel: {
+      currentSelection: () => clone(defaultSelection),
+      async saveSelection(selection) {
+        calls.defaultModelSaves.push(clone(selection))
+        defaultSelection = clone(selection)
+      },
+    },
+    agentPresets: {
+      async resolve(presetId) {
+        calls.presetResolves.push(presetId ?? null)
+        if (options.presetResolveError !== undefined) throw options.presetResolveError
+        return { id: presetId ?? 'default' }
+      },
+      async mount(agentCtx, presetId) {
+        calls.presetMounts.push({ agentCtx, id: presetId })
+        if (options.presetMountError !== undefined) throw options.presetMountError
+        return { id: presetId }
       },
     },
     sessionController: {

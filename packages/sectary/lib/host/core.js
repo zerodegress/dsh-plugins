@@ -2,6 +2,7 @@ import { Service } from '@deepseek-ai/cordis';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { z } from 'zod';
+import { installModelSelection } from '@deepseek-ai/dsh-agent';
 import { ScheduleId, ScheduleInputError } from '@deepseek-ai/dsh-schedule';
 import { SessionId } from '@deepseek-ai/dsh-session';
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain';
@@ -11,7 +12,7 @@ import { SECTARY_API_BASE, SECTARY_DOMAIN, SECTARY_PRESET, SECTARY_RPC_CHANNEL, 
 import { EventHub } from './events.js';
 import { SoulStore } from './soul.js';
 import { SectaryError, errorMessage } from './errors.js';
-import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema } from './protocol.js';
+import { parseRequest, taskIdSchema, taskMessageSchema, dispatchTaskSchema, scheduleCreateSchema, scheduleUpdateSchema, soulWriteSchema, tokenCreateSchema, tokenRevokeSchema, conversationHistorySchema, conversationSendSchema, eventsPollSchema, modelSelectSchema } from './protocol.js';
 import { dispatchOperation, handleRpc, mountApiRoute } from './ops.js';
 const taskStatusSchema = z.enum(['pending_dispatch', 'running', 'waiting_interaction', 'completed', 'failed', 'cancelled', 'orphaned']);
 const taskRecordSchema = z.strictObject({
@@ -161,6 +162,79 @@ export class SectaryService extends Service {
     async soulReset() {
         await this.ensureStarted();
         return this.soul.reset();
+    }
+    async modelCatalog() {
+        await this.ensureStarted();
+        const defaultSelection = selectionView(this.ctx.agentDefaultModel.currentSelection());
+        const currentSelection = this.coreHandle?.agent.model.current() ?? this.ctx.agentDefaultModel.currentSelection();
+        const providers = [];
+        for (const provider of this.ctx.llm.listProviders()) {
+            let models = [];
+            let unavailable = false;
+            try {
+                const listed = await this.ctx.llm.listModels(provider.id);
+                models = await Promise.all(listed.map(async (model) => {
+                    let reasoning;
+                    let reasoningUnavailable = false;
+                    try {
+                        const resolved = await this.ctx.llm.resolveModelInfo(provider.id, model.id);
+                        if (resolved.reasoning !== undefined) {
+                            reasoning = {
+                                efforts: resolved.reasoning.efforts.map(effort => ({
+                                    id: String(effort.id),
+                                    name: effort.name,
+                                    ...(effort.description === undefined ? {} : { description: effort.description }),
+                                })),
+                                ...(resolved.reasoning.defaultEffort === undefined ? {} : { defaultEffort: String(resolved.reasoning.defaultEffort) }),
+                            };
+                        }
+                    }
+                    catch {
+                        reasoningUnavailable = true;
+                    }
+                    return {
+                        id: model.id,
+                        name: model.name,
+                        ...(model.description === undefined ? {} : { description: model.description }),
+                        ...(reasoning === undefined ? {} : { reasoning }),
+                        ...(reasoningUnavailable ? { reasoningUnavailable: true } : {}),
+                    };
+                }));
+            }
+            catch {
+                unavailable = true;
+            }
+            providers.push({ id: provider.id, name: provider.name, models, ...(unavailable ? { unavailable: true } : {}) });
+        }
+        return {
+            state: this.coreState,
+            ...(currentSelection === undefined ? {} : { current: selectionView(currentSelection) }),
+            ...(defaultSelection === undefined ? {} : { default: defaultSelection }),
+            providers,
+        };
+    }
+    async modelSelect(input) {
+        const parsed = parseRequest(modelSelectSchema, input);
+        const handle = await this.requireCore();
+        const selection = {
+            provider: parsed.provider,
+            model: parsed.model,
+            ...(parsed.reasoningEffort === undefined || parsed.reasoningEffort === null
+                ? {}
+                : { reasoningEffort: parsed.reasoningEffort }),
+        };
+        try {
+            if (!await this.ctx.llm.isModelInCatalog(selection.provider, selection.model)) {
+                throw new Error('model is not available');
+            }
+            await this.ctx.llm.resolveCallConfig(selection);
+        }
+        catch {
+            throw new SectaryError('invalid_request', 'invalid request: model selection is not available', 400);
+        }
+        handle.agent.model.select(selection);
+        this.publishInvalidate(['model']);
+        return this.modelCatalog();
     }
     eventsPoll(request, signal) {
         return this.hub.poll(request, signal);
@@ -578,7 +652,11 @@ export class SectaryService extends Service {
         if (saved !== undefined) {
             this.coreId = SessionId(saved);
             try {
-                const handle = await this.ctx.agents.resume({ resumeSessionId: this.coreId });
+                const handle = await this.ctx.agents.resume({
+                    resumeSessionId: this.coreId,
+                    agentOptions: this.agentOptions(),
+                    setup: await this.agentSetup(),
+                });
                 this.coreHandle = handle;
                 await this.rebuildHistory();
                 this.coreState = 'ready';
@@ -606,7 +684,11 @@ export class SectaryService extends Service {
         }
     }
     async createCoreSession() {
-        const handle = await this.ctx.agents.create({ meta: { cwd: this.dataDir, agentPreset: SECTARY_PRESET, origin: 'side' } });
+        const handle = await this.ctx.agents.create({
+            meta: { cwd: this.dataDir, agentPreset: SECTARY_PRESET, origin: 'side' },
+            agentOptions: this.agentOptions(),
+            setup: await this.agentSetup(),
+        });
         try {
             await this.requireDomainSync().global.set({ coreSessionId: String(handle.agent.id) });
         }
@@ -1337,6 +1419,22 @@ export class SectaryService extends Service {
             throw new SectaryError('unavailable', 'core session is unavailable', 503, { resource: 'core' });
         return this.coreId;
     }
+    agentOptions() {
+        const defaults = this.ctx.agentDefaultModel;
+        return {
+            get provider() { return defaults.currentSelection().provider; },
+            get model() { return defaults.currentSelection().model; },
+            get reasoningEffort() { return defaults.currentSelection().reasoningEffort; },
+        };
+    }
+    async agentSetup() {
+        const presets = this.ctx.agentPresets;
+        const resolved = await presets.resolve(SECTARY_PRESET);
+        return async (agentCtx) => {
+            installModelSelection(agentCtx);
+            await presets.mount(agentCtx, resolved.id);
+        };
+    }
     requireDomainSync() {
         if (this.domain === undefined)
             throw new SectaryError('unavailable', 'sectary storage is unavailable', 503);
@@ -1405,6 +1503,15 @@ export class SectaryService extends Service {
 }
 function shallowInbox(agent) {
     return [...agent.inbox.nextTurn, ...agent.inbox.nextStep];
+}
+function selectionView(selection) {
+    if (selection === undefined)
+        return undefined;
+    return {
+        provider: selection.provider,
+        model: selection.model,
+        ...(selection.reasoningEffort === undefined ? {} : { reasoningEffort: String(selection.reasoningEffort) }),
+    };
 }
 function failureText(reason) {
     const error = reason?.error;

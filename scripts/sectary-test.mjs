@@ -2,10 +2,25 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import {
+  MOCK_API_KEY,
+  MOCK_API_KEY_ENV,
+  MOCK_DEFAULT_EFFORT,
+  MOCK_PRIMARY_MODEL_ID,
+  MOCK_PRIMARY_MODEL_NAME,
+  MOCK_PROVIDER_ID,
+  MOCK_PROVIDER_NAME,
+  MOCK_REASONING_EFFORTS,
+  MOCK_REPLY_TEXT,
+  MOCK_SECONDARY_MODEL_ID,
+  MOCK_SECONDARY_MODEL_NAME,
+  mockProviderPatch,
+  startMockLlmProvider,
+} from '../packages/sectary/test/fixtures/mock-llm-provider.mjs'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCRATCH_ROOT = path.join(REPO_ROOT, '.dsh')
@@ -142,16 +157,64 @@ async function verify() {
   const home = path.join(root, 'home')
   await mkdir(home)
   const env = isolatedEnv(home)
+  env[MOCK_API_KEY_ENV] = MOCK_API_KEY
   const profileDir = path.join(home, 'profiles', PROFILE_NAME)
-  let child
-  const state = { stdout: '', stderr: '', exitCode: null, signal: null, spawnError: undefined }
+  let server
+  let mockProvider
+  let entryUrl
+  let baseUrl
+  let cookie
   let checks = 0
   const ok = message => {
     checks += 1
     console.log(`OK ${message}`)
   }
 
+  async function launchWebServer(patchPath) {
+    const state = { stdout: '', stderr: '', exitCode: null, signal: null, spawnError: undefined }
+    const child = spawn(dsh, ['--profile', PROFILE_NAME, '--patch', patchPath, '--no-open', '--port', '0'], {
+      cwd: REPO_ROOT,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', chunk => { state.stdout = tail(state.stdout + chunk, 200000) })
+    child.stderr.on('data', chunk => { state.stderr = tail(state.stderr + chunk, 200000) })
+    child.once('error', error => { state.spawnError = error })
+    child.once('exit', (code, signal) => {
+      state.exitCode = code
+      state.signal = signal
+    })
+    const url = await waitForServerUrl(child, state)
+    return { child, state, url }
+  }
+
+  async function stopWebServer(target) {
+    if (target === undefined) return
+    const { child, state } = target
+    if (child.exitCode === null && child.signalCode === null) {
+      const closed = new Promise(resolve => child.once('exit', resolve))
+      child.kill('SIGTERM')
+      const outcome = await Promise.race([closed.then(() => 'closed'), sleep(5000).then(() => 'timeout')])
+      if (outcome === 'timeout' && child.exitCode === null && child.signalCode === null) {
+        const killed = new Promise(resolve => child.once('exit', resolve))
+        child.kill('SIGKILL')
+        await Promise.race([killed, sleep(3000)])
+      }
+    }
+    assert.ok(child.exitCode !== null || child.signalCode !== null, 'isolated web server must exit during teardown')
+    assert.equal(/unhandledRejection|uncaughtException/iu.test(state.stdout + state.stderr), false, `web server emitted a fatal runtime diagnostic:\n${redact(tail(state.stderr))}`)
+  }
+
   try {
+    mockProvider = await startMockLlmProvider()
+    assert.ok(mockProvider.port > 0 && mockProvider.baseUrl === `http://127.0.0.1:${mockProvider.port}`)
+    ok('local mock LLM provider listening on a loopback port')
+    const patchPath = path.join(root, 'mock-llm-provider.patch.yml')
+    assertInside(root, patchPath, 'mock provider patch')
+    await writeFile(patchPath, mockProviderPatch(mockProvider.port, MOCK_PRIMARY_MODEL_ID), 'utf8')
+
     runSync('default profile template', dsh, ['--profile', PROFILE_NAME, '--from-default-profile', 'web', '--dump-default-config'], { env })
     ok('isolated profile created from shipped web defaults')
 
@@ -167,14 +230,14 @@ async function verify() {
     assert.equal(await readFile(path.join(installedDir, 'lib', 'client.js'), 'utf8'), sourceClientBundle, 'installed client bundle must match the built package artifact')
     ok('plugin installed into isolated profile node_modules from the local package')
 
-    const config = runSync('composed config dump', dsh, ['--profile', PROFILE_NAME, '--dump-config'], { env }).stdout
+    const config = runSync('composed config dump', dsh, ['--profile', PROFILE_NAME, '--patch', patchPath, '--dump-config'], { env }).stdout
     const hostStart = config.search(/^- id: sectary$/m)
     const presetStart = config.search(/^- id: preset-sectary$/m)
     assert.ok(hostStart >= 0, 'composed config must contain the sectary host row')
     assert.ok(presetStart > hostStart, 'composed config must contain the preset-sectary row after the host row')
     const hostSection = config.slice(hostStart, presetStart)
     assert.match(hostSection, /^  name: '@zerodegress\/dsh-sectary'$/m)
-    for (const dependency of ['agents', 'sessions', 'storageDomain', 'webServer', 'connection', 'sessionController', 'schedule', 'workspaceRegistry']) {
+    for (const dependency of ['agents', 'sessions', 'storageDomain', 'webServer', 'connection', 'sessionController', 'schedule', 'workspaceRegistry', 'llm', 'agentDefaultModel', 'agentPresets']) {
       assert.ok(hostSection.includes(`    - ${dependency}`), `sectary host row must inject ${dependency}`)
     }
     const presetSection = config.slice(presetStart)
@@ -194,6 +257,30 @@ async function verify() {
     ]) {
       assert.ok(presetSection.includes(`name: '${presetPlugin}'`), `preset-sectary must compose ${presetPlugin}`)
     }
+    const defaultRowStart = config.search(/^- id: agent-default-model$/m)
+    assert.ok(defaultRowStart >= 0, 'composed config must contain the agent-default-model row')
+    let defaultRowEnd = config.indexOf('\n- id:', defaultRowStart + 1)
+    if (defaultRowEnd < 0) defaultRowEnd = config.length
+    const defaultRow = config.slice(defaultRowStart, defaultRowEnd)
+    assert.match(defaultRow, /provider:\s+['"]?sectary-mock['"]?/)
+    assert.match(defaultRow, /model:\s+['"]?sectary-mock-alpha['"]?/)
+    const mockRowStart = config.search(/^- id: llm-sectary-mock$/m)
+    assert.ok(mockRowStart >= 0, 'composed config must contain the local mock provider row')
+    let mockRowEnd = config.indexOf('\n- id:', mockRowStart + 1)
+    if (mockRowEnd < 0) mockRowEnd = config.indexOf('\n# ==', mockRowStart + 1)
+    if (mockRowEnd < 0) mockRowEnd = config.length
+    const mockRow = config.slice(mockRowStart, mockRowEnd)
+    assert.ok(mockRow.includes("name: '@deepseek-ai/dsh-llm-pi-ai/provider'"))
+    assert.match(mockRow, /provider:\s+['"]?sectary-mock['"]?/)
+    assert.match(mockRow, /displayName:\s+['"]?Sectary Mock LLM['"]?/)
+    assert.match(mockRow, /apiKeyEnv:\s+['"]?SECTARY_MOCK_LLM_API_KEY['"]?/)
+    assert.match(mockRow, /api:\s+['"]?openai-completions['"]?/)
+    assert.match(mockRow, /baseURL:\s+['"]?http:\/\/127\.0\.0\.1:\d+\/v1['"]?/)
+    assert.match(mockRow, /reasoning:\s+['"]?high['"]?/)
+    for (const value of [MOCK_PRIMARY_MODEL_ID, MOCK_PRIMARY_MODEL_NAME, MOCK_SECONDARY_MODEL_ID, MOCK_SECONDARY_MODEL_NAME]) {
+      assert.ok(mockRow.includes(value), `mock provider config must declare ${value}`)
+    }
+    assert.equal((mockRow.match(/reasoningEfforts:/g) ?? []).length, 2, 'both mock models must declare reasoning efforts')
     ok('composed config mounts the sectary host row and the discoverable sectary preset')
 
     const schemaRun = spawnSync(dsh, ['--profile', PROFILE_NAME, '--dump-config-schema'], {
@@ -231,30 +318,17 @@ async function verify() {
     )
     ok('composed config schema recognizes the sectary host and preset entries')
 
-    child = spawn(dsh, ['--profile', PROFILE_NAME, '--no-open', '--port', '0'], {
-      cwd: REPO_ROOT,
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    child.stdout.setEncoding('utf8')
-    child.stderr.setEncoding('utf8')
-    child.stdout.on('data', chunk => { state.stdout = tail(state.stdout + chunk, 200000) })
-    child.stderr.on('data', chunk => { state.stderr = tail(state.stderr + chunk, 200000) })
-    child.once('error', error => { state.spawnError = error })
-    child.once('exit', (code, signal) => {
-      state.exitCode = code
-      state.signal = signal
-    })
-    const entryUrl = await waitForServerUrl(child, state)
+    server = await launchWebServer(patchPath)
+    entryUrl = server.url
     ok('real DSH web server started on an isolated loopback port')
 
     const entryResponse = await fetch(entryUrl, { redirect: 'manual' })
     assert.equal(entryResponse.status, 303)
     assert.equal(entryResponse.headers.get('location'), './')
-    const cookie = cookieHeaderFrom(entryResponse)
+    cookie = cookieHeaderFrom(entryResponse)
     ok('entry token exchange issues a scoped auth cookie with a redirect')
 
-    const baseUrl = new URL('/', entryUrl)
+    baseUrl = new URL('/', entryUrl)
     const pageResponse = await fetch(baseUrl, { headers: { cookie } })
     assert.equal(pageResponse.status, 200)
     assert.match(pageResponse.headers.get('content-type') ?? '', /^text\/html/iu)
@@ -333,7 +407,7 @@ async function verify() {
     }
     assert.ok(status, `owner RPC status never answered: ${lastStatusError?.message}`)
     assert.equal(status.state, 'ready', `core must become ready: ${redact(JSON.stringify(status))}`)
-    assert.equal(status.version, '0.1.0')
+    assert.equal(status.version, '0.2.0')
     assert.equal(status.preset, 'sectary')
     assert.equal(status.apiBasePath, '/sectary/api/v1')
     assert.equal(path.resolve(status.cwd ?? ''), path.join(path.resolve(home), 'data', 'sectary'))
@@ -503,23 +577,164 @@ async function verify() {
     assert.equal(statusAfter.json?.state, 'ready')
     assert.equal(statusAfter.json?.sessionId, status.sessionId, 'core.reset must not run through the Bearer API')
     ok('Bearer API does not expose core.reset and keeps the core session unchanged')
-  } finally {
-    if (child !== undefined) {
-      if (child.exitCode === null && child.signalCode === null) {
-        const closed = new Promise(resolve => child.once('exit', resolve))
-        child.kill('SIGTERM')
-        const outcome = await Promise.race([closed.then(() => 'closed'), sleep(5000).then(() => 'timeout')])
-        if (outcome === 'timeout' && child.exitCode === null && child.signalCode === null) {
-          const killed = new Promise(resolve => child.once('exit', resolve))
-          child.kill('SIGKILL')
-          await Promise.race([killed, sleep(3000)])
+
+    const initialSessionId = status.sessionId
+    const expectedDefault = { provider: MOCK_PROVIDER_ID, model: MOCK_PRIMARY_MODEL_ID }
+    const expectedSecondary = { provider: MOCK_PROVIDER_ID, model: MOCK_SECONDARY_MODEL_ID }
+    const expectedSecondaryLow = { ...expectedSecondary, reasoningEffort: 'low' }
+
+    async function waitForReadyStatus(label) {
+      const deadline = Date.now() + 30000
+      let lastError
+      while (Date.now() < deadline) {
+        try {
+          const current = await rpcOk('status.get', {})
+          if (current.state === 'ready') return current
+          if (current.state === 'unavailable') assert.fail(`${label}: ${redact(JSON.stringify(current))}`)
+        } catch (error) {
+          lastError = error
         }
+        await sleep(150)
       }
-      assert.ok(child.exitCode !== null || child.signalCode !== null, 'isolated web server must exit during teardown')
-      assert.equal(/unhandledRejection|uncaughtException/iu.test(state.stdout + state.stderr), false, `web server emitted a fatal runtime diagnostic:\n${redact(tail(state.stderr))}`)
+      assert.fail(`${label}: timed out waiting for ready status${lastError === undefined ? '' : `: ${lastError.message}`}`)
     }
-    assertInside(SCRATCH_ROOT, root, 'temporary DSH home before removal')
-    await rm(root, { recursive: true, force: true, maxRetries: 3 })
+
+    async function sendAndAwaitReply(text, expectedModel, expectedEffort) {
+      const requestId = randomUUID()
+      const beforeHistory = await rpcOk('conversation.history', {})
+      const assistantBefore = beforeHistory.messages.filter(message => message.role === 'assistant').length
+      const baseline = await rpcOk('events.poll', {})
+      const requestsBefore = mockProvider.requests.length
+      const sent = await rpcOk('conversation.send', { text, requestId })
+      assert.equal(sent.accepted, true)
+      assert.equal(sent.messageId, requestId)
+      let history
+      let reply
+      const deadline = Date.now() + 30000
+      while (Date.now() < deadline) {
+        history = await rpcOk('conversation.history', {})
+        const assistants = history.messages.filter(message => message.role === 'assistant')
+        const candidate = assistants.at(-1)
+        if (assistants.length > assistantBefore && candidate?.state === 'complete' && candidate.text === MOCK_REPLY_TEXT && history.running === false) {
+          const user = history.messages.find(message => message.role === 'user' && message.id === requestId)
+          if (user?.text === text) {
+            reply = candidate
+            break
+          }
+        }
+        await sleep(50)
+      }
+      assert.ok(reply, `mock reply did not complete for prompt: ${text}`)
+      assert.ok(history.messages.some(message => message.role === 'user' && message.id === requestId && message.text === text), 'conversation history must contain the sent user message')
+      const streamed = await rpcOk('events.poll', { cursor: baseline.cursor, timeoutMs: 0, sections: ['conversation'] })
+      assert.equal(streamed.reset, false)
+      const deltas = streamed.events.filter(event => event.type === 'conversation.delta')
+      assert.ok(deltas.some(event => event.reset === true), 'mock turn must publish a streaming start marker')
+      assert.equal(deltas.filter(event => event.reset !== true).map(event => event.text).join(''), MOCK_REPLY_TEXT, 'streamed deltas must assemble into the mock reply')
+      const newRequests = mockProvider.requests.slice(requestsBefore)
+      const requestRecords = newRequests.filter(request => request.model === expectedModel && request.reasoningEffort === expectedEffort && request.stream && request.toolCount > 0)
+      assert.ok(requestRecords.length > 0, `local mock provider must receive the conversation request; new requests: ${JSON.stringify(newRequests.map(request => ({ model: request.model, effort: request.reasoningEffort, stream: request.stream, tools: request.toolCount, lastUser: request.lastUserText.slice(0, 80) })))}`)
+      const request = requestRecords.at(-1)
+      assert.equal(request.path, '/v1/chat/completions')
+      assert.equal(request.authorized, true)
+      return { reply, request }
+    }
+
+    async function restartWebServer() {
+      await stopWebServer(server)
+      server = await launchWebServer(patchPath)
+      entryUrl = server.url
+      baseUrl = new URL('/', entryUrl)
+      const entryResponse = await fetch(entryUrl, { redirect: 'manual' })
+      assert.equal(entryResponse.status, 303)
+      assert.equal(entryResponse.headers.get('location'), './')
+      cookie = cookieHeaderFrom(entryResponse)
+    }
+
+    let catalog = await rpcOk('model.catalog', {})
+    assert.equal(catalog.state, 'ready')
+    assert.deepEqual(catalog.default, expectedDefault)
+    assert.deepEqual(catalog.current, expectedDefault)
+    const mockProviderView = catalog.providers.find(provider => provider.id === MOCK_PROVIDER_ID)
+    assert.ok(mockProviderView, `model.catalog must list ${MOCK_PROVIDER_ID}; got ${catalog.providers.map(provider => provider.id).join(', ')}`)
+    assert.equal(mockProviderView.name, MOCK_PROVIDER_NAME)
+    assert.equal(mockProviderView.unavailable, undefined)
+    assert.deepEqual(mockProviderView.models.map(model => model.id), [MOCK_PRIMARY_MODEL_ID, MOCK_SECONDARY_MODEL_ID])
+    assert.deepEqual(mockProviderView.models.map(model => model.name), [MOCK_PRIMARY_MODEL_NAME, MOCK_SECONDARY_MODEL_NAME])
+    for (const model of mockProviderView.models) {
+      assert.equal(model.reasoningUnavailable, undefined)
+      assert.deepEqual(model.reasoning?.efforts.map(effort => effort.id), MOCK_REASONING_EFFORTS)
+      assert.equal(model.reasoning?.defaultEffort, MOCK_DEFAULT_EFFORT)
+    }
+    ok('model.catalog lists the mock provider, models, reasoning efforts and workspace default')
+
+    const rejectedSelections = [
+      { provider: MOCK_PROVIDER_ID, model: 'sectary-mock-unlisted' },
+      { provider: 'sectary-mock-unlisted', model: MOCK_PRIMARY_MODEL_ID },
+      { provider: MOCK_PROVIDER_ID, model: MOCK_SECONDARY_MODEL_ID, reasoningEffort: 'unsupported-effort' },
+    ]
+    for (const selection of rejectedSelections) {
+      const rejected = await callRpc('model.select', selection)
+      assert.equal(rejected.response.status, 200)
+      assert.equal(rejected.body.result?.ok, false, `invalid selection must fail: ${JSON.stringify(selection)}`)
+      assert.equal(rejected.body.result?.error?.code, 'sectary/invalid-input')
+      assert.equal(typeof rejected.body.result?.error?.details, 'object')
+    }
+    const catalogAfterRejections = await rpcOk('model.catalog', {})
+    assert.deepEqual(catalogAfterRejections.current, expectedDefault, 'rejected selections must not change the core selection')
+    assert.deepEqual(catalogAfterRejections.default, expectedDefault, 'rejected selections must not change the workspace default')
+    ok('model.select rejects unlisted providers/models and unsupported reasoning efforts without changing selection')
+
+    await sendAndAwaitReply('Sectary mock initial default check.', MOCK_PRIMARY_MODEL_ID, MOCK_DEFAULT_EFFORT)
+    ok('conversation.send streams a complete mock reply from the default model on core creation')
+
+    await restartWebServer()
+    const resumedStatus = await waitForReadyStatus('resumed default status')
+    assert.equal(resumedStatus.sessionId, initialSessionId, 'restart must resume the persisted core session')
+    const resumedCatalog = await rpcOk('model.catalog', {})
+    assert.deepEqual(resumedCatalog.default, expectedDefault)
+    assert.deepEqual(resumedCatalog.current, expectedDefault)
+    const rebuiltHistory = await rpcOk('conversation.history', {})
+    assert.ok(rebuiltHistory.messages.some(message => message.role === 'assistant' && message.text === MOCK_REPLY_TEXT), 'restart must rebuild conversation history from the session log')
+    await sendAndAwaitReply('Sectary mock resumed default check.', MOCK_PRIMARY_MODEL_ID, MOCK_DEFAULT_EFFORT)
+    ok('resumed core uses the default model and answers through the mock provider')
+
+    const explicit = await rpcOk('model.select', { provider: MOCK_PROVIDER_ID, model: MOCK_SECONDARY_MODEL_ID, reasoningEffort: 'low' })
+    assert.deepEqual(explicit.current, expectedSecondaryLow)
+    assert.deepEqual(explicit.default, expectedDefault, 'model.select must not change the workspace default')
+    await sendAndAwaitReply('Sectary mock explicit effort check.', MOCK_SECONDARY_MODEL_ID, 'low')
+    ok('model.select applies an explicit effort and the next conversation uses the selected mock model')
+
+    const cleared = await rpcOk('model.select', { provider: MOCK_PROVIDER_ID, model: MOCK_SECONDARY_MODEL_ID, reasoningEffort: null })
+    assert.deepEqual(cleared.current, expectedSecondary)
+    assert.equal(Object.hasOwn(cleared.current ?? {}, 'reasoningEffort'), false, 'null effort must clear the recorded reasoning choice')
+    assert.equal(cleared.providers.find(provider => provider.id === MOCK_PROVIDER_ID)?.models.find(model => model.id === MOCK_SECONDARY_MODEL_ID)?.reasoning?.defaultEffort, MOCK_DEFAULT_EFFORT)
+    assert.deepEqual(cleared.default, expectedDefault, 'null effort must keep the workspace default unchanged')
+    await sendAndAwaitReply('Sectary mock provider default effort check.', MOCK_SECONDARY_MODEL_ID, MOCK_DEFAULT_EFFORT)
+    ok('null reasoning effort clears the recorded choice back to the provider default high')
+
+    const persistedSelection = await rpcOk('model.select', { provider: MOCK_PROVIDER_ID, model: MOCK_SECONDARY_MODEL_ID, reasoningEffort: 'low' })
+    assert.deepEqual(persistedSelection.current, expectedSecondaryLow)
+    await restartWebServer()
+    const finalStatus = await waitForReadyStatus('persisted selection status')
+    assert.equal(finalStatus.sessionId, initialSessionId, 'second restart must resume the same core session')
+    const finalCatalog = await rpcOk('model.catalog', {})
+    assert.deepEqual(finalCatalog.default, expectedDefault, 'restart must preserve the workspace default')
+    assert.deepEqual(finalCatalog.current, expectedSecondaryLow, 'restart must preserve the selected model and explicit effort')
+    assert.ok(finalCatalog.providers.find(provider => provider.id === MOCK_PROVIDER_ID)?.models.some(model => model.id === MOCK_SECONDARY_MODEL_ID))
+    await sendAndAwaitReply('Sectary mock post-restart selection check.', MOCK_SECONDARY_MODEL_ID, 'low')
+    ok('selected mock model and explicit effort persist across restart and drive the resumed core')
+  } finally {
+    try {
+      if (server !== undefined) await stopWebServer(server)
+    } finally {
+      try {
+        if (mockProvider !== undefined) await mockProvider.stop()
+      } finally {
+        assertInside(SCRATCH_ROOT, root, 'temporary DSH home before removal')
+        await rm(root, { recursive: true, force: true, maxRetries: 3 })
+      }
+    }
   }
   ok('isolated web server stopped and its temporary DSH home was removed')
   console.log(`OK integration verification passed (${checks} checks)`)

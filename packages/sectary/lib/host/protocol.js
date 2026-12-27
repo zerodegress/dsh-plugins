@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SectaryError } from './errors.js';
-export const sectionSchema = z.enum(['conversation', 'tasks', 'schedules', 'soul', 'status', 'tokens', 'interactions']);
+export const sectionSchema = z.enum(['conversation', 'tasks', 'schedules', 'soul', 'model', 'status', 'tokens', 'interactions']);
 export const scopeSchema = z.enum(['read', 'write']);
 export const emptyRequestSchema = z.strictObject({});
 export const eventsPollSchema = z.strictObject({
@@ -66,6 +66,11 @@ export const scheduleUpdateSchema = z.strictObject({
     }
 });
 export const soulWriteSchema = z.strictObject({ content: z.string().max(200_000) });
+export const modelSelectSchema = z.strictObject({
+    provider: z.string().min(1).max(200),
+    model: z.string().min(1).max(300),
+    reasoningEffort: z.string().min(1).max(200).nullable().optional(),
+});
 export const tokenCreateSchema = z.strictObject({
     label: z.string().trim().min(1).max(120),
     scopes: z.array(scopeSchema).min(1).max(2),

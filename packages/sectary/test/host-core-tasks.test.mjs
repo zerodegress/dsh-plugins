@@ -345,7 +345,7 @@ test('reconcileTasks marks vanished workers as orphaned and restores worker even
   t.after(async () => { await service.stop() })
   await service.start()
 
-  assert.deepEqual(harness.calls.agentsResume, [{ resumeSessionId: 'core-reconcile' }])
+  assert.deepEqual(harness.calls.agentsResume, [{ resumeSessionId: 'core-reconcile', agentOptions: { provider: 'mock', model: 'mock-model' }, setup: true }])
   const tasks = await service.listTasks()
   const byId = new Map(tasks.map(task => [task.id, task]))
   assert.equal(byId.get('task-running-gone').status, 'orphaned')

@@ -4,6 +4,7 @@ export declare const sectionSchema: z.ZodEnum<{
     tasks: "tasks";
     schedules: "schedules";
     soul: "soul";
+    model: "model";
     status: "status";
     tokens: "tokens";
     interactions: "interactions";
@@ -21,6 +22,7 @@ export declare const eventsPollSchema: z.ZodObject<{
         tasks: "tasks";
         schedules: "schedules";
         soul: "soul";
+        model: "model";
         status: "status";
         tokens: "tokens";
         interactions: "interactions";
@@ -102,6 +104,11 @@ export declare const scheduleUpdateSchema: z.ZodObject<{
 }, z.core.$strict>;
 export declare const soulWriteSchema: z.ZodObject<{
     content: z.ZodString;
+}, z.core.$strict>;
+export declare const modelSelectSchema: z.ZodObject<{
+    provider: z.ZodString;
+    model: z.ZodString;
+    reasoningEffort: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$strict>;
 export declare const tokenCreateSchema: z.ZodObject<{
     label: z.ZodString;
