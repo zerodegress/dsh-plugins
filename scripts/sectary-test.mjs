@@ -38,6 +38,84 @@ const ENV_KEYS_TO_CLEAR = [
   'DSH_SHELL',
 ]
 
+const SECTARY_ALLOWED_TOOL_NAMES = [
+  'ask_user_question',
+  'schedule_create',
+  'schedule_edit',
+  'schedule_list',
+  'schedule_view',
+  'sectary_task_cancel',
+  'sectary_task_dispatch',
+  'sectary_task_list',
+  'sectary_task_message',
+  'sectary_task_view',
+  'sectary_workspaces',
+].sort()
+const E2E_PROMPT = 'SECTARY_E2E_DISPATCH_REQUEST'
+const E2E_WORKER_MARKER = 'SECTARY_E2E_WORKER_MARKER'
+const E2E_WORKER_REPLY = 'SECTARY_E2E_WORKER_REPLY: the dispatched session finished its check.'
+const E2E_TASK_TITLE = 'Sectary end-to-end worker check'
+const E2E_ASK_PROMPT = 'SECTARY_E2E_CONFIRM_REQUEST'
+const E2E_ASK_WORKER_MARKER = 'SECTARY_E2E_ASK_WORKER_MARKER'
+const E2E_ASK_WORKER_REPLY = 'SECTARY_E2E_ASK_WORKER_REPLY: the user approved the check.'
+const E2E_ASK_TASK_TITLE = 'Sectary end-to-end confirmation check'
+
+function messageContent(message) {
+  if (typeof message?.content === 'string') return message.content
+  if (Array.isArray(message?.content)) {
+    return message.content.filter(part => typeof part?.text === 'string').map(part => part.text).join('')
+  }
+  return ''
+}
+
+function scriptedMockResponse(_body, info) {
+  const latest = [...info.userTexts].reverse().find(text => text.includes(E2E_PROMPT)
+    || text.includes(E2E_ASK_PROMPT) || text.includes(E2E_WORKER_REPLY)
+    || text.includes(E2E_ASK_WORKER_REPLY) || text.includes(E2E_WORKER_MARKER)
+    || text.includes(E2E_ASK_WORKER_MARKER)) ?? ''
+  const isSectary = info.toolNames.includes('sectary_task_dispatch')
+  const latestIndex = info.messages.findLastIndex(message => message?.role === 'user' && messageContent(message).includes(latest))
+  const calls = info.messages.slice(latestIndex + 1).filter(message => message?.role === 'assistant' && Array.isArray(message?.tool_calls))
+    .flatMap(message => message.tool_calls.map(call => call?.function?.name ?? call?.name))
+  if (isSectary && latest.includes(E2E_WORKER_REPLY)) return { text: `Worker session report received: ${E2E_WORKER_REPLY}` }
+  if (isSectary && latest.includes(E2E_ASK_WORKER_REPLY)) return { text: `Worker session report received: ${E2E_ASK_WORKER_REPLY}` }
+  if (isSectary && latest.includes(E2E_PROMPT)) {
+    if (calls.includes('sectary_task_dispatch')) return { text: 'Mock orchestration: dispatched a real DSH worker session.' }
+    return {
+      text: 'Mock orchestration: preparing the worker.',
+      toolCalls: [{
+        id: 'call_sectary_e2e_dispatch',
+        name: 'sectary_task_dispatch',
+        arguments: { title: E2E_TASK_TITLE, instruction: `${E2E_WORKER_MARKER}: inspect the request and reply with the result.` },
+      }],
+    }
+  }
+  if (isSectary && latest.includes(E2E_ASK_PROMPT)) {
+    if (calls.includes('sectary_task_dispatch')) return { text: 'Mock orchestration: dispatched a worker that needs your confirmation.' }
+    return {
+      text: 'Mock orchestration: preparing a worker that will ask for confirmation.',
+      toolCalls: [{
+        id: 'call_sectary_e2e_ask_dispatch',
+        name: 'sectary_task_dispatch',
+        arguments: { title: E2E_ASK_TASK_TITLE, instruction: `${E2E_ASK_WORKER_MARKER}: ask the user before replying.` },
+      }],
+    }
+  }
+  if (!isSectary && info.toolNames.length > 0 && latest.includes(E2E_WORKER_MARKER)) return { text: E2E_WORKER_REPLY }
+  if (!isSectary && info.toolNames.length > 0 && latest.includes(E2E_ASK_WORKER_MARKER)) {
+    if (info.request.lastToolText.includes('"answers"') && info.request.lastToolText.includes('Continue')) return { text: E2E_ASK_WORKER_REPLY }
+    return {
+      text: 'Mock worker: asking for confirmation.',
+      toolCalls: [{
+        id: 'call_sectary_e2e_ask_user',
+        name: 'ask_user_question',
+        arguments: { questions: [{ id: 'q_confirm', question: 'Should this DSH session continue with the check?', header: 'Confirm', options: [{ label: 'Continue', description: 'Proceed with the check.' }, { label: 'Stop', description: 'Do not continue.' }], multi_select: false }] },
+      }],
+    }
+  }
+  return undefined
+}
+
 function assertInside(parent, target, label = 'path') {
   const relative = path.relative(path.resolve(parent), path.resolve(target))
   assert.ok(relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative), `${label} must stay inside ${parent}: ${target}`)
@@ -208,7 +286,7 @@ async function verify() {
   }
 
   try {
-    mockProvider = await startMockLlmProvider()
+    mockProvider = await startMockLlmProvider({ script: scriptedMockResponse })
     assert.ok(mockProvider.port > 0 && mockProvider.baseUrl === `http://127.0.0.1:${mockProvider.port}`)
     ok('local mock LLM provider listening on a loopback port')
     const patchPath = path.join(root, 'mock-llm-provider.patch.yml')
@@ -250,13 +328,13 @@ async function verify() {
       '@deepseek-ai/dsh-time-context',
       '@deepseek-ai/dsh-tool-ask-user',
       '@deepseek-ai/dsh-tool-schedule',
-      '@deepseek-ai/dsh-tool-todo',
       '@deepseek-ai/dsh-compaction-basic',
       '@deepseek-ai/dsh-command-compact',
       '@deepseek-ai/dsh-compaction-tool-result-pruner',
     ]) {
       assert.ok(presetSection.includes(`name: '${presetPlugin}'`), `preset-sectary must compose ${presetPlugin}`)
     }
+    assert.equal(presetSection.includes('dsh-tool-todo'), false, 'Sectary preset must not receive the standalone todo toolkit')
     const defaultRowStart = config.search(/^- id: agent-default-model$/m)
     assert.ok(defaultRowStart >= 0, 'composed config must contain the agent-default-model row')
     let defaultRowEnd = config.indexOf('\n- id:', defaultRowStart + 1)
@@ -407,7 +485,7 @@ async function verify() {
     }
     assert.ok(status, `owner RPC status never answered: ${lastStatusError?.message}`)
     assert.equal(status.state, 'ready', `core must become ready: ${redact(JSON.stringify(status))}`)
-    assert.equal(status.version, '0.2.1')
+    assert.equal(status.version, '0.3.0')
     assert.equal(status.preset, 'sectary')
     assert.equal(status.apiBasePath, '/sectary/api/v1')
     assert.equal(path.resolve(status.cwd ?? ''), path.join(path.resolve(home), 'data', 'sectary'))
@@ -637,6 +715,8 @@ async function verify() {
       const request = requestRecords.at(-1)
       assert.equal(request.path, '/v1/chat/completions')
       assert.equal(request.authorized, true)
+      assert.deepEqual([...request.toolNames].sort(), SECTARY_ALLOWED_TOOL_NAMES, `Sectary model requests must expose only orchestration tools, got ${JSON.stringify(request.toolNames)}`)
+      assert.equal(request.toolCount, SECTARY_ALLOWED_TOOL_NAMES.length)
       return { reply, request }
     }
 
@@ -724,6 +804,118 @@ async function verify() {
     assert.ok(finalCatalog.providers.find(provider => provider.id === MOCK_PROVIDER_ID)?.models.some(model => model.id === MOCK_SECONDARY_MODEL_ID))
     await sendAndAwaitReply('Sectary mock post-restart selection check.', MOCK_SECONDARY_MODEL_ID, 'low')
     ok('selected mock model and explicit effort persist across restart and drive the resumed core')
+
+    const dispatchPrompt = `${E2E_PROMPT}: delegate this work to a DSH session, wait for it to finish, and report the result here.`
+    const e2eRequestId = randomUUID()
+    const requestsBeforeE2e = mockProvider.requests.length
+    const sentE2e = await rpcOk('conversation.send', { text: dispatchPrompt, requestId: e2eRequestId })
+    assert.equal(sentE2e.accepted, true)
+    let completedTask
+    let historyAfterE2e = { messages: [], running: true }
+    const e2eDeadline = Date.now() + 45000
+    while (Date.now() < e2eDeadline) {
+      const tasks = await rpcOk('tasks.list', {})
+      completedTask = tasks.find(task => task.title === E2E_TASK_TITLE && task.status === 'completed')
+      historyAfterE2e = await rpcOk('conversation.history', { limit: 100 })
+      const reported = historyAfterE2e.messages.some(message => message.role === 'assistant' && message.text.includes(E2E_WORKER_REPLY))
+      if (completedTask && reported && historyAfterE2e.running === false) break
+      await sleep(100)
+    }
+    assert.ok(completedTask, 'Sectary must dispatch a real worker session to completion through its own tool call')
+    assert.equal(completedTask.lastReply, E2E_WORKER_REPLY, 'the worker result must return to Sectary task state')
+    assert.ok(historyAfterE2e.messages.some(message => message.role === 'assistant' && message.text === `Worker session report received: ${E2E_WORKER_REPLY}`), 'the secretary must report the worker result in the conversation')
+    assert.equal(historyAfterE2e.running, false, 'the orchestration turn must settle after reporting')
+    assert.equal(historyAfterE2e.messages.some(message => message.role === 'user' && message.text.includes('[Sectary worker update')), false, 'worker updates must not be disguised as user messages')
+    const e2eRequests = mockProvider.requests.slice(requestsBeforeE2e)
+    const coreRequests = e2eRequests.filter(request => request.toolNames.includes('sectary_task_dispatch'))
+    assert.ok(coreRequests.length >= 2, `secretary must make model requests before and after the worker result; got ${coreRequests.length}`)
+    for (const request of coreRequests) {
+      assert.deepEqual([...request.toolNames].sort(), SECTARY_ALLOWED_TOOL_NAMES, `the orchestrator must keep only its eleven tools, got ${JSON.stringify(request.toolNames)}`)
+      assert.equal(request.toolCount, SECTARY_ALLOWED_TOOL_NAMES.length)
+      assert.equal(request.toolNames.some(name => /^(?:bash|pwsh|read|write|edit|fs|web|shell|exec|file)/iu.test(name)), false, `Sectary must not receive execution tools, got ${JSON.stringify(request.toolNames)}`)
+    }
+    assert.ok(coreRequests.some(request => request.toolCalls.includes('sectary_task_dispatch')), 'Sectary must choose to dispatch the worker rather than being handed one by the harness')
+    const workerRequest = e2eRequests.find(request => !request.toolNames.includes('sectary_task_dispatch') && request.toolNames.length > 0 && request.text === E2E_WORKER_REPLY)
+    assert.ok(workerRequest, 'the real worker session must receive its own model request and produce its own reply')
+    assert.equal(workerRequest.toolNames.some(name => name.startsWith('sectary_')), false, 'worker sessions must not receive the Sectary orchestration tools')
+    assert.ok(workerRequest.toolNames.some(name => /bash|pwsh|fs|web|shell|exec|write|edit/iu.test(name)), 'ordinary worker sessions must keep their execution tools')
+    assert.ok(workerRequest.userTexts.some(text => text.includes(E2E_WORKER_MARKER)), 'worker must receive its delegated instruction')
+    assert.equal(workerRequest.userTexts.some(text => text.includes(E2E_PROMPT)), false, 'worker must not be handed the secretary conversation')
+    ok('Sectary autonomously dispatches a real DSH worker session, reports its result in the conversation and keeps execution tools away from the secretary')
+
+    const askPrompt = `${E2E_ASK_PROMPT}: delegate this check and ask me for confirmation in this conversation before reporting.`
+    const askRequestId = randomUUID()
+    const requestsBeforeAsk = mockProvider.requests.length
+    const sentAsk = await rpcOk('conversation.send', { text: askPrompt, requestId: askRequestId })
+    assert.equal(sentAsk.accepted, true)
+    let pendingAsk = null
+    let waitDiagnostics = null
+    const askDeadline = Date.now() + 45000
+    while (Date.now() < askDeadline) {
+      const interactions = await rpcOk('interactions.list', {})
+      pendingAsk = interactions.find(item => item.kind === 'question' && item.taskId !== undefined)
+      if (pendingAsk) break
+      if (Date.now() + 3500 > askDeadline) {
+        waitDiagnostics = {
+          tasks: (await rpcOk('tasks.list', {})).map(task => ({ title: task.title, status: task.status, lastReply: task.lastReply, error: task.error, workerSessionId: task.workerSessionId })),
+          history: (await rpcOk('conversation.history', { limit: 100 })).messages.slice(-14).map(message => ({ role: message.role, text: message.text.slice(0, 300) })),
+          interactions,
+          requests: mockProvider.requests.slice(requestsBeforeAsk).map(request => ({ names: request.toolNames.length, calls: request.toolCalls, text: request.text.slice(0, 200), tool: request.lastToolText.slice(-700), users: request.userTexts.map(text => text.slice(-160)) })),
+        }
+      }
+      await sleep(100)
+    }
+    assert.ok(pendingAsk, `a worker question must surface as a pending interaction in the Sectary conversation; diagnostics=${JSON.stringify(waitDiagnostics)}`)
+    assert.equal(pendingAsk.kind, 'question')
+    assert.equal(pendingAsk.title, 'Should this DSH session continue with the check?')
+    assert.equal(pendingAsk.questions?.[0]?.header, 'Confirm')
+    assert.equal(pendingAsk.questions?.[0]?.id, 'q_confirm')
+    assert.equal(pendingAsk.questions?.[0]?.multiSelect, false)
+    assert.deepEqual(pendingAsk.questions?.[0]?.options?.map(option => option.label), ['Continue', 'Stop'])
+    const waitingTask = (await rpcOk('tasks.list', {})).find(task => task.id === pendingAsk.taskId)
+    assert.ok(waitingTask, 'the pending question must link back to its worker task')
+    assert.equal(waitingTask.status, 'waiting_interaction')
+    assert.equal(waitingTask.pendingInteraction, true)
+    const duringAsk = await rpcOk('conversation.history', { limit: 100 })
+    assert.equal(duringAsk.messages.some(message => message.role === 'user' && message.text.includes('[Sectary worker update')), false, 'pending worker interactions must not appear as fake user updates')
+    const answered = await rpcOk('conversation.answerInteraction', { interactionId: pendingAsk.id, response: { answers: [{ id: 'q_confirm', selected: ['Continue'], custom: 'Proceed now' }] } })
+    assert.deepEqual(answered, { ok: true }, 'answers submitted in the Sectary conversation must reach the waiting worker')
+    let completedAskTask
+    let historyAfterAsk = { messages: [], running: true }
+    let interactionsAfterAsk = [pendingAsk]
+    const askCompletedDeadline = Date.now() + 45000
+    while (Date.now() < askCompletedDeadline) {
+      const tasks = await rpcOk('tasks.list', {})
+      completedAskTask = tasks.find(task => task.title === E2E_ASK_TASK_TITLE && task.status === 'completed')
+      historyAfterAsk = await rpcOk('conversation.history', { limit: 100 })
+      interactionsAfterAsk = await rpcOk('interactions.list', {})
+      const reported = historyAfterAsk.messages.some(message => message.role === 'assistant' && message.text.includes(E2E_ASK_WORKER_REPLY))
+      if (completedAskTask && reported && historyAfterAsk.running === false && interactionsAfterAsk.length === 0) break
+      await sleep(100)
+    }
+    assert.ok(completedAskTask, 'the worker must finish after the user confirms in the conversation')
+    assert.equal(completedAskTask.lastReply, E2E_ASK_WORKER_REPLY)
+    assert.ok(historyAfterAsk.messages.some(message => message.role === 'assistant' && message.text === `Worker session report received: ${E2E_ASK_WORKER_REPLY}`), 'the final result must be reported after confirmation')
+    assert.equal(historyAfterAsk.running, false)
+    assert.deepEqual(interactionsAfterAsk, [], 'answered interactions must be cleared')
+    assert.equal(historyAfterAsk.messages.some(message => message.role === 'user' && message.text.includes('[Sectary worker update')), false)
+    const askRequests = mockProvider.requests.slice(requestsBeforeAsk)
+    const askCoreRequests = askRequests.filter(request => request.toolNames.includes('sectary_task_dispatch'))
+    assert.ok(askCoreRequests.length >= 2, 'the secretary must handle the worker result after confirmation')
+    for (const request of askCoreRequests) {
+      assert.deepEqual([...request.toolNames].sort(), SECTARY_ALLOWED_TOOL_NAMES)
+      assert.equal(request.toolCount, SECTARY_ALLOWED_TOOL_NAMES.length)
+    }
+    const askWorkerRequests = askRequests.filter(request => request.toolNames.length > 0 && request.userTexts.some(text => text.includes(E2E_ASK_WORKER_MARKER)))
+    assert.ok(askWorkerRequests.length >= 2, 'the worker must ask and then continue after receiving the answer')
+    assert.ok(askWorkerRequests[0].toolNames.includes('ask_user_question'), 'the worker must own the question tool')
+    assert.ok(askWorkerRequests[0].toolCalls.includes('ask_user_question'), 'the worker must decide to ask the user')
+    assert.equal(askWorkerRequests.every(request => request.toolNames.every(name => !name.startsWith('sectary_'))), true)
+    const continued = askWorkerRequests.slice(1).find(request => request.lastToolText.includes('"answers"'))
+    assert.ok(continued, 'the worker continuation must include the answers tool result')
+    assert.ok(continued.lastToolText.includes('Continue') && continued.lastToolText.includes('Proceed now'), 'the worker must receive both selection and custom text from the conversation answer')
+    assert.ok(askWorkerRequests.some(request => request.text === E2E_ASK_WORKER_REPLY), 'the worker must produce its final reply after confirmation')
+    ok('a worker question is surfaced in the conversation, answers reach the real waiting session and the final report returns')
   } finally {
     try {
       if (server !== undefined) await stopWebServer(server)
