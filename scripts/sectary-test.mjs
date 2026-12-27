@@ -40,6 +40,10 @@ const ENV_KEYS_TO_CLEAR = [
 
 const SECTARY_ALLOWED_TOOL_NAMES = [
   'ask_user_question',
+  'sectary_models',
+  'sectary_permission_modes',
+  'sectary_session_view',
+  'sectary_sessions',
   'schedule_create',
   'schedule_edit',
   'schedule_list',
@@ -49,6 +53,7 @@ const SECTARY_ALLOWED_TOOL_NAMES = [
   'sectary_task_list',
   'sectary_task_message',
   'sectary_task_view',
+  'sectary_workspace_create',
   'sectary_workspaces',
 ].sort()
 const E2E_PROMPT = 'SECTARY_E2E_DISPATCH_REQUEST'
@@ -59,6 +64,12 @@ const E2E_ASK_PROMPT = 'SECTARY_E2E_CONFIRM_REQUEST'
 const E2E_ASK_WORKER_MARKER = 'SECTARY_E2E_ASK_WORKER_MARKER'
 const E2E_ASK_WORKER_REPLY = 'SECTARY_E2E_ASK_WORKER_REPLY: the user approved the check.'
 const E2E_ASK_TASK_TITLE = 'Sectary end-to-end confirmation check'
+const E2E_CONTROL_PROMPT = 'SECTARY_E2E_CONTROL_REQUEST'
+const E2E_CONTROL_WORKER_MARKER = 'SECTARY_E2E_CONTROL_WORKER_MARKER'
+const E2E_CONTROL_WORKER_REPLY = 'SECTARY_E2E_CONTROL_WORKER_REPLY: configured worker finished.'
+const E2E_CONTROL_TASK_TITLE = 'Sectary end-to-end configured worker'
+let controlWorkspacePath = ''
+let controlReadSessionId = ''
 
 function messageContent(message) {
   if (typeof message?.content === 'string') return message.content
@@ -71,14 +82,16 @@ function messageContent(message) {
 function scriptedMockResponse(_body, info) {
   const latest = [...info.userTexts].reverse().find(text => text.includes(E2E_PROMPT)
     || text.includes(E2E_ASK_PROMPT) || text.includes(E2E_WORKER_REPLY)
-    || text.includes(E2E_ASK_WORKER_REPLY) || text.includes(E2E_WORKER_MARKER)
-    || text.includes(E2E_ASK_WORKER_MARKER)) ?? ''
+    || text.includes(E2E_ASK_WORKER_REPLY) || text.includes(E2E_CONTROL_PROMPT)
+    || text.includes(E2E_CONTROL_WORKER_REPLY) || text.includes(E2E_WORKER_MARKER)
+    || text.includes(E2E_ASK_WORKER_MARKER) || text.includes(E2E_CONTROL_WORKER_MARKER)) ?? ''
   const isSectary = info.toolNames.includes('sectary_task_dispatch')
   const latestIndex = info.messages.findLastIndex(message => message?.role === 'user' && messageContent(message).includes(latest))
   const calls = info.messages.slice(latestIndex + 1).filter(message => message?.role === 'assistant' && Array.isArray(message?.tool_calls))
     .flatMap(message => message.tool_calls.map(call => call?.function?.name ?? call?.name))
   if (isSectary && latest.includes(E2E_WORKER_REPLY)) return { text: `Worker session report received: ${E2E_WORKER_REPLY}` }
   if (isSectary && latest.includes(E2E_ASK_WORKER_REPLY)) return { text: `Worker session report received: ${E2E_ASK_WORKER_REPLY}` }
+  if (isSectary && latest.includes(E2E_CONTROL_WORKER_REPLY)) return { text: `Worker session report received: ${E2E_CONTROL_WORKER_REPLY}` }
   if (isSectary && latest.includes(E2E_PROMPT)) {
     if (calls.includes('sectary_task_dispatch')) return { text: 'Mock orchestration: dispatched a real DSH worker session.' }
     return {
@@ -102,6 +115,48 @@ function scriptedMockResponse(_body, info) {
     }
   }
   if (!isSectary && info.toolNames.length > 0 && latest.includes(E2E_WORKER_MARKER)) return { text: E2E_WORKER_REPLY }
+  if (!isSectary && info.toolNames.length > 0 && latest.includes(E2E_CONTROL_WORKER_MARKER)) return { text: E2E_CONTROL_WORKER_REPLY }
+  if (isSectary && latest.includes(E2E_CONTROL_PROMPT)) {
+    const called = name => calls.includes(name)
+    const result = () => {
+      try { return JSON.parse(info.request.lastToolText) }
+      catch { throw new Error(`expected a JSON tool result after the previous Sectary call, got ${info.request.lastToolText.slice(0, 200)}`) }
+    }
+    if (!called('sectary_workspace_create')) {
+      return { text: 'Mock orchestration: registering the workspace.', toolCalls: [{ id: 'call_control_workspace', name: 'sectary_workspace_create', arguments: { path: controlWorkspacePath, title: 'E2E Workspace' } }] }
+    }
+    if (!called('sectary_models')) {
+      const workspace = result()
+      if (typeof workspace.id !== 'string' || workspace.title !== 'E2E Workspace' || workspace.path !== controlWorkspacePath) throw new Error(`unexpected workspace_create result: ${info.request.lastToolText}`)
+      return { text: 'Mock orchestration: reading models.', toolCalls: [{ id: 'call_control_models', name: 'sectary_models', arguments: {} }] }
+    }
+    if (!called('sectary_permission_modes')) {
+      const catalog = result()
+      const models = catalog.providers?.find?.(provider => provider.id === MOCK_PROVIDER_ID)?.models ?? []
+      if (!models.some(model => model.id === MOCK_SECONDARY_MODEL_ID && model.reasoning?.efforts?.some(effort => effort.id === 'low'))) throw new Error(`unexpected models result: ${info.request.lastToolText.slice(0, 800)}`)
+      return { text: 'Mock orchestration: reading permission modes.', toolCalls: [{ id: 'call_control_permissions', name: 'sectary_permission_modes', arguments: {} }] }
+    }
+    if (!called('sectary_sessions')) {
+      const modes = result()
+      if (!modes.modes?.some(mode => mode.value === 'read-only') || typeof modes.default !== 'string') throw new Error(`unexpected permission modes result: ${info.request.lastToolText}`)
+      return { text: 'Mock orchestration: reading DSH sessions.', toolCalls: [{ id: 'call_control_sessions', name: 'sectary_sessions', arguments: {} }] }
+    }
+    if (!called('sectary_session_view')) {
+      const listed = result()
+      if (!listed.sessions?.some(session => session.id === controlReadSessionId)) throw new Error(`session list did not include the existing worker ${controlReadSessionId}: ${info.request.lastToolText.slice(0, 1000)}`)
+      return { text: 'Mock orchestration: reading the existing DSH session.', toolCalls: [{ id: 'call_control_session_view', name: 'sectary_session_view', arguments: { sessionId: controlReadSessionId, limit: 30 } }] }
+    }
+    if (!called('sectary_task_dispatch')) {
+      const detail = result()
+      if (detail.session?.id !== controlReadSessionId || !detail.messages?.some(message => message.role === 'assistant' && message.text.includes(E2E_WORKER_REPLY))) throw new Error(`session view did not return the earlier worker reply: ${info.request.lastToolText.slice(0, 1200)}`)
+      const workspace = info.messages.filter(message => message?.role === 'tool').map(messageContent).map(text => { try { return JSON.parse(text) } catch { return undefined } }).find(value => value?.title === 'E2E Workspace' && typeof value.id === 'string')
+      if (!workspace) throw new Error('the created workspace id was not present in the prior tool results')
+      return { text: 'Mock orchestration: dispatching the configured worker.', toolCalls: [{ id: 'call_control_dispatch', name: 'sectary_task_dispatch', arguments: { title: E2E_CONTROL_TASK_TITLE, instruction: `${E2E_CONTROL_WORKER_MARKER}: finish with the configured session settings.`, workspaceId: workspace.id, provider: MOCK_PROVIDER_ID, model: MOCK_SECONDARY_MODEL_ID, reasoningEffort: 'low', agentTeam: true, permissionMode: 'read-only' } }] }
+    }
+    const dispatched = result()
+    if (dispatched.title !== E2E_CONTROL_TASK_TITLE || dispatched.provider !== MOCK_PROVIDER_ID || dispatched.model !== MOCK_SECONDARY_MODEL_ID || dispatched.reasoningEffort !== 'low' || dispatched.agentTeam !== true || dispatched.permissionMode !== 'read-only') throw new Error(`dispatch result did not reflect the requested settings: ${info.request.lastToolText.slice(0, 1200)}`)
+    return { text: 'Mock orchestration: the configured DSH worker is running.' }
+  }
   if (!isSectary && info.toolNames.length > 0 && latest.includes(E2E_ASK_WORKER_MARKER)) {
     if (info.request.lastToolText.includes('"answers"') && info.request.lastToolText.includes('Continue')) return { text: E2E_ASK_WORKER_REPLY }
     return {
@@ -291,7 +346,14 @@ async function verify() {
     ok('local mock LLM provider listening on a loopback port')
     const patchPath = path.join(root, 'mock-llm-provider.patch.yml')
     assertInside(root, patchPath, 'mock provider patch')
-    await writeFile(patchPath, mockProviderPatch(mockProvider.port, MOCK_PRIMARY_MODEL_ID), 'utf8')
+    const polluterName = './' + path.relative(root, path.join(PACKAGE_DIR, 'test', 'fixtures', 'polluter.mjs')).split(path.sep).join('/')
+    const pollutionPatch = [
+      '- insert:',
+      '    - id: sectary-test-polluter',
+      `      name: '${polluterName}'`,
+      '',
+    ].join('\n')
+    await writeFile(patchPath, mockProviderPatch(mockProvider.port, MOCK_PRIMARY_MODEL_ID) + pollutionPatch, 'utf8')
 
     runSync('default profile template', dsh, ['--profile', PROFILE_NAME, '--from-default-profile', 'web', '--dump-default-config'], { env })
     ok('isolated profile created from shipped web defaults')
@@ -309,6 +371,7 @@ async function verify() {
     ok('plugin installed into isolated profile node_modules from the local package')
 
     const config = runSync('composed config dump', dsh, ['--profile', PROFILE_NAME, '--patch', patchPath, '--dump-config'], { env }).stdout
+    assert.ok(config.includes('sectary-test-polluter'), 'composed config must mount the host pollution test plugin')
     const hostStart = config.search(/^- id: sectary$/m)
     const presetStart = config.search(/^- id: preset-sectary$/m)
     assert.ok(hostStart >= 0, 'composed config must contain the sectary host row')
@@ -485,7 +548,7 @@ async function verify() {
     }
     assert.ok(status, `owner RPC status never answered: ${lastStatusError?.message}`)
     assert.equal(status.state, 'ready', `core must become ready: ${redact(JSON.stringify(status))}`)
-    assert.equal(status.version, '0.3.0')
+    assert.equal(status.version, '0.4.0')
     assert.equal(status.preset, 'sectary')
     assert.equal(status.apiBasePath, '/sectary/api/v1')
     assert.equal(path.resolve(status.cwd ?? ''), path.join(path.resolve(home), 'data', 'sectary'))
@@ -717,6 +780,7 @@ async function verify() {
       assert.equal(request.authorized, true)
       assert.deepEqual([...request.toolNames].sort(), SECTARY_ALLOWED_TOOL_NAMES, `Sectary model requests must expose only orchestration tools, got ${JSON.stringify(request.toolNames)}`)
       assert.equal(request.toolCount, SECTARY_ALLOWED_TOOL_NAMES.length)
+      assert.equal([...request.systemTexts, ...request.userTexts].some(text => text.includes('POLLUTER_')), false, 'host-only prompt sections, contexts and tool guidance must not reach the Sectary model')
       return { reply, request }
     }
 
@@ -916,6 +980,61 @@ async function verify() {
     assert.ok(continued.lastToolText.includes('Continue') && continued.lastToolText.includes('Proceed now'), 'the worker must receive both selection and custom text from the conversation answer')
     assert.ok(askWorkerRequests.some(request => request.text === E2E_ASK_WORKER_REPLY), 'the worker must produce its final reply after confirmation')
     ok('a worker question is surfaced in the conversation, answers reach the real waiting session and the final report returns')
+
+    const e2eWorkspacePath = path.join(root, 'e2e-workspace')
+    await mkdir(e2eWorkspacePath)
+    controlWorkspacePath = e2eWorkspacePath
+    controlReadSessionId = completedTask.workerSessionId
+    const controlPrompt = `${E2E_CONTROL_PROMPT}: inspect the available models, permission modes and existing sessions, register the supplied workspace, read the earlier worker session, then dispatch a configured DSH worker.`
+    const controlRequestId = randomUUID()
+    const requestsBeforeControl = mockProvider.requests.length
+    const sentControl = await rpcOk('conversation.send', { text: controlPrompt, requestId: controlRequestId })
+    assert.equal(sentControl.accepted, true)
+    let configuredTask
+    let controlHistory = { messages: [], running: true }
+    const controlDeadline = Date.now() + 45000
+    while (Date.now() < controlDeadline) {
+      const tasks = await rpcOk('tasks.list', {})
+      configuredTask = tasks.find(task => task.title === E2E_CONTROL_TASK_TITLE && task.status === 'completed')
+      controlHistory = await rpcOk('conversation.history', { limit: 100 })
+      const reported = controlHistory.messages.some(message => message.role === 'assistant' && message.text.includes(E2E_CONTROL_WORKER_REPLY))
+      if (configuredTask && reported && controlHistory.running === false) break
+      await sleep(100)
+    }
+    assert.ok(configuredTask, `Sectary must finish a worker configured through its native capability tools; tasks=${JSON.stringify((await rpcOk('tasks.list', {})).map(task => ({ title: task.title, status: task.status, error: task.error })))}`)
+    assert.equal(configuredTask.lastReply, E2E_CONTROL_WORKER_REPLY)
+    assert.equal(configuredTask.provider, MOCK_PROVIDER_ID)
+    assert.equal(configuredTask.model, MOCK_SECONDARY_MODEL_ID)
+    assert.equal(configuredTask.reasoningEffort, 'low')
+    assert.equal(configuredTask.agentTeam, true)
+    assert.equal(configuredTask.permissionMode, 'read-only')
+    assert.ok(typeof configuredTask.workspaceId === 'string' && configuredTask.workspaceId.length > 0, 'the configured worker must belong to the workspace registered through Sectary')
+    assert.ok(controlHistory.messages.some(message => message.role === 'assistant' && message.text === `Worker session report received: ${E2E_CONTROL_WORKER_REPLY}`))
+    assert.equal(controlHistory.running, false)
+    assert.equal(controlHistory.messages.some(message => message.role === 'user' && message.text.includes('[Sectary worker update')), false)
+    const controlRequests = mockProvider.requests.slice(requestsBeforeControl)
+    const controlCoreRequests = controlRequests.filter(request => request.toolNames.includes('sectary_task_dispatch'))
+    assert.ok(controlCoreRequests.length >= 7, `the secretary must discover settings and dispatch through native tools; got ${controlCoreRequests.length} model requests`)
+    for (const request of controlCoreRequests) {
+      assert.deepEqual([...request.toolNames].sort(), SECTARY_ALLOWED_TOOL_NAMES, `the configured secretary must still expose only its own toolset, got ${JSON.stringify(request.toolNames)}`)
+      assert.equal(request.toolCount, SECTARY_ALLOWED_TOOL_NAMES.length)
+      assert.equal([...request.systemTexts, ...request.userTexts].some(text => text.includes('POLLUTER_')), false, 'a polluted host must not inject prompt sections, contexts or guidance into Sectary')
+    }
+    const called = new Set(controlCoreRequests.flatMap(request => request.toolCalls))
+    for (const name of ['sectary_workspace_create', 'sectary_models', 'sectary_permission_modes', 'sectary_sessions', 'sectary_session_view', 'sectary_task_dispatch']) {
+      assert.ok(called.has(name), `Sectary must autonomously call ${name}`)
+    }
+    const configuredWorker = controlRequests.find(request => !request.toolNames.includes('sectary_task_dispatch') && request.toolNames.length > 0 && request.userTexts.some(text => text.includes(E2E_CONTROL_WORKER_MARKER)))
+    assert.ok(configuredWorker, 'the configured worker must receive its own model request')
+    assert.equal(configuredWorker.model, MOCK_SECONDARY_MODEL_ID)
+    assert.equal(configuredWorker.reasoningEffort, 'low')
+    assert.equal(configuredWorker.text, E2E_CONTROL_WORKER_REPLY)
+    assert.equal(configuredWorker.toolNames.some(name => name.startsWith('sectary_')), false, 'ordinary workers must not receive Sectary orchestration tools')
+    assert.ok(configuredWorker.toolNames.some(name => /^team_task_/u.test(name)), 'enabling agentTeam must expose the native Team tools to the worker')
+    assert.ok(configuredWorker.toolNames.includes('host_polluter_probe') || [...configuredWorker.systemTexts, ...configuredWorker.userTexts].some(text => text.includes('POLLUTER_')), 'the pollution test plugin must be active for ordinary host sessions so the Sectary isolation assertion is meaningful')
+    const catalogAfterControl = await rpcOk('model.catalog', {})
+    assert.deepEqual(catalogAfterControl.default, expectedDefault, 'configuring a worker model must not change the workspace default model')
+    ok('Sectary discovers models, permission modes, sessions and workspaces through native tools and applies model, reasoning, Team and permission settings to its worker')
   } finally {
     try {
       if (server !== undefined) await stopWebServer(server)
