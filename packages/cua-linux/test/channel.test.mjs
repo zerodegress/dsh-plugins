@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { chmodSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -8,6 +9,7 @@ import { DesktopCatalog } from '../lib/desktop.js'
 import { createLinuxChannel } from '../lib/native-bridge.js'
 
 const fixture = fileURLToPath(new URL('./fixtures/fake-cul-mcp.mjs', import.meta.url))
+const NO_HOST_PROCESSES = { executable: () => undefined, name: () => undefined }
 
 function fakeOwner() {
   return {
@@ -64,7 +66,7 @@ function responses(channel) {
 
 test('channel speaks the native protocol over a real child process', async () => {
   chmodSync(fixture, 0o755)
-  const channel = createLinuxChannel(fakeOwner(), { graceMs: 3000 }, fixture, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const channel = createLinuxChannel(fakeOwner(), { graceMs: 3000 }, fixture, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }), NO_HOST_PROCESSES)
   const reader = responses(channel)
   channel.stdin.write(`${JSON.stringify({ id: 'caps', method: 'getCapabilities', params: {} })}\n`)
   const capabilities = await reader.next()
@@ -75,7 +77,7 @@ test('channel speaks the native protocol over a real child process', async () =>
   channel.stdin.write(`${JSON.stringify({ id: 'app', method: 'getApp', params: { selector: 'Fake App' } })}\n`)
   const app = await reader.next()
   assert.equal(app.id, 'app')
-  assert.match(app.result.authorization.id, /^[a-f0-9]{64}$/)
+  assert.equal(app.result.authorization.id, createHash('sha256').update('app:fake-app').digest('hex'))
   const appHandle = app.result.appHandle
 
   channel.stdin.write(`${JSON.stringify({ id: 'state', method: 'getState', params: { appHandle, windowId: '77' } })}\n`)

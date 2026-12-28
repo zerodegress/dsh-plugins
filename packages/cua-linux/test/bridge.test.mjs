@@ -7,6 +7,12 @@ import * as Protocol from '@deepseek-ai/dsh-cua/protocol'
 import { DesktopCatalog } from '../lib/desktop.js'
 import { BridgeError, LinuxBridgeSession } from '../lib/native-bridge.js'
 
+const NO_HOST_PROCESSES = { executable: () => undefined, name: () => undefined }
+
+function isolatedCatalog(env = { HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }) {
+  return new DesktopCatalog(env)
+}
+
 function fakeCul(overrides = {}) {
   const calls = []
   const snapshots = new Map()
@@ -78,7 +84,7 @@ async function withApp(session) {
 
 test('capabilities and app discovery map to CUA records', async () => {
   const { cul } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const capabilities = await session.getCapabilities()
   assert.equal(capabilities.platform, 'linux')
   assert.equal(capabilities.permissions.accessibility, true)
@@ -100,7 +106,7 @@ test('capabilities and app discovery map to CUA records', async () => {
 
 test('getApp authorizes with a stable digest and opens a handle', async () => {
   const { cul } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const app = await session.getApp({ selector: 'Fake App' })
   assert.equal(app.running, true)
   assert.equal(app.name, 'Fake App')
@@ -111,7 +117,7 @@ test('getApp authorizes with a stable digest and opens a handle', async () => {
 
 test('window list and state render a usable accessibility tree', async () => {
   const { cul } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const appHandle = await withApp(session)
   const windows = await session.listWindows({ appHandle })
   assert.equal(windows.length, 1)
@@ -130,7 +136,7 @@ test('window list and state render a usable accessibility tree', async () => {
 
 test('element operations use the AT-SPI object reference and validate snapshots', async () => {
   const { cul, calls } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const appHandle = await withApp(session)
   const state = await session.getState({ appHandle, windowId: '77' })
   const clicked = await session.click({ appHandle, windowId: '77', snapshotId: state.snapshotId, elementId: 'e1' })
@@ -162,7 +168,7 @@ test('element operations use the AT-SPI object reference and validate snapshots'
 
 test('coordinate input stays aligned with screenshots and window reports', async () => {
   const { cul, calls } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const appHandle = await withApp(session)
   await session.getState({ appHandle, windowId: '77' })
   await session.click({ appHandle, windowId: '77', x: 400, y: 300 })
@@ -189,7 +195,7 @@ test('coordinate input stays aligned with screenshots and window reports', async
 
 test('keyboard, scroll, and drag map to computer-use-linux arguments', async () => {
   const { cul, calls } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const appHandle = await withApp(session)
   await session.getState({ appHandle, windowId: '77' })
 
@@ -225,7 +231,7 @@ test('drag reports unavailable window positions and unsupported methods reject',
     bounds: { x: null, y: null, width: 800, height: 600 }, focused: true, hidden: false,
   }
   const { cul } = fakeCul({ window })
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const appHandle = await withApp(session)
   await assert.rejects(() => session.drag({ appHandle, windowId: '77', fromX: 0, fromY: 0, toX: 1, toY: 1 }), error => error.code === 'WINDOW_POSITION_UNAVAILABLE')
   await assert.rejects(() => session.handle('paste', { appHandle, text: 'x' }), error => error instanceof BridgeError && error.code === 'NOT_SUPPORTED')
@@ -254,7 +260,7 @@ test('desktop entries feed findApps and launching a configured executable works'
   assert.deepEqual(entries[0].argv, [bin])
 
   const { cul } = fakeCul()
-  const session = new LinuxBridgeSession(cul, catalog)
+  const session = new LinuxBridgeSession(cul, catalog, 'computer-use-linux', NO_HOST_PROCESSES)
   const found = await session.findApps({ query: 'Fake Desktop', maxAppMatches: 20 })
   assert.equal(found.length, 1)
   assert.equal(found[0].isRunning, false)
@@ -283,14 +289,14 @@ test('findApps rejects whitespace-only queries and oversized matches', async () 
     ].join('\n'))
   }
   const { cul } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: root, XDG_DATA_HOME: root, XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog({ HOME: root, XDG_DATA_HOME: root, XDG_DATA_DIRS: '/nonexistent' }), 'computer-use-linux', NO_HOST_PROCESSES)
   await assert.rejects(() => session.findApps({ query: '   ', maxAppMatches: 20 }), error => error.code === 'INVALID_ARGUMENT')
   await assert.rejects(() => session.findApps({ query: 'a', maxAppMatches: 1 }), error => error.code === 'APP_MATCH_LIMIT')
 })
 
 test('native replies satisfy the shared CUA protocol schemas', async () => {
   const { cul } = fakeCul()
-  const session = new LinuxBridgeSession(cul, new DesktopCatalog({ HOME: '/nonexistent-home', XDG_DATA_DIRS: '/nonexistent' }))
+  const session = new LinuxBridgeSession(cul, isolatedCatalog(), 'computer-use-linux', NO_HOST_PROCESSES)
   const capabilities = await session.getCapabilities()
   Protocol.CapabilitiesResult.parse(capabilities)
   const apps = await session.listApps()

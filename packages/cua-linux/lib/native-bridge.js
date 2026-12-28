@@ -52,6 +52,11 @@ function processName(pid) {
   }
 }
 
+const hostProcesses = {
+  executable: processExecutable,
+  name: processName,
+}
+
 function appIdentityName(record) {
   return record.name || (record.pid ? `process ${record.pid}` : 'Application')
 }
@@ -94,10 +99,11 @@ function actionOutcome(value) {
 }
 
 export class LinuxBridgeSession {
-  constructor(cul, catalog = new DesktopCatalog(), binary = 'computer-use-linux') {
+  constructor(cul, catalog = new DesktopCatalog(), binary = 'computer-use-linux', processes = hostProcesses) {
     this.cul = cul
     this.catalog = catalog
     this.binary = binary
+    this.processes = processes
     this.apps = new Map()
     this.handleCounter = 0
     this.snapshotCounter = 0
@@ -168,13 +174,13 @@ export class LinuxBridgeSession {
       const owned = windowsByPid.get(pid) ?? []
       owned.sort((left, right) => Number(Boolean(right.focused)) - Number(Boolean(left.focused)))
       const accessibleApp = accessibleByPid.get(pid)
-      const exe = processExecutable(pid)
+      const exe = this.processes.executable(pid)
       const sample = owned[0]
       const appId = sample?.app_id || sample?.wm_class || (accessibleApp?.name && accessibleApp.name !== 'Unnamed' ? accessibleApp.name : undefined)
       const wmClass = sample?.wm_class || undefined
       const accessibleName = accessibleApp?.name && accessibleApp.name !== 'Unnamed' ? accessibleApp.name : undefined
       const desktop = this.catalog.match({ appId, wmClass, exe, name: accessibleName })
-      const name = accessibleName || desktop?.name || appId || (exe ? basename(exe) : undefined) || processName(pid) || `process ${pid}`
+      const name = accessibleName || desktop?.name || appId || (exe ? basename(exe) : undefined) || this.processes.name(pid) || `process ${pid}`
       const identity = desktop ? `desktop:${desktop.id}` : exe ? `exe:${exe}` : appId ? `app:${appId}` : `process:${pid}`
       records.push({
         pid, appId, wmClass, exe, desktop, identity, name, atspiName: accessibleName,
@@ -232,7 +238,7 @@ export class LinuxBridgeSession {
     if (matched.length === 0) {
       matched = windows.filter(window => {
         const pid = Number(window.pid)
-        const exe = processExecutable(pid)
+        const exe = this.processes.executable(pid)
         const desktop = this.catalog.match({ appId: window.app_id, wmClass: window.wm_class, exe })
         if (record.desktop && desktop?.id === record.desktop.id) return true
         if (record.identity?.startsWith('exe:') && exe) return record.identity === `exe:${exe}`
@@ -891,7 +897,7 @@ export class LinuxBridgeSession {
   }
 }
 
-export function createLinuxChannel(owner, config, binary, catalog = new DesktopCatalog()) {
+export function createLinuxChannel(owner, config, binary, catalog = new DesktopCatalog(), processes = hostProcesses) {
   const stdin = new PassThrough()
   const stdout = new PassThrough()
   const done = Promise.withResolvers()
@@ -911,7 +917,7 @@ export function createLinuxChannel(owner, config, binary, catalog = new DesktopC
       }
     },
   })
-  const session = new LinuxBridgeSession(cul, catalog, binary)
+  const session = new LinuxBridgeSession(cul, catalog, binary, processes)
 
   const write = frame => {
     if (closed) return
