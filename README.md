@@ -22,6 +22,7 @@
 | `@zerodegress/dsh-ptc-cordis` | 新增「PTC 创造模式」Agent 预设，组合 PTC 程序化工具调用与创造模式的 DSH 定制工具 | [`packages/ptc-cordis`](packages/ptc-cordis) |
 | `@zerodegress/dsh-select-options-theme` | 为 Web GUI 原生 `<select>` 弹层选项行应用 DSH 主题色，不改变闭合下拉框背景 | [`packages/select-options-theme`](packages/select-options-theme) |
 | `@zerodegress/dsh-system-one` | 为官方自动审查插件添加专用的 System One 决策模型提供方 | [`packages/system-one`](packages/system-one) |
+| `@zerodegress/dsh-fix-bwrap-tmp-runtime` | 为 Linux Bubblewrap 的 `workspace-write` 沙盒修复 `/tmp` 下 AppImage 等运行时不可见的问题 | [`packages/fix-bwrap-tmp-runtime`](packages/fix-bwrap-tmp-runtime) |
 
 ## 目录结构
 

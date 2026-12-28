@@ -22,6 +22,7 @@ A personal [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harn
 | `@zerodegress/dsh-ptc-cordis` | Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools | [`packages/ptc-cordis`](packages/ptc-cordis) |
 | `@zerodegress/dsh-select-options-theme` | Applies DSH theme colors to native `<select>` popup option rows in the Web GUI without changing closed select backgrounds | [`packages/select-options-theme`](packages/select-options-theme) |
 | `@zerodegress/dsh-system-one` | Adds a System One decision-model provider dedicated to the official Auto review plugin | [`packages/system-one`](packages/system-one) |
+| `@zerodegress/dsh-fix-bwrap-tmp-runtime` | Keeps `/tmp`-hosted runtimes such as AppImage mounts readable inside Linux Bubblewrap `workspace-write` sandboxes | [`packages/fix-bwrap-tmp-runtime`](packages/fix-bwrap-tmp-runtime) |
 
 ## Repository Layout
 
