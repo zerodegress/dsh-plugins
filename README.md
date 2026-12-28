@@ -18,6 +18,7 @@
 | `@zerodegress/dsh-voice-input-custom` | 为 DSH 实验性语音输入添加自定义 OpenAI 兼容 ASR 服务（`/v1/audio/transcriptions`） | [`packages/voice-input-custom`](packages/voice-input-custom) |
 | `@zerodegress/dsh-voice-output-custom` | 为 DSH 实验性朗读（Read aloud）添加自定义 OpenAI 兼容 TTS 服务（`/v1/audio/speech`） | [`packages/voice-output-custom`](packages/voice-output-custom) |
 | `@zerodegress/dsh-cua-linux` | 为 DSH 添加 Linux 自动电脑操作能力（共享 `cua` / `cua_run_code` 工具，依赖 `computer-use-linux`） | [`packages/cua-linux`](packages/cua-linux) |
+| `@zerodegress/dsh-fix-hmr-nested` | 修复 HMR 事务结束后继承上下文的回调被误判为嵌套事务、无法再次进入 `runExclusive` 的问题 | [`packages/fix-hmr-nested`](packages/fix-hmr-nested) |
 | `@zerodegress/dsh-jj-worktree` | 用 Jujutsu workspace 为 DSH 提供工作树后端，复用官方工作树界面与 `enter_worktree` / `exit_worktree` 工具 | [`packages/jj-worktree`](packages/jj-worktree) |
 | `@zerodegress/dsh-ptc-cordis` | 新增「PTC 创造模式」Agent 预设，组合 PTC 程序化工具调用与创造模式的 DSH 定制工具 | [`packages/ptc-cordis`](packages/ptc-cordis) |
 | `@zerodegress/dsh-select-options-theme` | 为 Web GUI 原生 `<select>` 弹层选项行应用 DSH 主题色，不改变闭合下拉框背景 | [`packages/select-options-theme`](packages/select-options-theme) |
@@ -55,6 +56,14 @@ dsh-plugins/
 │   │   ├── icon.svg
 │   │   ├── locale/
 │   │   ├── lib/                # 提交运行时文件，保证纯 Git 安装即可加载
+│   │   └── test/
+│   ├── fix-hmr-nested/         # @zerodegress/dsh-fix-hmr-nested
+│   │   ├── package.json        # 含 dsh.bundle.patch 与 dsh.market 元数据
+│   │   ├── cordis.patch.yml
+│   │   ├── icon.svg
+│   │   ├── locale/
+│   │   ├── src/
+│   │   ├── lib/                # 提交编译产物，保证纯 Git 安装无需执行 prepare
 │   │   └── test/
 │   ├── jj-worktree/            # @zerodegress/dsh-jj-worktree
 │   │   ├── package.json        # 含 dsh.bundle.patch 与 dsh.market 元数据
