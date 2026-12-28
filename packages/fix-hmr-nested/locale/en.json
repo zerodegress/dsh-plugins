@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "HMR nested transaction fix",
+    "description": "Keeps HMR transactions serialized while allowing callbacks inherited from completed transactions to run HMR again."
+  }
+}

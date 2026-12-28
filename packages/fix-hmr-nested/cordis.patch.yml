@@ -1,0 +1,4 @@
+- insert:
+    - id: fix-hmr-nested
+      name: '@zerodegress/dsh-fix-hmr-nested'
+      inject: [hmr]

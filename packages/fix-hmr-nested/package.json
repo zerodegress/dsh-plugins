@@ -1,0 +1,80 @@
+{
+  "name": "@zerodegress/dsh-fix-hmr-nested",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Runtime fix for DeepSeek Harness HMR transaction checks rejecting callbacks inherited from completed transactions",
+  "author": "zerodegress",
+  "license": "MIT",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/fix-hmr-nested#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerodegress/dsh-plugins.git",
+    "directory": "packages/fix-hmr-nested"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README_EN.md",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "hmr",
+    "hot-reload",
+    "fix"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "market": {
+      "title": {
+        "en": "HMR nested transaction fix",
+        "zh": "修复 HMR 嵌套事务误判"
+      },
+      "description": {
+        "en": "Keeps HMR transactions serialized while allowing callbacks inherited from completed transactions to run HMR again.",
+        "zh": "让 HMR 事务保持串行，同时允许已结束事务继承上下文中的回调重新执行 HMR。"
+      },
+      "categories": [
+        "tools"
+      ],
+      "icon": "icon.svg"
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.4.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-hmr": "^0.4.0-rc.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-hmr": "0.4.0-rc.1"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs"
+  }
+}
