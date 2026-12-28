@@ -82,12 +82,147 @@
       "versions": [
         {
           "version": "0.1.0",
-          "publishTimestamp": 1798307983,
+          "publishTimestamp": 1798445025,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "a70e505301b3223a9e30336debd6d66dcdb29682",
+            "commit": "d94980faa83aff41b241d447349599131080bff4",
             "path": "packages/cua-linux"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@zerodegress/dsh-fix-bwrap-tmp-runtime",
+      "title": {
+        "en": "Bubblewrap /tmp runtime bind fix",
+        "zh": "Bubblewrap /tmp 运行时绑定修复"
+      },
+      "description": {
+        "en": "Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux.",
+        "zh": "在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxRTI5M0IiLz4KICA8cGF0aCBkPSJNMTggMjBoMTFsNCA1aDEzYTMgMyAwIDAgMSAzIDN2MThhMyAzIDAgMCAxLTMgM0gxOGEzIDMgMCAwIDEtMy0zVjIzYTMgMyAwIDAgMSAzLTNaIiBmaWxsPSIjMzhCREY4Ii8+CiAgPHBhdGggZD0iTTE1IDI4aDM0djE4YTMgMyAwIDAgMS0zIDNIMThhMyAzIDAgMCAxLTMtM1YyOFoiIGZpbGw9IiMwRUE1RTkiLz4KICA8cGF0aCBkPSJNMjQgMzZoMTZNMjQgNDJoMTAiIHN0cm9rZT0iI0UyRThGMCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0NyIgY3k9IjE4IiByPSI2IiBmaWxsPSIjMjJDNTVFIi8+CiAgPHBhdGggZD0ibTQ0LjUgMTggMS44IDEuOCAzLjItMy40IiBzdHJva2U9IiMwRjE3MkEiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/fix-bwrap-tmp-runtime#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/fix-bwrap-tmp-runtime"
+      },
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "sandbox",
+          "bubblewrap",
+          "bwrap",
+          "appimage",
+          "linux"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798445023,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "eb263f9fb22aa769bc7cc80f928e8348336451ba",
+            "path": "packages/fix-bwrap-tmp-runtime"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@zerodegress/dsh-fix-hmr-nested",
+      "title": {
+        "en": "HMR nested transaction fix",
+        "zh": "修复 HMR 嵌套事务误判"
+      },
+      "description": {
+        "en": "Keeps HMR transactions serialized while allowing callbacks inherited from completed transactions to run HMR again.",
+        "zh": "让 HMR 事务保持串行，同时允许已结束事务继承上下文中的回调重新执行 HMR。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iIzBmMTcyYSIvPgogIDxyZWN0IHg9IjExIiB5PSIxMSIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjMuNSIvPgogIDxyZWN0IHg9IjI5IiB5PSIyOSIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzRkMzk5IiBzdHJva2Utd2lkdGg9IjMuNSIvPgogIDxwYXRoIGQ9Ik00MSAxNmExMyAxMyAwIDAgMSAxMSAxMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmJiZjI0IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik01MSAyMHY4aC04IiBmaWxsPSJub25lIiBzdHJva2U9IiNmYmJmMjQiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/fix-hmr-nested#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/fix-hmr-nested"
+      },
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "hmr",
+          "hot-reload",
+          "fix"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798445024,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "0580989c286504d7fde77baf1641cbf696b75dc8",
+            "path": "packages/fix-hmr-nested"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@zerodegress/dsh-fix-linux-open-in-app",
+      "title": {
+        "en": "Fix Linux open in app",
+        "zh": "修复 Linux 打开应用"
+      },
+      "description": {
+        "en": "Routes default open-in-app file actions through GIO on Linux so they match the listed applications, with xdg-open fallback.",
+        "zh": "在 Linux 上通过 GIO 打开 open-in-app 的默认文件动作，使其与列表中的默认应用一致，失败时回退到 xdg-open。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgd2lkdGg9IjM2IiBoZWlnaHQ9IjM2Ij4KICA8cmVjdCB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHJ4PSI4IiBmaWxsPSIjMTUyNTM2Ii8+CiAgPHBhdGggZD0iTTcgMTMuNUEyLjUgMi41IDAgMCAxIDkuNSAxMWg1bDIuMiAyLjVoOS44QTIuNSAyLjUgMCAwIDEgMjkgMTZ2Ny41QTIuNSAyLjUgMCAwIDEgMjYuNSAyNmgtMTdBMi41IDIuNSAwIDAgMSA3IDIzLjVaIiBmaWxsPSJub25lIiBzdHJva2U9IiM1ZWVhZDQiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xNC41IDE4LjVoOG0tMy0zIDMgMy0zIDMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZiYmYyNCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+Cg==",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/fix-linux-open-in-app#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/fix-linux-open-in-app"
+      },
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "open-in-app",
+          "linux",
+          "gio",
+          "xdg-open"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798445024,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "c42ccd96310f210e0d30cc4bb49820db9e4c3b7d",
+            "path": "packages/fix-linux-open-in-app"
           },
           "engines": {
             "dsh": "^0.4.0-rc.1"
@@ -218,11 +353,11 @@
       "versions": [
         {
           "version": "0.4.0",
-          "publishTimestamp": 1798375033,
+          "publishTimestamp": 1798445025,
           "source": {
             "type": "git",
             "url": "https://github.com/zerodegress/dsh-plugins",
-            "commit": "379e3bda62a57308c3e8394cd1778462ebbdf986",
+            "commit": "2b098d1ae001ce5e5522c0663b2ce0e80fb90ba3",
             "path": "packages/sectary"
           },
           "engines": {
