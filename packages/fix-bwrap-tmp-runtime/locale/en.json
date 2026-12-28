@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Bubblewrap /tmp runtime bind fix",
+    "description": "Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux."
+  }
+}

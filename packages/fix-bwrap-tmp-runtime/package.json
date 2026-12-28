@@ -1,0 +1,84 @@
+{
+  "name": "@zerodegress/dsh-fix-bwrap-tmp-runtime",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Keep /tmp-hosted runtimes such as AppImage mounts readable under Bubblewrap workspace-write sandboxes on Linux",
+  "author": "zerodegress",
+  "license": "MIT",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/fix-bwrap-tmp-runtime#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerodegress/dsh-plugins.git",
+    "directory": "packages/fix-bwrap-tmp-runtime"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README_EN.md"
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "sandbox",
+    "bubblewrap",
+    "bwrap",
+    "appimage",
+    "linux"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "market": {
+      "title": {
+        "en": "Bubblewrap /tmp runtime bind fix",
+        "zh": "Bubblewrap /tmp 运行时绑定修复"
+      },
+      "description": {
+        "en": "Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux.",
+        "zh": "在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
+      },
+      "categories": [
+        "tools"
+      ],
+      "icon": "icon.svg"
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.21.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-sandbox": "^0.4.0-rc.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-sandbox": "0.4.0-rc.1"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs"
+  }
+}

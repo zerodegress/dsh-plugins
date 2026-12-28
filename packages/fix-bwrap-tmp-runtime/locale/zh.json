@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Bubblewrap /tmp 运行时绑定修复",
+    "description": "在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
+  }
+}
