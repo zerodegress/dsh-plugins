@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Fix Linux open in app",
+    "description": "Routes default open-in-app file actions through GIO on Linux so they match the listed applications, with xdg-open fallback."
+  }
+}

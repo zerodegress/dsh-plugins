@@ -1,0 +1,4 @@
+- insert:
+    - id: fix-linux-open-in-app
+      name: '@zerodegress/dsh-fix-linux-open-in-app'
+      inject: [desktopFiles]

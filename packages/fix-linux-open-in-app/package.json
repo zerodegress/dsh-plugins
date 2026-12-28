@@ -1,0 +1,79 @@
+{
+  "name": "@zerodegress/dsh-fix-linux-open-in-app",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Routes default open-in-app file actions through GIO on Linux so they match the listed applications, with xdg-open fallback",
+  "author": "zerodegress",
+  "license": "MIT",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/fix-linux-open-in-app#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerodegress/dsh-plugins.git",
+    "directory": "packages/fix-linux-open-in-app"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README_EN.md",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "open-in-app",
+    "linux",
+    "gio",
+    "xdg-open"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "market": {
+      "title": {
+        "en": "Fix Linux open in app",
+        "zh": "修复 Linux 打开应用"
+      },
+      "description": {
+        "en": "Routes default open-in-app file actions through GIO on Linux so they match the listed applications, with xdg-open fallback.",
+        "zh": "在 Linux 上通过 GIO 打开 open-in-app 的默认文件动作，使其与列表中的默认应用一致，失败时回退到 xdg-open。"
+      },
+      "categories": [
+        "tools"
+      ],
+      "icon": "icon.svg"
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.4.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs"
+  }
+}

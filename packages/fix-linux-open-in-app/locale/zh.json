@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "修复 Linux 打开应用",
+    "description": "在 Linux 上通过 GIO 打开 open-in-app 的默认文件动作，使其与列表中的默认应用一致，失败时回退到 xdg-open。"
+  }
+}
