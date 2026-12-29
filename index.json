@@ -464,6 +464,51 @@
       ]
     },
     {
+      "name": "@zerodegress/dsh-smart-auto-review",
+      "title": {
+        "en": "Smart Auto Review",
+        "zh": "智能自动审批"
+      },
+      "description": {
+        "en": "Replaces DSH Auto review with deterministic L0 allow/deny gates, rich trust-bounded context, an independently routed L1 reviewer, structured rejection feedback, and local JSONL audit logs.",
+        "zh": "用确定性 L0 放行/硬拒绝、防注入富上下文、独立路由 L1 审查器、结构化拒绝反馈与本地 JSONL 审计日志替代 DSH 自动审批审查。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNzI1NTQiLz4KICA8cGF0aCBkPSJNMzIgMTEgNDkgMTd2MTNjMCAxMS03LjEgMTguNi0xNyAyMy05LjktNC40LTE3LTEyLTE3LTIzVjE3bDE3LTZaIiBmaWxsPSIjMjU2M0VCIi8+CiAgPHBhdGggZD0iTTMyIDE3IDQzIDIxdjljMCA3LjQtNC42IDEyLjctMTEgMTYtNi40LTMuMy0xMS04LjYtMTEtMTZ2LTlsMTEtNFoiIGZpbGw9IiM2MEE1RkEiLz4KICA8cGF0aCBkPSJtMjUuNSAzMi4yIDQuMyA0LjMgOC4zLTkiIHN0cm9rZT0iI0Y4RkFGQyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0OCIgY3k9IjQ2IiByPSI4IiBmaWxsPSIjRjU5RTBCIi8+CiAgPHBhdGggZD0iTTQ4IDQxLjV2NS4yTTQ4IDQ5Ljh2LjciIHN0cm9rZT0iIzE3MjU1NCIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K",
+      "author": "zerodegress",
+      "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/smart-auto-review#readme",
+      "repository": {
+        "url": "https://github.com/zerodegress/dsh-plugins",
+        "directory": "packages/smart-auto-review"
+      },
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "dsh-plugin",
+          "auto-review",
+          "approval",
+          "permission",
+          "security"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798508376,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "b0b3594bd65c4ac888abddd514686e8eb7fa85d5",
+            "path": "packages/smart-auto-review"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    },
+    {
       "name": "@zerodegress/dsh-system-one",
       "title": {
         "en": "System One reviewer",
