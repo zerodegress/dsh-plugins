@@ -1,0 +1,102 @@
+{
+  "name": "@zerodegress/dsh-smart-auto-review",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Deterministic L0 gates plus context-aware L1 review replacement for the DeepSeek Harness Auto permission preset",
+  "author": "zerodegress",
+  "license": "MIT",
+  "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/smart-auto-review#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerodegress/dsh-plugins.git",
+    "directory": "packages/smart-auto-review"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README_EN.md"
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "auto-review",
+    "approval",
+    "permission",
+    "security"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "market": {
+      "title": {
+        "en": "Smart Auto Review",
+        "zh": "智能自动审批"
+      },
+      "description": {
+        "en": "Replaces DSH Auto review with deterministic L0 allow/deny gates, rich trust-bounded context, an independently routed L1 reviewer, structured rejection feedback, and local JSONL audit logs.",
+        "zh": "用确定性 L0 放行/硬拒绝、防注入富上下文、独立路由 L1 审查器、结构化拒绝反馈与本地 JSONL 审计日志替代 DSH 自动审批审查。"
+      },
+      "categories": [
+        "tools"
+      ],
+      "icon": "icon.svg"
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.21.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-agent": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-permission-presets": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-system-prompt": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-user-approval": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-working-directory": "^0.4.0-rc.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-agent": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-permission-presets": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-session": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-system-prompt": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-user-approval": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-working-directory": "0.4.0-rc.1",
+    "vitest": "^3.2.4"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm run build && vitest run && node --test test/*.test.mjs",
+    "test:unit": "vitest run",
+    "test:node": "node --test test/*.test.mjs"
+  }
+}

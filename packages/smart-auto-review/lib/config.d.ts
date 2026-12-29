@@ -1,0 +1,65 @@
+import z from '@deepseek-ai/schemastery';
+export type L1FallbackMode = 'deny' | 'ask';
+export interface Config {
+    claimOfficialAutoPreset?: boolean;
+    injectAgentGuidance?: boolean;
+    allowTools?: string[];
+    allowToolPatterns?: string[];
+    allowBashPrefixes?: string[];
+    hardDenyPatterns?: string[];
+    extraHardDenyPatterns?: string[];
+    userIntentBudgetChars?: number;
+    recentUserMessages?: number;
+    assistantPlanChars?: number;
+    includeToolOutputSummaries?: boolean;
+    toolOutputSummaryChars?: number;
+    toolOutputTotalChars?: number;
+    recentToolCalls?: number;
+    priorApprovalsCount?: number;
+    priorApprovalsBudgetChars?: number;
+    maxContextChars?: number;
+    trustedPaths?: string[];
+    reviewerProvider?: string;
+    reviewerModel?: string;
+    reviewerTemperature?: number;
+    reviewerReasoningEffort?: string;
+    maxTokens?: number;
+    reviewerTimeoutMs?: number;
+    onL1Deny?: L1FallbackMode;
+    onL1Error?: L1FallbackMode;
+    auditLog?: boolean;
+    auditLogPath?: string;
+}
+export declare const Config: z<Config>;
+export interface ResolvedConfig {
+    readonly claimOfficialAutoPreset: boolean;
+    readonly injectAgentGuidance: boolean;
+    readonly allowTools: readonly string[];
+    readonly allowToolPatterns: readonly string[];
+    readonly allowBashPrefixes: readonly string[];
+    readonly hardDenyPatterns: readonly string[];
+    readonly extraHardDenyPatterns: readonly string[];
+    readonly userIntentBudgetChars: number;
+    readonly recentUserMessages: number;
+    readonly assistantPlanChars: number;
+    readonly includeToolOutputSummaries: boolean;
+    readonly toolOutputSummaryChars: number;
+    readonly toolOutputTotalChars: number;
+    readonly recentToolCalls: number;
+    readonly priorApprovalsCount: number;
+    readonly priorApprovalsBudgetChars: number;
+    readonly maxContextChars: number;
+    readonly trustedPaths: readonly string[];
+    readonly reviewerProvider: string | undefined;
+    readonly reviewerModel: string | undefined;
+    readonly reviewerTemperature: number | undefined;
+    readonly reviewerReasoningEffort: string | undefined;
+    readonly maxTokens: number;
+    readonly reviewerTimeoutMs: number;
+    readonly onL1Deny: L1FallbackMode;
+    readonly onL1Error: L1FallbackMode;
+    readonly auditLog: boolean;
+    readonly auditLogPath: string | undefined;
+}
+export declare function resolveConfig(input?: Config): ResolvedConfig;
+//# sourceMappingURL=config.d.ts.map

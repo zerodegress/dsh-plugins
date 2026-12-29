@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Smart Auto Review",
+    "description": "Replaces DSH Auto review with deterministic L0 allow/deny gates, rich trust-bounded context, an independently routed L1 reviewer, structured rejection feedback, and local JSONL audit logs."
+  }
+}

@@ -1,0 +1,12 @@
+- id: auto-review
+  disabled: true
+- insert:
+    - id: smart-auto-review
+      name: '@zerodegress/dsh-smart-auto-review'
+      inject:
+        - approval
+        - llm
+        - permissionPresets
+        - tools
+        - systemPrompt
+        - workingDirectory
