@@ -19,7 +19,7 @@ describe('package metadata', () => {
   it('declares the bundle, client, agent entry, market metadata and exported resources', async () => {
     const pkg = await readJson('package.json')
     assert.equal(pkg.name, PACKAGE_NAME)
-    assert.equal(pkg.version, '0.4.0')
+    assert.equal(pkg.version, '0.4.1')
     assert.equal(pkg.type, 'module')
     assert.equal(pkg.author, 'zerodegress')
     assert.equal(pkg.license, 'MIT')
@@ -46,7 +46,7 @@ describe('package metadata', () => {
     assert.equal(pkg.dsh.market.title.en, 'Sectary')
     assert.equal(pkg.dsh.market.title.zh, 'Sectary 秘书')
     assert.equal(pkg.engines.node, '>=22')
-    assert.equal(pkg.engines.dsh, '^0.4.0-rc.1')
+    assert.equal(pkg.engines.dsh, '^0.4.0-rc.1 || ^0.4.1-alpha.1')
     assert.equal(pkg.scripts.test, 'node --test test/*.test.mjs')
   })
 
@@ -77,6 +77,7 @@ describe('package metadata', () => {
 
   it('documents the current release and its fixes in the changelog', async () => {
     const changelog = await read('CHANGELOG.md')
+    assert.match(changelog, /^## \[0\.4\.1\] - 2026-12-30$/mu)
     assert.match(changelog, /^## \[0\.4\.0\] - 2026-12-27$/mu)
     assert.match(changelog, /^## \[0\.3\.0\] - 2026-12-27$/mu)
     assert.match(changelog, /^## \[0\.2\.1\] - 2026-12-27$/mu)

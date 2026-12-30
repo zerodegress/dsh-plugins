@@ -548,7 +548,7 @@ async function verify() {
     }
     assert.ok(status, `owner RPC status never answered: ${lastStatusError?.message}`)
     assert.equal(status.state, 'ready', `core must become ready: ${redact(JSON.stringify(status))}`)
-    assert.equal(status.version, '0.4.0')
+    assert.equal(status.version, '0.4.1')
     assert.equal(status.preset, 'sectary')
     assert.equal(status.apiBasePath, '/sectary/api/v1')
     assert.equal(path.resolve(status.cwd ?? ''), path.join(path.resolve(home), 'data', 'sectary'))

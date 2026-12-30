@@ -5,7 +5,7 @@ export const SECTARY_RPC_CHANNEL = '/sectary';
 export const SECTARY_API_BASE = '/sectary/api/v1';
 export const SECTARY_DOMAIN = 'sectary';
 export const SECTARY_SOUL_MAX_BYTES = 65_536;
-export const SECTARY_VERSION = '0.4.0';
+export const SECTARY_VERSION = '0.4.1';
 export const SECTARY_ERROR_CODES = {
     coreUnavailable: 'sectary/core-unavailable',
     invalidInput: 'sectary/invalid-input',
