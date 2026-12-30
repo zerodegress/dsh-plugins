@@ -1,6 +1,6 @@
 {
   "name": "@zerodegress/dsh-fix-hmr-nested",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Runtime fix for DeepSeek Harness HMR transaction checks rejecting callbacks inherited from completed transactions",
   "author": "zerodegress",
@@ -62,15 +62,15 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.4.0-rc.1"
+    "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-hmr": "^0.4.0-rc.1"
+    "@deepseek-ai/cordis": "~4.3.0 || ~4.3.1-alpha.1",
+    "@deepseek-ai/dsh-hmr": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-hmr": "0.4.0-rc.1"
+    "@deepseek-ai/cordis": "~4.3.1-alpha.1",
+    "@deepseek-ai/dsh-hmr": "0.4.1-alpha.1"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

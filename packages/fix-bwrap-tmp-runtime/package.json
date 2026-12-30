@@ -1,6 +1,6 @@
 {
   "name": "@zerodegress/dsh-fix-bwrap-tmp-runtime",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Keep /tmp-hosted runtimes such as AppImage mounts readable under Bubblewrap workspace-write sandboxes on Linux",
   "author": "zerodegress",
@@ -63,14 +63,14 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.4.0-rc.1"
+    "dsh": "^0.4.0-rc.1 <0.4.1-alpha.1"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "~3.21.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-sandbox": "^0.4.0-rc.1"
+    "@deepseek-ai/dsh-sandbox": "^0.4.0-rc.1 <0.4.1-alpha.1"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.3.0",
@@ -80,5 +80,6 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/*.test.mjs"
-  }
+  },
+  "deprecated": "This workaround is only needed for DSH 0.4.0-rc.1; DSH 0.4.1-alpha.1 and later no longer require it."
 }

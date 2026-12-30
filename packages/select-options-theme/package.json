@@ -1,6 +1,6 @@
 {
   "name": "@zerodegress/dsh-select-options-theme",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Apply DSH theme colors to native select option rows in the web client",
   "author": "zerodegress",
@@ -67,7 +67,7 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.4.0-rc.1"
+    "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

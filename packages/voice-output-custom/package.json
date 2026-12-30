@@ -1,6 +1,6 @@
 {
   "name": "@zerodegress/dsh-voice-output-custom",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "OpenAI-compatible TTS speech synthesis provider for DeepSeek Harness experimental read-aloud",
   "author": "zerodegress",
@@ -63,18 +63,18 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.4.0-rc.1"
+    "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "~3.21.0"
+    "@deepseek-ai/schemastery": "~3.21.0 || ~3.21.1-alpha.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-text-to-speech": "^0.4.0-rc.1"
+    "@deepseek-ai/cordis": "~4.3.0 || ~4.3.1-alpha.1",
+    "@deepseek-ai/dsh-text-to-speech": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-text-to-speech": "0.4.0-rc.1"
+    "@deepseek-ai/cordis": "~4.3.1-alpha.1",
+    "@deepseek-ai/dsh-text-to-speech": "0.4.1-alpha.1"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -1,6 +1,6 @@
 {
   "name": "@zerodegress/dsh-system-one",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "System One decision-model provider dedicated to the official DeepSeek Harness Auto review plugin",
   "author": "zerodegress",
@@ -63,18 +63,18 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.4.0-rc.1"
+    "dsh": "^0.4.1-alpha.1"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "~3.21.0"
+    "@deepseek-ai/schemastery": "~3.21.1-alpha.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-llm": "^0.4.0-rc.1"
+    "@deepseek-ai/cordis": "~4.3.1-alpha.1",
+    "@deepseek-ai/dsh-llm": "^0.4.1-alpha.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-llm": "0.4.0-rc.1"
+    "@deepseek-ai/cordis": "~4.3.1-alpha.1",
+    "@deepseek-ai/dsh-llm": "0.4.1-alpha.1"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
