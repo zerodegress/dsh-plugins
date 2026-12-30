@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-Linux Computer Use for DeepSeek Harness (DSH), aligned with the official `@deepseek-ai/dsh-cua-macos` provider and backed by the [computer-use-linux](https://github.com/agent-sh/computer-use-linux) runtime. It registers the shared `cua` and `cua_run_code` tools with per-application consent, accessibility observations, screenshots, and desktop input.
+Linux Computer Use for DeepSeek Harness (DSH), aligned with the official `@deepseek-ai/dsh-cua-macos` provider and backed by the [computer-use-linux](https://github.com/agent-sh/computer-use-linux) runtime. It supplies the host Computer use service's Linux backend with per-application consent, accessibility observations, screenshots, and desktop input.
 
 Requires DSH `0.4.0-rc.1` or a newer compatible version on Linux with a desktop session.
 
@@ -18,7 +18,16 @@ Requires DSH `0.4.0-rc.1` or a newer compatible version on Linux with a desktop 
 
 ## Usage
 
-Start a new session and use `cua_run_code` (or `cua` on the `ptc` preset). The `cua-linux` row accepts the shared CUA options, including `helperPath`, `agentPreset`, `blockSystemInput`, `requireSystemInputApproval`, `maxElements`, `maxDepth`, and the operation timeouts.
+Starting with DSH 0.4.1-alpha.1, the Computer use tool, instructions, and skill visible to a model come from the `@deepseek-ai/dsh-tool-cua` row in the active Agent preset: the built-in Agent Mode (`ptc`) preset exposes `cua` for use through `tools.cua` inside `run_code`, the Legacy (`standard`) preset exposes `cua_run_code`, and the Chat and Minimal presets do not offer Computer use by default. A custom preset needs the following row in `config.plugins` (choose `exposedTool` to match how it calls the tool):
+
+```yaml
+- id: tool-cua
+  name: '@deepseek-ai/dsh-tool-cua'
+  config:
+    exposedTool: cua
+```
+
+The `cua-linux` row accepts the shared CUA options, including `helperPath`, `blockSystemInput`, `requireSystemInputApproval`, `maxElements`, `maxDepth`, and the operation timeouts.
 
 ## Limitations
 

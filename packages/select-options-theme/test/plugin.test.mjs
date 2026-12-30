@@ -30,7 +30,7 @@ describe('package metadata', () => {
   it('declares the bundle, client entry, market metadata, and exported resources', async () => {
     const pkg = await readJson('package.json')
     assert.equal(pkg.name, PACKAGE_NAME)
-    assert.equal(pkg.version, '0.1.0')
+    assert.equal(pkg.version, '0.1.1')
     assert.equal(pkg.type, 'module')
     assert.equal(pkg.author, 'zerodegress')
     assert.equal(pkg.license, 'MIT')
@@ -61,7 +61,7 @@ describe('package metadata', () => {
     assert.equal(pkg.dsh.market.title.en, 'Native select option theme')
     assert.equal(pkg.dsh.market.title.zh, '原生下拉选项主题')
     assert.equal(pkg.engines.node, '>=22')
-    assert.equal(pkg.engines.dsh, '^0.4.0-rc.1')
+    assert.equal(pkg.engines.dsh, '^0.4.0-rc.1 || ^0.4.1-alpha.1')
     assert.equal(pkg.scripts.test, 'node --test test/*.test.mjs')
   })
 
