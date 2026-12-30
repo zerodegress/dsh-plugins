@@ -2,7 +2,7 @@
   "name": "@zerodegress/dsh-ptc-cordis",
   "version": "0.2.0",
   "type": "module",
-  "description": "PTC Creator agent preset for DeepSeek Harness, combining PTC programmatic tool calling with Creator mode's DSH customization tools",
+  "description": "PTC Creator agent preset for DeepSeek Harness, combining programmatic tool calling with DSH customization tools",
   "author": "zerodegress",
   "license": "MIT",
   "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/ptc-cordis#readme",
@@ -45,8 +45,8 @@
         "zh": "PTC 创造模式"
       },
       "description": {
-        "en": "Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools.",
-        "zh": "新增 PTC 创造模式 Agent 预设，在 PTC 程序化工具调用的基础上加入创造模式的 DSH 定制能力。"
+        "en": "Adds the PTC Creator agent preset, combining programmatic tool calling with DSH customization tools.",
+        "zh": "新增 PTC 创造模式 Agent 预设，在程序化工具调用的基础上加入 DSH 定制能力。"
       },
       "categories": [
         "presets"

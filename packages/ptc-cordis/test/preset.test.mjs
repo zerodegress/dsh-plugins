@@ -24,11 +24,13 @@ test('declares the PTC Creator preset', () => {
 
 test('keeps the PTC tool set and adds Creator capabilities', () => {
   assert.equal(new Set(ids).size, ids.length, 'plugin ids must be unique')
-  for (const id of ['tool-registry-ptc', 'tool-document', 'tool-cordis', 'skill-filesystem', 'tool-skill']) {
+  for (const id of ['tool-registry-ptc', 'tool-document', 'tool-cordis', 'tool-cua', 'skill-filesystem', 'tool-skill']) {
     assert.ok(byId.has(id), `missing plugin row ${id}`)
   }
+  assert.equal(byId.get('tool-cua').name, '@deepseek-ai/dsh-tool-cua')
+  assert.equal(byId.get('tool-cua').config.exposedTool, 'cua')
   assert.match(byId.get('persona').config.prefix, /customize DeepSeek Harness itself/u)
   assert.deepEqual(byId.get('tool-skill').config.excludedSkills, ['official-plugins', 'personalized-pages'])
   assert.equal(byId.get('tool-plugin-market').disabled, "!ctx.get('profileContext')")
-  assert.match(byId.get('skill-filesystem').config.customSkillDirs[0], /dsh-agent-preset/u)
+  assert.match(byId.get('skill-filesystem').config.customSkillDirs[0], /createRequire\(baseUrl\)\.resolve\('@deepseek-ai\/dsh-agent-preset\/package\.json'\)/u)
 })
