@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Bubblewrap /tmp 运行时绑定修复",
-    "description": "在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
+    "title": "Bubblewrap /tmp 运行时绑定修复（已过时）",
+    "description": "已过时，仅适用于 DSH 0.4.0-rc.1：在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
   }
 }

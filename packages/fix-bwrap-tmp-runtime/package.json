@@ -2,7 +2,7 @@
   "name": "@zerodegress/dsh-fix-bwrap-tmp-runtime",
   "version": "0.1.1",
   "type": "module",
-  "description": "Keep /tmp-hosted runtimes such as AppImage mounts readable under Bubblewrap workspace-write sandboxes on Linux",
+  "description": "DSH 0.4.0-rc.1 workaround that keeps /tmp-hosted runtimes such as AppImage mounts readable under Bubblewrap workspace-write sandboxes on Linux",
   "author": "zerodegress",
   "license": "MIT",
   "homepage": "https://github.com/zerodegress/dsh-plugins/tree/master/packages/fix-bwrap-tmp-runtime#readme",
@@ -48,12 +48,12 @@
     },
     "market": {
       "title": {
-        "en": "Bubblewrap /tmp runtime bind fix",
-        "zh": "Bubblewrap /tmp 运行时绑定修复"
+        "en": "Bubblewrap /tmp runtime bind fix (deprecated)",
+        "zh": "Bubblewrap /tmp 运行时绑定修复（已过时）"
       },
       "description": {
-        "en": "Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux.",
-        "zh": "在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
+        "en": "Deprecated: needed only for DSH 0.4.0-rc.1. Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux.",
+        "zh": "已过时，仅适用于 DSH 0.4.0-rc.1：在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
       },
       "categories": [
         "tools"

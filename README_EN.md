@@ -25,7 +25,7 @@ A personal [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harn
 | `@zerodegress/dsh-select-options-theme` | Applies DSH theme colors to native `<select>` popup option rows in the Web GUI without changing closed select backgrounds | [`packages/select-options-theme`](packages/select-options-theme) |
 | `@zerodegress/dsh-smart-auto-review` | Replaces official Auto review with deterministic L0 gates, trust-bounded context, and an independently routed L1 reviewer | [`packages/smart-auto-review`](packages/smart-auto-review) |
 | `@zerodegress/dsh-system-one` | Adds a System One decision-model provider dedicated to the official Auto review plugin | [`packages/system-one`](packages/system-one) |
-| `@zerodegress/dsh-fix-bwrap-tmp-runtime` | Keeps `/tmp`-hosted runtimes such as AppImage mounts readable inside Linux Bubblewrap `workspace-write` sandboxes | [`packages/fix-bwrap-tmp-runtime`](packages/fix-bwrap-tmp-runtime) |
+| `@zerodegress/dsh-fix-bwrap-tmp-runtime` | (Deprecated; DSH 0.4.0-rc.1 only) Keeps `/tmp`-hosted runtimes such as AppImage mounts readable inside Linux Bubblewrap `workspace-write` sandboxes | [`packages/fix-bwrap-tmp-runtime`](packages/fix-bwrap-tmp-runtime) |
 
 ## Repository Layout
 

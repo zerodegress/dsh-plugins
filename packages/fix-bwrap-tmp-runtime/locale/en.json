@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Bubblewrap /tmp runtime bind fix",
-    "description": "Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux."
+    "title": "Bubblewrap /tmp runtime bind fix (deprecated)",
+    "description": "Deprecated: needed only for DSH 0.4.0-rc.1. Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux."
   }
 }

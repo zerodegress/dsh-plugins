@@ -25,7 +25,7 @@
 | `@zerodegress/dsh-select-options-theme` | 为 Web GUI 原生 `<select>` 弹层选项行应用 DSH 主题色，不改变闭合下拉框背景 | [`packages/select-options-theme`](packages/select-options-theme) |
 | `@zerodegress/dsh-smart-auto-review` | 用确定性 L0 规则、防注入富上下文与独立路由 L1 审查器替代官方自动审批插件 | [`packages/smart-auto-review`](packages/smart-auto-review) |
 | `@zerodegress/dsh-system-one` | 为官方自动审查插件添加专用的 System One 决策模型提供方 | [`packages/system-one`](packages/system-one) |
-| `@zerodegress/dsh-fix-bwrap-tmp-runtime` | 为 Linux Bubblewrap 的 `workspace-write` 沙盒修复 `/tmp` 下 AppImage 等运行时不可见的问题 | [`packages/fix-bwrap-tmp-runtime`](packages/fix-bwrap-tmp-runtime) |
+| `@zerodegress/dsh-fix-bwrap-tmp-runtime` | （已过时，仅用于 DSH 0.4.0-rc.1）为 Linux Bubblewrap 的 `workspace-write` 沙盒修复 `/tmp` 下 AppImage 等运行时不可见的问题 | [`packages/fix-bwrap-tmp-runtime`](packages/fix-bwrap-tmp-runtime) |
 
 ## 目录结构
 
