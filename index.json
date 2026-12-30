@@ -81,6 +81,19 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1798630473,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "41a8565a48a48a3caa79bf4856036303deb63a9a",
+            "path": "packages/cua-linux"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1798445025,
           "source": {
@@ -98,12 +111,12 @@
     {
       "name": "@zerodegress/dsh-fix-bwrap-tmp-runtime",
       "title": {
-        "en": "Bubblewrap /tmp runtime bind fix",
-        "zh": "Bubblewrap /tmp 运行时绑定修复"
+        "en": "Bubblewrap /tmp runtime bind fix (deprecated)",
+        "zh": "Bubblewrap /tmp 运行时绑定修复（已过时）"
       },
       "description": {
-        "en": "Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux.",
-        "zh": "在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
+        "en": "Deprecated: needed only for DSH 0.4.0-rc.1. Keeps /tmp-hosted runtimes such as AppImage mounts executable inside Bubblewrap workspace-write sandboxes on Linux.",
+        "zh": "已过时，仅适用于 DSH 0.4.0-rc.1：在 Linux Bubblewrap workspace-write 沙盒中保留 /tmp 下 AppImage 挂载等运行时的只读访问。"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxRTI5M0IiLz4KICA8cGF0aCBkPSJNMTggMjBoMTFsNCA1aDEzYTMgMyAwIDAgMSAzIDN2MThhMyAzIDAgMCAxLTMgM0gxOGEzIDMgMCAwIDEtMy0zVjIzYTMgMyAwIDAgMSAzLTNaIiBmaWxsPSIjMzhCREY4Ii8+CiAgPHBhdGggZD0iTTE1IDI4aDM0djE4YTMgMyAwIDAgMS0zIDNIMThhMyAzIDAgMCAxLTMtM1YyOFoiIGZpbGw9IiMwRUE1RTkiLz4KICA8cGF0aCBkPSJNMjQgMzZoMTZNMjQgNDJoMTAiIHN0cm9rZT0iI0UyRThGMCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0NyIgY3k9IjE4IiByPSI2IiBmaWxsPSIjMjJDNTVFIi8+CiAgPHBhdGggZD0ibTQ0LjUgMTggMS44IDEuOCAzLjItMy40IiBzdHJva2U9IiMwRjE3MkEiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=",
       "author": "zerodegress",
@@ -126,6 +139,19 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1798630501,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "5d321bf6b363197677a4e222aa229de7236ff0b3",
+            "path": "packages/fix-bwrap-tmp-runtime"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 <0.4.1-alpha.1"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1798445023,
@@ -170,6 +196,19 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1798630473,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "41a8565a48a48a3caa79bf4856036303deb63a9a",
+            "path": "packages/fix-hmr-nested"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1798445024,
@@ -216,6 +255,19 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1798630473,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "41a8565a48a48a3caa79bf4856036303deb63a9a",
+            "path": "packages/fix-linux-open-in-app"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1798445024,
           "source": {
@@ -261,6 +313,19 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1798630473,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "41a8565a48a48a3caa79bf4856036303deb63a9a",
+            "path": "packages/jj-worktree"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1798307983,
           "source": {
@@ -282,8 +347,8 @@
         "zh": "PTC 创造模式"
       },
       "description": {
-        "en": "Adds the PTC Creator agent preset, combining PTC programmatic tool calling with Creator mode's DSH customization tools.",
-        "zh": "新增 PTC 创造模式 Agent 预设，在 PTC 程序化工具调用的基础上加入创造模式的 DSH 定制能力。"
+        "en": "Adds the PTC Creator agent preset, combining programmatic tool calling with DSH customization tools.",
+        "zh": "新增 PTC 创造模式 Agent 预设，在程序化工具调用的基础上加入 DSH 定制能力。"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMxNjI4M0MiLz4KICA8cGF0aCBkPSJNMjUgMTkgMTMgMzJsMTIgMTNNMzkgMTlsMTIgMTMtMTIgMTMiIHN0cm9rZT0iIzVDQzhGRiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0IiBmaWxsPSIjRkZGRkZGIi8+CiAgPGNpcmNsZSBjeD0iNDgiIGN5PSIxNiIgcj0iNSIgZmlsbD0iIzM0RDM5OSIvPgogIDxjaXJjbGUgY3g9IjE1IiBjeT0iNDgiIHI9IjUiIGZpbGw9IiNGNTlFMEIiLz4KPC9zdmc+Cg==",
       "author": "zerodegress",
@@ -306,6 +371,19 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798630462,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "ce27d0917258c1076969f6a1a7faebe03babf259",
+            "path": "packages/ptc-cordis"
+          },
+          "engines": {
+            "dsh": "^0.4.1-alpha.1"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1798346850,
@@ -351,6 +429,19 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.4.1",
+          "publishTimestamp": 1798630486,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "b59556914cee490446eec88b63c2d37144293613",
+            "path": "packages/sectary"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
         {
           "version": "0.4.0",
           "publishTimestamp": 1798445025,
@@ -449,6 +540,19 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1798630473,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "41a8565a48a48a3caa79bf4856036303deb63a9a",
+            "path": "packages/select-options-theme"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1798307983,
           "source": {
@@ -494,6 +598,19 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1798630519,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "6a634dace4787c213844f7bc06c972b2e5e60121",
+            "path": "packages/smart-auto-review"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1798508376,
           "source": {
@@ -538,6 +655,19 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798630534,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "5b0cf78408323417681987a6fd663d51c3177286",
+            "path": "packages/system-one"
+          },
+          "engines": {
+            "dsh": "^0.4.1-alpha.1"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1798346850,
@@ -585,6 +715,19 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1798627463,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "ce050b95470d11d37630d40f7fb09a0310654c0b",
+            "path": "packages/voice-input-custom"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1798346850,
           "source": {
@@ -630,6 +773,19 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1798627463,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/zerodegress/dsh-plugins",
+            "commit": "ce050b95470d11d37630d40f7fb09a0310654c0b",
+            "path": "packages/voice-output-custom"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1 || ^0.4.1-alpha.1"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1798346850,
