@@ -2,7 +2,7 @@
 
 中文 | [English](README_EN.md)
 
-DeepSeek Harness（DSH）的确定性 + 富上下文自动审批插件，用于无缝替代官方 `@deepseek-ai/dsh-experimental-auto-review`。需要 DSH `0.4.0-rc.1` 或更高版本。
+DeepSeek Harness（DSH）的确定性 + 富上下文自动审批插件，用于无缝替代官方 `@deepseek-ai/dsh-experimental-auto-review`。需要 DSH `0.4.0-rc.1` 或更高版本。自 DSH 0.4.1-alpha.1 起，客户端半部会向权限模式界面注册 `auto` 的展示与风险确认文案，使 Auto 选项在 Web/Desktop 中保持可见。
 
 ## 核心能力
 
@@ -36,7 +36,7 @@ dsh plugin --profile web add link:<path-to-packages/smart-auto-review>
 
 ## 配置与禁用官方插件
 
-本包的 `cordis.patch.yml` 已内置禁用 `auto-review` 并插入 `smart-auto-review`。若你的 profile 同时安装了官方 `@deepseek-ai/dsh-experimental-auto-review`，可在 profile 的 `cordis.patch.yml` 中显式禁用官方行并按需覆盖配置（避免 bundle 加载顺序影响接管，确保历史 `auto` 会话正常恢复）：
+本包的 `cordis.patch.yml` 已内置禁用 `auto-review` 并插入 `smart-auto-review`；官方行禁用后，其客户端贡献也不会加载，Auto 权限模式的展示与风险确认由本包客户端半部接管。若你的 profile 同时安装了官方 `@deepseek-ai/dsh-experimental-auto-review`，可在 profile 的 `cordis.patch.yml` 中显式禁用官方行并按需覆盖配置（避免 bundle 加载顺序影响接管，确保历史 `auto` 会话正常恢复）：
 
 ```yaml
 - id: auto-review
@@ -56,6 +56,10 @@ dsh plugin --profile web add link:<path-to-packages/smart-auto-review>
     extraHardDenyPatterns: []
     auditLog: true
 ```
+
+## 与 DSH 0.4.1-alpha.1 官方 Auto 的差异
+
+DSH 0.4.1-alpha.1 起，官方 Auto 按一次模型回复审查全部工具调用，任一调用被拒绝即停止整组，并把 `run_code` 作为整体审查。本插件保持逐调用审查：跳过外层 `run_code` 调用，其内部每个工具调用分别审查；原生工具调用也分别审查。DSH 0.4.0-rc.1 没有 `permissionModes` 客户端服务时，本包的客户端半部不激活，由内置界面显示 Auto。
 
 ## 常用参数与调优
 

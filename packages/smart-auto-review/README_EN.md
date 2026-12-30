@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-A deterministic + context-aware auto-approval plugin for DeepSeek Harness (DSH) that replaces the official `@deepseek-ai/dsh-experimental-auto-review`. Requires DSH `0.4.0-rc.1` or later.
+A deterministic + context-aware auto-approval plugin for DeepSeek Harness (DSH) that replaces the official `@deepseek-ai/dsh-experimental-auto-review`. Requires DSH `0.4.0-rc.1` or later. Starting with DSH 0.4.1-alpha.1, its client half registers the Auto mode presentation and risk confirmation copy with the permission-mode UI so the Auto option stays visible on Web and Desktop.
 
 ## Key Features
 
@@ -36,7 +36,7 @@ Add `git+https://github.com/zerodegress/dsh-plugins.git` as an index source in D
 
 ## Configuration and Disabling the Official Reviewer
 
-This package's `cordis.patch.yml` already disables `auto-review` and inserts `smart-auto-review`. If your profile also installs `@deepseek-ai/dsh-experimental-auto-review`, add the snippet below to your profile's `cordis.patch.yml` to guarantee the official row stays disabled regardless of bundle order and historical `auto` sessions restore cleanly:
+This package's `cordis.patch.yml` already disables `auto-review` and inserts `smart-auto-review`. Disabling the official row also keeps its client contribution out of the boot graph, so this package's client half owns the Auto permission-mode presentation and risk confirmation. If your profile also installs `@deepseek-ai/dsh-experimental-auto-review`, add the snippet below to your profile's `cordis.patch.yml` to guarantee the official row stays disabled regardless of bundle order and historical `auto` sessions restore cleanly:
 
 ```yaml
 - id: auto-review
@@ -56,6 +56,10 @@ This package's `cordis.patch.yml` already disables `auto-review` and inserts `sm
     extraHardDenyPatterns: []
     auditLog: true
 ```
+
+## Differences from Official Auto in DSH 0.4.1-alpha.1
+
+Starting with DSH 0.4.1-alpha.1, official Auto reviews all tool calls of one model response together, stops the whole group when any call is denied, and reviews `run_code` as a whole. This plugin keeps per-call review: it skips the outer `run_code` call and reviews each inner tool call separately; native tool calls are also reviewed separately. On DSH 0.4.0-rc.1, which has no `permissionModes` client service, this package's client half stays inactive and the built-in UI shows Auto.
 
 ## Options and Tuning
 

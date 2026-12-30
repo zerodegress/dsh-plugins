@@ -10,10 +10,16 @@ const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.me
 const patch = parse(readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8'))
 
 test('exports required package entries and valid icon', () => {
-  for (const key of ['.', './cordis.patch.yml', './locale/*.json', './icon', './package.json']) {
+  for (const key of ['.', './client', './cordis.patch.yml', './locale/*.json', './icon', './package.json']) {
     assert.ok(key in packageJson.exports, `missing export ${key}`)
   }
+  assert.equal(packageJson.exports['./client'], './lib/client.js')
   assert.equal(packageJson.dsh.bundle.patch, './cordis.patch.yml')
+  assert.equal(packageJson.dsh.client.platform, 'web')
+  assert.deepEqual(packageJson.dsh.client.inject, [
+    '@deepseek-ai/dsh-client-locale',
+    '@deepseek-ai/dsh-client-ui-permission-presets',
+  ])
   const iconPath = fileURLToPath(import.meta.resolve(`${PACKAGE_NAME}/icon`))
   assert.match(iconPath, /\/icon\.svg$/u)
   const size = statSync(iconPath).size
@@ -57,6 +63,7 @@ test('README files exist and cross-link at the top', () => {
 test('built lib entries exist and export the plugin contract', () => {
   assert.ok(existsSync(new URL('../lib/index.js', import.meta.url)))
   assert.ok(existsSync(new URL('../lib/index.d.ts', import.meta.url)))
+  assert.ok(existsSync(new URL('../lib/client.js', import.meta.url)))
   assert.equal(plugin.name, 'smart-auto-review')
   assert.deepEqual(plugin.inject, [
     'approval',
