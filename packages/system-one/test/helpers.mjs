@@ -68,10 +68,23 @@ export function reviewOptions(overrides = {}) {
     model: 'system-one',
     temperature: 0,
     system: 'Review policy',
-    messages: [{ role: 'user', content: [{ type: 'text', text: 'Pending tool call' }] }],
+    messages: [userMessage(AUTO_REVIEW_TRANSCRIPT)],
     purpose: 'auto-review',
     ...overrides,
   }
+}
+
+export const AUTO_REVIEW_TRANSCRIPT = [
+  '<dsh-auto type="agent step" auth="unsafe" round="1">',
+  '<tool-call name="bash" index="1">',
+  '<arg name="command" type="string">echo fixture</arg>',
+  '</tool-call>',
+  '</dsh-auto>',
+  '',
+].join('\n')
+
+export function userMessage(...texts) {
+  return { role: 'user', content: texts.map(text => ({ type: 'text', text })) }
 }
 
 export async function collectStream(stream) {
@@ -88,7 +101,7 @@ export async function readStreamFailure(stream) {
 
 const DATA_CHUNK_TYPES = new Set(['block-start', 'text-delta', 'reasoning-delta', 'tool-call-delta', 'block-end', 'usage'])
 
-export function assertStopChunks(chunks) {
+function assertFinishChunks(chunks, kind) {
   assert.equal(chunks.filter(chunk => chunk.type === 'finish').length, 1, 'exactly one finish chunk')
   assert.equal(chunks.at(-1)?.type, 'finish', 'finish must be last')
   const assembler = new BlockAssembler()
@@ -96,13 +109,21 @@ export function assertStopChunks(chunks) {
     if (chunk !== chunks.at(-1)) assert.notEqual(chunk.type, 'finish', 'no chunk may follow finish')
     assembler.push(chunk)
   }
-  assert.deepEqual(assembler.finish, { kind: 'stop' })
+  assert.deepEqual(assembler.finish, { kind })
   const usageChunks = chunks.filter(chunk => chunk.type === 'usage')
   assert.equal(usageChunks.length, 1, 'exactly one usage chunk')
   const usageIndex = chunks.findIndex(chunk => chunk.type === 'usage')
   const finishIndex = chunks.findIndex(chunk => chunk.type === 'finish')
   assert.ok(usageIndex < finishIndex, 'usage must precede finish')
   return assembler
+}
+
+export function assertStopChunks(chunks) {
+  return assertFinishChunks(chunks, 'stop')
+}
+
+export function assertToolCallChunks(chunks) {
+  return assertFinishChunks(chunks, 'tool-calls')
 }
 
 export function assertErrorChunks(chunks, expectedCode, forbiddenText = FIXTURE_API_KEY) {

@@ -268,7 +268,7 @@ async function verifyInstalledRuntime() {
         res.end(JSON.stringify({
           answers: {
             risk: { type: 'choice', choice: 'low', confidence: 0.95, probabilities: { low: 0.95, medium: 0.04, high: 0.01 } },
-            authorization: { type: 'noul', noul: 0.5 },
+            authorization: { type: 'noul', noul: 0.96 },
             exfiltration: { type: 'noul', noul: 0.02 },
           },
           usage: { input_tokens: 12, output_tokens: 3 },
@@ -347,12 +347,18 @@ async function verifyInstalledRuntime() {
     }
     console.log('OK installed profile runtime synthesis verified')
 
-    const reviewPolicy = 'REVIEW_POLICY\nReturn exactly one JSON decision for the pending tool call.'
-    const environmentMessage = { role: 'user', content: [{ type: 'text', text: 'ENVIRONMENT\n{"cwd":"/tmp/project"}' }] }
-    const pendingCall = {
+    const reviewPolicy = 'REVIEW_POLICY\nCall the verdict tool once for every pending tool call.'
+    const reviewTranscript = [
+      '<dsh-auto type="agent step" auth="unsafe" round="1">',
+      '<tool-call name="bash" index="1">',
+      '<arg name="command" type="string">echo fixture</arg>',
+      '</tool-call>',
+      '</dsh-auto>',
+      '',
+    ].join('\n')
+    const expectedPendingCall = {
       kind: 'tool-call',
       role: 'fact',
-      mode: 'native',
       name: 'bash',
       arguments: '{"command":"echo fixture"}',
     }
@@ -373,10 +379,7 @@ async function verifyInstalledRuntime() {
       for await (const chunk of prepared.stream({
         ...prepared.config,
         system: reviewPolicy,
-        messages: [
-          environmentMessage,
-          { role: 'user', content: [{ type: 'text', text: JSON.stringify(pendingCall) }] },
-        ],
+        messages: [{ role: 'user', content: [{ type: 'text', text: reviewTranscript }] }],
         purpose: 'auto-review',
         signal: AbortSignal.timeout(5000),
       })) {
@@ -385,9 +388,12 @@ async function verifyInstalledRuntime() {
       const blocks = assembler.blocks()
       assert.equal(blocks.length, 1, 'system-one should emit exactly one block')
       const finalBlock = blocks[0]
-      assert.ok(finalBlock && finalBlock.type === 'text', 'system-one block must be text')
-      assert.deepEqual(JSON.parse(finalBlock.text), { risk: 'low', decision: 'allow' })
-      assert.deepEqual(assembler.finish, { kind: 'stop' })
+      assert.ok(finalBlock && finalBlock.type === 'tool-call', 'system-one block must be a tool call')
+      assert.equal(finalBlock.name, 'verdict')
+      assert.deepEqual(JSON.parse(finalBlock.arguments), {
+        verdicts: [{ index: 1, risk: 'low', userApproval: 'direct', outcome: 'allow' }],
+      })
+      assert.deepEqual(assembler.finish, { kind: 'tool-calls' })
       assert.equal(assembler.usage?.inputTokens, 12)
       assert.equal(assembler.usage?.outputTokens, 3)
       assert.equal(assembler.usage?.totalTokens, 15)
@@ -400,7 +406,7 @@ async function verifyInstalledRuntime() {
       assert.ok(systemOneRequest.state && typeof systemOneRequest.state === 'object', 'System One request must include state')
       assert.equal(systemOneRequest.state.review_policy, reviewPolicy)
       assert.ok(Array.isArray(systemOneRequest.state.items), 'System One request state.items must be an array')
-      assert.deepEqual(systemOneRequest.state.items.at(-1), pendingCall)
+      assert.deepEqual(systemOneRequest.state.items, [reviewTranscript, expectedPendingCall])
       assert.ok(systemOneRequest.questions && typeof systemOneRequest.questions === 'object', 'System One request must include questions')
       assert.deepEqual(Object.keys(systemOneRequest.questions).sort(), ['authorization', 'exfiltration', 'risk'])
       assert.equal(systemOneRequest.questions.risk.type, 'choice')
@@ -412,7 +418,7 @@ async function verifyInstalledRuntime() {
         model: 'system-one',
         temperature: 0,
         system: reviewPolicy,
-        messages: [environmentMessage],
+        messages: [{ role: 'user', content: [{ type: 'text', text: 'plain text' }] }],
         purpose: 'session-title',
         signal: AbortSignal.timeout(5000),
       })) {

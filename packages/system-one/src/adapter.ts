@@ -2,6 +2,7 @@ import {
   attributionHeaders,
   LlmAdapter,
   LlmError,
+  ToolCallId,
   type BuiltinLlmFailureCode,
   type GenerateOptions,
   type LlmModelInfo,
@@ -9,12 +10,20 @@ import {
   type LlmResolvedModelInfo,
   type StreamChunk,
 } from "@deepseek-ai/dsh-llm";
+import { randomUUID } from "node:crypto";
 import { MODEL_ID, filterCustomHeaders, type ResolvedOptions } from "./config.js";
 import {
   AUTO_REVIEW_PURPOSE,
+  VERDICT_TOOL_NAME,
+  analyzeAutoReviewMessages,
+  buildCompactionSummary,
   buildReviewRequest,
+  buildVerdictArguments,
   decideReview,
   parseSystemOneResponse,
+  toVerdictEntry,
+  type ParsedSystemOneResponse,
+  type VerdictEntry,
 } from "./review.js";
 
 interface BoundedBody {
@@ -29,35 +38,6 @@ interface ErrorFields {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function reviewItems(messages: GenerateOptions["messages"]): string[] {
-  if (!Array.isArray(messages) || messages.length === 0) {
-    throw new LlmError("System One auto-review requires at least one user message", "INVALID_REQUEST");
-  }
-  const items: string[] = [];
-  for (const message of messages) {
-    const candidate = message as unknown as { role?: unknown; content?: unknown };
-    if (candidate.role !== "user") {
-      throw new LlmError("System One auto-review accepts only user-role messages", "INVALID_REQUEST");
-    }
-    if (!Array.isArray(candidate.content) || candidate.content.length === 0) {
-      throw new LlmError("System One auto-review messages must contain at least one content block", "INVALID_REQUEST");
-    }
-    let text = "";
-    for (const block of candidate.content) {
-      if (block === null || typeof block !== "object") {
-        throw new LlmError("System One auto-review content blocks must be text blocks", "INVALID_REQUEST");
-      }
-      const typed = block as { type?: unknown; text?: unknown };
-      if (typed.type !== "text" || typeof typed.text !== "string") {
-        throw new LlmError("System One auto-review content blocks must be text blocks with string text", "INVALID_REQUEST");
-      }
-      text += typed.text;
-    }
-    items.push(text);
-  }
-  return items;
 }
 
 function assertNotStopped(callerSignal: AbortSignal | undefined, timeoutSignal: AbortSignal): void {
@@ -262,36 +242,16 @@ export class SystemOneAdapter extends LlmAdapter {
     return Promise.resolve({ provider, id: model, name: "System One" });
   }
 
-  override async *stream(options: GenerateOptions): AsyncGenerator<StreamChunk> {
-    const purpose = (options as { purpose?: string }).purpose;
-    if (purpose !== AUTO_REVIEW_PURPOSE) {
-      throw new LlmError("System One only accepts auto-review requests", "INVALID_REQUEST");
-    }
-    if (typeof options.system !== "string" || options.system.trim().length === 0) {
-      throw new LlmError("System One auto-review requires a non-empty system review policy", "INVALID_REQUEST");
-    }
-    const items = reviewItems(options.messages);
-    const {
-      endpoint,
-      configError,
-      apiKey,
-      upstreamModel,
-      timeoutMs,
-      maxResponseBytes,
-      longContext,
-      allowThreshold,
-      denyThreshold,
-    } = this.options;
-    if (configError) {
-      throw new LlmError(configError, "INVALID_CONFIG");
-    }
-    if (apiKey === undefined || apiKey.length === 0) {
-      throw new LlmError("System One API key is missing; set apiKey or the configured API key environment variable", "MISSING_CREDENTIAL");
-    }
-    if (endpoint === undefined) {
-      throw new LlmError("System One endpoint is not configured", "INVALID_CONFIG");
-    }
-    const request = buildReviewRequest({ system: options.system, items, upstreamModel });
+  private async requestDecision(
+    endpoint: string,
+    apiKey: string,
+    system: string,
+    items: readonly string[],
+    upstreamModel: string | undefined,
+    callerSignal: AbortSignal | undefined,
+  ): Promise<ParsedSystemOneResponse> {
+    const { timeoutMs, maxResponseBytes, longContext } = this.options;
+    const request = buildReviewRequest({ system, items, upstreamModel });
     const headers: Record<string, string> = {};
     Object.assign(headers, filterCustomHeaders(this.options.headers ?? {}));
     Object.assign(headers, attributionHeaders());
@@ -300,7 +260,6 @@ export class SystemOneAdapter extends LlmAdapter {
     headers["authorization"] = `Bearer ${apiKey}`;
     if (longContext) headers["typesafe-danger-zone-long-context"] = "true";
     const timeoutSignal = AbortSignal.timeout(timeoutMs);
-    const callerSignal = options.signal;
     const signal = callerSignal === undefined ? timeoutSignal : AbortSignal.any([callerSignal, timeoutSignal]);
     let response: Response;
     try {
@@ -332,23 +291,7 @@ export class SystemOneAdapter extends LlmAdapter {
       } catch {
         throw new LlmError("System One response body is not valid JSON", "MALFORMED_RESPONSE");
       }
-      const parsed = parseSystemOneResponse(value);
-      const decision = decideReview(parsed, { allowThreshold, denyThreshold });
-      const text = JSON.stringify(decision) as string;
-      assertNotStopped(callerSignal, timeoutSignal);
-      yield { type: "block-start", index: 0, blockType: "text" };
-      yield { type: "text-delta", index: 0, text };
-      yield { type: "block-end", index: 0, block: { type: "text", text } };
-      yield {
-        type: "usage",
-        usage: {
-          inputTokens: parsed.usage.inputTokens,
-          outputTokens: parsed.usage.outputTokens,
-          totalTokens: parsed.usage.inputTokens + parsed.usage.outputTokens,
-        },
-      };
-      yield { type: "finish", reason: { kind: "stop" } };
-      return;
+      return parseSystemOneResponse(value);
     }
     let fields: ErrorFields = { detail: "", classifyText: "" };
     try {
@@ -364,6 +307,80 @@ export class SystemOneAdapter extends LlmAdapter {
       : `System One HTTP ${status}`;
     const errorOptions = Number.isInteger(status) && status >= 100 && status <= 599 ? { status } : undefined;
     throw new LlmError(message, code, errorOptions);
+  }
+
+  override async *stream(options: GenerateOptions): AsyncGenerator<StreamChunk> {
+    const purpose = (options as { purpose?: string }).purpose;
+    if (purpose !== AUTO_REVIEW_PURPOSE) {
+      throw new LlmError("System One only accepts auto-review requests", "INVALID_REQUEST");
+    }
+    if (typeof options.system !== "string" || options.system.trim().length === 0) {
+      throw new LlmError("System One auto-review requires a non-empty system review policy", "INVALID_REQUEST");
+    }
+    const analysis = analyzeAutoReviewMessages(options.messages);
+    const callerSignal = options.signal;
+    if (analysis.kind === "compaction") {
+      const text = buildCompactionSummary(analysis.items);
+      if (callerSignal?.aborted === true) {
+        throw new LlmError("System One request was aborted", "ABORTED");
+      }
+      yield { type: "block-start", index: 0, blockType: "text" };
+      yield { type: "text-delta", index: 0, text };
+      yield { type: "block-end", index: 0, block: { type: "text", text } };
+      yield { type: "usage", usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } };
+      yield { type: "finish", reason: { kind: "stop" } };
+      return;
+    }
+    const { endpoint, configError, apiKey, upstreamModel, allowThreshold, denyThreshold } = this.options;
+    if (configError) {
+      throw new LlmError(configError, "INVALID_CONFIG");
+    }
+    if (apiKey === undefined || apiKey.length === 0) {
+      throw new LlmError("System One API key is missing; set apiKey or the configured API key environment variable", "MISSING_CREDENTIAL");
+    }
+    if (endpoint === undefined) {
+      throw new LlmError("System One endpoint is not configured", "INVALID_CONFIG");
+    }
+    const thresholds = { allowThreshold, denyThreshold };
+    const verdicts: VerdictEntry[] = [];
+    let inputTokens = 0;
+    let outputTokens = 0;
+    for (const call of analysis.calls) {
+      if (callerSignal?.aborted === true) {
+        throw new LlmError("System One request was aborted", "ABORTED");
+      }
+      const pendingItem = JSON.stringify({
+        kind: "tool-call",
+        role: "fact",
+        name: call.name,
+        arguments: call.arguments,
+      });
+      const parsed = await this.requestDecision(
+        endpoint,
+        apiKey,
+        options.system,
+        [...analysis.items, pendingItem],
+        upstreamModel,
+        callerSignal,
+      );
+      const decision = decideReview(parsed, thresholds);
+      verdicts.push(toVerdictEntry(call.index, parsed, decision, thresholds));
+      inputTokens += parsed.usage.inputTokens;
+      outputTokens += parsed.usage.outputTokens;
+    }
+    if (callerSignal?.aborted === true) {
+      throw new LlmError("System One request was aborted", "ABORTED");
+    }
+    const id = ToolCallId(`system-one-verdict-${randomUUID()}`);
+    const argumentsJson = buildVerdictArguments(verdicts);
+    yield { type: "block-start", index: 0, blockType: "tool-call" };
+    yield { type: "tool-call-delta", index: 0, id, name: VERDICT_TOOL_NAME, argumentsDelta: argumentsJson };
+    yield { type: "block-end", index: 0, block: { type: "tool-call", id, name: VERDICT_TOOL_NAME, arguments: argumentsJson } };
+    yield {
+      type: "usage",
+      usage: { inputTokens, outputTokens, totalTokens: inputTokens + outputTokens },
+    };
+    yield { type: "finish", reason: { kind: "tool-calls" } };
   }
 }
 

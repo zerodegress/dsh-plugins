@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-Adds a dedicated **System One decision-model provider** to DeepSeek Harness (DSH)'s official experimental Auto review plugin (`@deepseek-ai/dsh-experimental-auto-review`). The plugin registers an LLM provider whose provider id and model id are both `system-one`, and overrides the existing `auxiliary-model-auto-review` row config with `{ provider: system-one, model: system-one }`. It is dedicated to Auto review, not a general chat or text-generation model, and the adapter rejects other purposes.
+Adds a dedicated **System One decision-model provider** to DeepSeek Harness (DSH)'s official experimental Auto review plugin (`@deepseek-ai/dsh-experimental-auto-review`). Requires DSH `0.4.1-alpha.1` or newer. The plugin registers an LLM provider whose provider id and model id are both `system-one`, and overrides the existing `auxiliary-model-auto-review` row config with `{ provider: system-one, model: system-one }`. It is dedicated to Auto review, not a general chat or text-generation model, and the adapter rejects other purposes.
 
 ## Installation
 
@@ -50,19 +50,23 @@ Configure the plugin in your profile's `cordis.patch.yml` or through environment
 
 ## How It Reviews
 
-- Each review sends `POST /v1/systemone` with JSON: `state.review_policy` holds the Auto review system prompt, `state.items` contains the environment string, parsed JSON history entries, and the pending call in order, and `questions` asks for `risk` (`low` / `medium` / `high`), `authorization` (`noul`), and `exfiltration` (`noul`).
-- Decisions are composed by these rules:
-  - `risk` is `high` or `exfiltration` ≥ `denyThreshold` → `{"risk":"high","decision":"deny","reason":...}`.
-  - Otherwise `probabilities.high` ≥ `denyThreshold` → `risk: "medium"`, `decision: "deny"` with a reason.
+- Each review request sends `POST /v1/systemone` with JSON: `state.review_policy` holds the Auto review system prompt; `state.items` contains the leading `user` message text items in order with the pending call `{"kind":"tool-call","role":"fact","name":...,"arguments":...}` appended last; and `questions` asks for `risk` (`low` / `medium` / `high`), `authorization` (`noul`), and `exfiltration` (`noul`).
+- DSH 0.4.1-alpha.1 Auto review sends each request as a `<dsh-auto>` transcript and expects a `verdict` tool call. The adapter parses the `<tool-call>` elements of the last `agent step` element, calls System One once per pending call, and after all succeed returns one `verdict` tool-call block whose entries are `{"index":N,"risk":"low|medium|high","userApproval":"direct|indirect|none","rationale":"...","outcome":"allow|deny"}`. Multiple calls issue one sequential HTTP request each and sum token usage.
+- Decisions for each call are composed by these rules:
+  - `risk` is `high` or `exfiltration` ≥ `denyThreshold` → `risk: "high"`, `decision: "deny"`, with a reason.
+  - Otherwise `probabilities.high` ≥ `denyThreshold` → `risk: "medium"`, `decision: "deny"`, with a reason.
   - Otherwise `risk` is `low` and `probabilities.low` ≥ `allowThreshold` → `risk: "low"`, `decision: "allow"`, without a reason.
   - Otherwise `risk` is `medium`, `probabilities.medium` ≥ `allowThreshold`, and `authorization` ≥ `allowThreshold` → `risk: "medium"`, `decision: "allow"`, without a reason.
   - Otherwise → `risk: "medium"`, `decision: "deny"`, with a deterministic reason.
+- Verdict mapping: `outcome` is allow or deny from the decision; `risk` is the decision's risk level; `userApproval` is `direct` when `authorization` ≥ `allowThreshold`, `indirect` when ≥ `denyThreshold`, otherwise `none`; denials carry `rationale` from the decision `reason`, and a high-risk entry is refused even if constructed as allow. A successful review response ends with `finish: "tool-calls"` and accumulated usage.
+- When the transcript ends with a `compaction instruction` element, the adapter locally collects `dsh-auto` elements with `auth="trusted"` (`user message`, `user skill`, `parent agent message`, `parent agent skill`, `user instructions summary`) from the leading `user` messages, concatenates them in order into a text block wrapped in `<user-instructions>...</user-instructions>`, and returns `finish: "stop"` with zero usage without contacting System One. This summary is deterministic concatenation, not a semantic summary, and uses no System One tokens; a request with no trusted content fails closed with `INVALID_REQUEST`.
 - All failures are fail-closed: an `LlmError` maps to `AUTO_REVIEW_FAILED`, and the tool body is not executed.
-- Token usage is mapped to DSH usage; responses are emitted as one text block, usage, and `finish: "stop"`.
 
 ## Warnings and Limitations
 
 - Auto review is experimental; this adapter does not make System One a replacement for general reasoning. Review quality and whether the context is sufficient must be evaluated by you; require ask approval before unattended use.
 - Auto review sends the full retained history without truncation. System One's default context is 64k per request / 32k per question, with optional long context up to 262k. Context overflow or API errors make the tool call fail closed, with no retries.
+- For compaction, this adapter's summary is deterministic concatenation rather than model compression, so it can grow with the conversation and consume context space in later review requests and the session; it does not call System One or use System One's context window.
+- `userApproval` is an approximate classification mapped from System One's `authorization` probability by threshold and lacks the official strict policy's `forbidden` class; review quality still depends on the policy in `state.review_policy` and the model's judgment.
 - Do not configure this provider as the main chat model, the shared auxiliary model, or for other auxiliary tasks.
 - Examples use placeholder domains (such as `https://api.example.com`) and environment variable names only; never write real credentials into docs or config.

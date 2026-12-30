@@ -1,6 +1,9 @@
 import { LlmError } from "@deepseek-ai/dsh-llm";
 
 export const AUTO_REVIEW_PURPOSE = "auto-review";
+export const VERDICT_TOOL_NAME = "verdict";
+export const USER_INSTRUCTIONS_OPEN = "<user-instructions>";
+export const USER_INSTRUCTIONS_CLOSE = "</user-instructions>";
 
 export type ReviewRisk = "low" | "medium" | "high";
 
@@ -66,6 +69,40 @@ export interface BuildReviewRequestInput {
   system: string;
   items: readonly string[];
   upstreamModel?: string | undefined;
+}
+
+export interface PendingToolCall {
+  readonly index: number;
+  readonly name: string;
+  readonly arguments: string;
+}
+
+export type AutoReviewRequestAnalysis =
+  | { readonly kind: "compaction"; readonly items: readonly string[] }
+  | { readonly kind: "review"; readonly items: readonly string[]; readonly calls: readonly PendingToolCall[] };
+
+export type VerdictUserApproval = "direct" | "indirect" | "none";
+
+export interface VerdictEntry {
+  readonly index: number;
+  readonly risk: ReviewRisk;
+  readonly userApproval: VerdictUserApproval;
+  readonly rationale?: string | undefined;
+  readonly outcome: "allow" | "deny";
+}
+
+export interface AutoReviewElement {
+  readonly type: string;
+  readonly auth: string;
+  readonly round: number;
+  readonly body: string;
+}
+
+const HOST_TAGS = ["dsh-auto", "tool-definition", "description", "arg", "tool-removal", "tool-call", "attachment"] as const;
+const ESCAPED_HOST_TAG = new RegExp(`<\\\\([\\s\\p{Cf}]*/?[\\s\\p{Cf}]*)(?=(?:${HOST_TAGS.join("|")})(?![a-z0-9_-]))`, "giu");
+
+function invalidRequest(problem: string): LlmError {
+  return new LlmError(`System One auto-review request ${problem}`, "INVALID_REQUEST");
 }
 
 function parseItem(text: string): unknown {
@@ -220,4 +257,220 @@ export function decideReview(parsed: ParsedSystemOneResponse, thresholds: Review
     return { risk: "medium", decision: "allow" };
   }
   return { risk: "medium", decision: "deny", reason: INSUFFICIENT_ALLOW_REASON };
+}
+
+function decodeAttribute(value: string): string {
+  return value
+    .replaceAll("&#10;", "\n")
+    .replaceAll("&#13;", "\r")
+    .replaceAll("&#9;", "\t")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
+function encodeAttribute(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("\n", "&#10;")
+    .replaceAll("\r", "&#13;")
+    .replaceAll("\t", "&#9;");
+}
+
+function unescapeHostTags(text: string): string {
+  return text.replace(ESCAPED_HOST_TAG, "<$1");
+}
+
+function parseAttributes(source: string): Record<string, string> {
+  const attributes: Record<string, string> = {};
+  for (const match of source.matchAll(/([a-zA-Z0-9_-]+)="([^"]*)"/gu)) {
+    const key = match[1];
+    const value = match[2];
+    if (key !== undefined && value !== undefined) attributes[key] = value;
+  }
+  return attributes;
+}
+
+export function parseAutoElements(transcript: string): AutoReviewElement[] {
+  const elements: AutoReviewElement[] = [];
+  for (const match of transcript.matchAll(/<dsh-auto\s+([^>]*)>([\s\S]*?)<\/dsh-auto>/gu)) {
+    const attributes = parseAttributes(match[1] ?? "");
+    const type = attributes.type;
+    const auth = attributes.auth;
+    if (type === undefined || auth === undefined) continue;
+    const round = Number.parseInt(attributes.round ?? "0", 10);
+    elements.push({
+      type: decodeAttribute(type),
+      auth: decodeAttribute(auth),
+      round: Number.isFinite(round) ? round : 0,
+      body: match[2] ?? "",
+    });
+  }
+  return elements;
+}
+
+function messageText(message: unknown): string {
+  if (!isRecord(message)) throw invalidRequest("messages must be objects");
+  if (message.role !== "user") throw invalidRequest("leading transcript messages must have the user role");
+  const content = message.content;
+  if (!Array.isArray(content) || content.length === 0) {
+    throw invalidRequest("user messages must contain at least one content block");
+  }
+  const segments: string[] = [];
+  for (const block of content) {
+    if (!isRecord(block) || typeof block.type !== "string") {
+      throw invalidRequest("content blocks must be typed objects");
+    }
+    switch (block.type) {
+      case "text":
+        if (typeof block.text !== "string") throw invalidRequest("text content blocks must contain string text");
+        segments.push(block.text);
+        break;
+      case "reasoning":
+        break;
+      case "image":
+        segments.push(block.offloaded === true ? '<attachment kind="image" omitted="true"/>' : '<attachment kind="image"/>');
+        break;
+      case "file": {
+        const attachment = isRecord(block.attachment) ? block.attachment : undefined;
+        const name = typeof attachment?.name === "string" ? ` name="${encodeAttribute(attachment.name)}"` : "";
+        const bytes = typeof attachment?.bytes === "number" && Number.isInteger(attachment.bytes) ? ` bytes="${attachment.bytes}"` : "";
+        segments.push(`<attachment kind="file"${name}${bytes} omitted="true"/>`);
+        break;
+      }
+      default:
+        segments.push(`<attachment kind="${encodeAttribute(block.type)}" omitted="true"/>`);
+        break;
+    }
+  }
+  const text = segments.join("\n");
+  if (text.trim().length === 0) throw invalidRequest("user messages must contain text or attachments");
+  return text;
+}
+
+export function extractTranscriptItems(messages: unknown): string[] {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw invalidRequest("requires at least one user message");
+  }
+  const items: string[] = [];
+  for (const message of messages) {
+    if (!isRecord(message)) throw invalidRequest("messages must be objects");
+    if (message.role !== "user") break;
+    items.push(messageText(message));
+  }
+  if (items.length === 0) throw invalidRequest("requires at least one leading user message");
+  return items;
+}
+
+function decodeArgument(type: string, raw: string): unknown {
+  if (type === "string" || type === "invalid-json") return raw;
+  if (type === "json" || type === "literal") {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return raw;
+}
+
+function parseToolCallArguments(body: string): string {
+  const keyed: Array<[string, unknown]> = [];
+  let rootArguments: string | undefined;
+  for (const match of body.matchAll(/<arg\b([^>]*)>([\s\S]*?)<\/arg>/gu)) {
+    const attributes = parseAttributes(match[1] ?? "");
+    const type = attributes.type ?? "string";
+    const raw = unescapeHostTags(match[2] ?? "");
+    if (attributes.name === undefined) {
+      rootArguments = type === "invalid-json" ? raw : JSON.stringify(decodeArgument(type, raw)) ?? raw;
+      continue;
+    }
+    keyed.push([decodeAttribute(attributes.name), decodeArgument(type, raw)]);
+  }
+  if (rootArguments !== undefined) return rootArguments;
+  return JSON.stringify(Object.fromEntries(keyed)) ?? "{}";
+}
+
+function parsePendingToolCalls(transcript: string): PendingToolCall[] {
+  const elements = parseAutoElements(transcript);
+  let lastStep: AutoReviewElement | undefined;
+  for (let index = elements.length - 1; index >= 0; index -= 1) {
+    const element = elements[index];
+    if (element?.type === "agent step") {
+      lastStep = element;
+      break;
+    }
+  }
+  if (lastStep === undefined) throw invalidRequest("does not contain a pending agent step");
+  const calls: PendingToolCall[] = [];
+  for (const match of lastStep.body.matchAll(/<tool-call\b([^>]*)>([\s\S]*?)<\/tool-call>/gu)) {
+    const attributes = parseAttributes(match[1] ?? "");
+    const rawName = attributes.name;
+    const rawIndex = attributes.index;
+    if (rawName === undefined || rawIndex === undefined) throw invalidRequest("contains a malformed tool-call tag");
+    const index = Number(rawIndex);
+    if (!Number.isInteger(index) || index <= 0) throw invalidRequest("contains a malformed tool-call index");
+    calls.push({ index, name: decodeAttribute(rawName), arguments: parseToolCallArguments(match[2] ?? "") });
+  }
+  if (calls.length === 0) throw invalidRequest("does not contain any pending tool calls");
+  return calls;
+}
+
+export function analyzeAutoReviewMessages(messages: unknown): AutoReviewRequestAnalysis {
+  const items = extractTranscriptItems(messages);
+  const transcript = items.join("\n");
+  const elements = parseAutoElements(transcript);
+  if (elements.at(-1)?.type === "compaction instruction") return { kind: "compaction", items };
+  return { kind: "review", items, calls: parsePendingToolCalls(transcript) };
+}
+
+function sanitizeUserInstructions(text: string): string {
+  return text.replace(/<(\s*\/?\s*user-instructions\s*)>/giu, (_match, inner: string) => `<\\${inner}>`);
+}
+
+export function buildCompactionSummary(items: readonly string[]): string {
+  const transcript = items.join("\n");
+  const sections: string[] = [];
+  for (const element of parseAutoElements(transcript)) {
+    if (element.auth !== "trusted") continue;
+    const body = sanitizeUserInstructions(unescapeHostTags(element.body.trim()));
+    if (body.length === 0) continue;
+    sections.push(`[${element.type}]\n${body}`);
+  }
+  if (sections.length === 0) throw invalidRequest("compaction requires at least one trusted user or parent instruction");
+  return `${USER_INSTRUCTIONS_OPEN}\n${sections.join("\n\n")}\n${USER_INSTRUCTIONS_CLOSE}`;
+}
+
+export function toVerdictEntry(
+  index: number,
+  parsed: ParsedSystemOneResponse,
+  decision: ReviewDecision,
+  thresholds: ReviewThresholds,
+): VerdictEntry {
+  let outcome: VerdictEntry["outcome"] = decision.decision === "allow" ? "allow" : "deny";
+  let rationale: string | undefined = decision.decision === "deny" ? decision.reason : undefined;
+  if (decision.risk === "high" && outcome === "allow") {
+    outcome = "deny";
+    rationale ??= "Denied because the action is classified as high risk.";
+  }
+  const userApproval: VerdictUserApproval = parsed.authorization >= thresholds.allowThreshold
+    ? "direct"
+    : parsed.authorization >= thresholds.denyThreshold
+      ? "indirect"
+      : "none";
+  return {
+    index,
+    risk: decision.risk,
+    userApproval,
+    ...(rationale === undefined ? {} : { rationale }),
+    outcome,
+  };
+}
+
+export function buildVerdictArguments(entries: readonly VerdictEntry[]): string {
+  return JSON.stringify({ verdicts: entries });
 }
